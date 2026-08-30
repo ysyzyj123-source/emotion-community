@@ -1,11 +1,13 @@
-"""Decision Fusion：Business Rule + LDA v2 K11 + Transformer Multi-K8 → 最终板块 (topic_fusion_v1)。
+"""Decision Fusion v2：规则优先 + Semantic 主导 + LDA 动态门控 + 冲突/低置信 uncertain。
 
-规则：
-1. 强业务规则优先（找搭子/失物/市场命中 -> rule_score=1.0 高优先）
-2. 普通语义型：final = 0.65*semantic + 0.25*lda_eff + 0.10*rule
-3. LDA mapping_confidence 降权：high=1.0 / medium=0.7 / low=0.4
-4. uncertain：final_top1 < 0.45 或 top1_top2_gap < 0.05
-5. 生活不再作为低置信兜底；低置信统一进 uncertain。
+层级决策（不固定权重加权）：
+① strong business rule -> business category
+② Semantic high conf (score>=0.60 & gap>=0.08) -> semantic category
+③ LDA valid? (prob>=0.45 & gap>=0.10 & mapping!=low)
+④ Semantic/LDA 一致 -> semantic + boost
+⑤ Semantic medium (score>=0.45) -> semantic 优先，检查 uncertain
+⑥ LDA high conf -> LDA 辅助决定
+⑦ uncertain
 """
 import os, sys, io, json
 import numpy as np
@@ -14,20 +16,21 @@ sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 BASE = os.path.join(os.path.dirname(__file__), "..")
 LABELS = ["学业","恋爱","求职","游戏","家庭","心理","求助","找搭子","失物招领","市场","闲聊","生活"]
 
-# ---- 权重 ----
-W_SEMANTIC = 0.65
-W_LDA = 0.25
-W_RULE = 0.10
-CONF_MAP = {"high": 1.0, "medium": 0.7, "low": 0.4}
-UNCERTAIN_FINAL = 0.45
-UNCERTAIN_GAP = 0.05
-MODEL_VERSION = "topic_fusion_v1"
+# ---- 阈值 ----
+SEM_HIGH_SCORE = 0.60
+SEM_HIGH_GAP = 0.08
+SEM_MEDIUM_SCORE = 0.45
+SEM_LOW_SCORE = 0.40
+SEM_UNCERTAIN_GAP = 0.03
+LDA_VALID_PROB = 0.45
+LDA_VALID_GAP = 0.10
+LDA_BOOST = 0.15
+MODEL_VERSION = "topic_fusion_v2"
 
 sys.path.insert(0, os.path.dirname(__file__))
 from business_rules import detect_business
 
-# ---- Semantic (Multi-K8) ----
-from semantic_classifier import MODEL_NAME  # noqa
+from semantic_classifier import MODEL_NAME
 
 _sem_model = None
 _centroids = None
@@ -55,7 +58,6 @@ def _semantic_scores(text):
     return scores
 
 
-# ---- LDA (v2 K11) ----
 _lda = None
 _dict = None
 _topic_map = None
@@ -76,7 +78,6 @@ def _load_lda():
 def _lda_scores(text):
     lda, dictionary, tm = _load_lda()
     import jieba
-    from collections import defaultdict
     stopwords = set("的 了 是 在 和 我 你 他 她 它 也 都 就 很 要 会 能 不 有 好 想 这 那 怎么 什么 一个 今天 晚上 感觉 觉得 吗 啊 呀 吧".split())
     tokens = [w for w in jieba.lcut(text) if w.strip() and w not in stopwords and len(w) > 1]
     bow = dictionary.doc2bow(tokens)
@@ -89,7 +90,19 @@ def _lda_scores(text):
     tinfo = tm.get("topics", {}).get(str(top_topic), {})
     cat = tinfo.get("primary_category")
     conf = tinfo.get("mapping_confidence", "low")
-    return cat, {"prob": float(top_prob), "top2": float(top2_prob), "conf": conf}
+    return cat, {"prob": float(top_prob), "gap": float(top_prob - top2_prob), "conf": conf}
+
+
+def _lda_valid(lda_cat, lda_info):
+    if lda_cat is None or lda_info is None:
+        return False
+    if lda_info["conf"] == "low":
+        return False
+    if lda_info["prob"] < LDA_VALID_PROB:
+        return False
+    if lda_info["gap"] < LDA_VALID_GAP:
+        return False
+    return True
 
 
 def fusion(text):
@@ -97,64 +110,77 @@ def fusion(text):
     biz = detect_business(text)
     rule_cat = biz.get("category")
     rule_score = biz.get("score", 0.0)
+    rule_strength = "strong" if rule_score >= 0.6 else ("weak" if rule_score > 0 else "none")
 
     # ---- Semantic ----
     sem_scores = _semantic_scores(text)
     order = sorted(sem_scores.items(), key=lambda x: -x[1])
     sem_cat, sem_score = order[0]
     sem_top2, sem_top2_score = order[1]
+    sem_gap = sem_score - sem_top2_score
 
     # ---- LDA ----
     lda_cat, lda_info = _lda_scores(text)
-    lda_eff_score = 0.0
-    lda_mapping_conf = "low"
-    if lda_cat and lda_info:
-        lda_mapping_conf = lda_info["conf"]
-        lda_eff_score = lda_info["prob"] * CONF_MAP.get(lda_mapping_conf, 0.4)
+    lda_valid = _lda_valid(lda_cat, lda_info)
+    lda_prob = lda_info["prob"] if lda_info else 0.0
+    lda_gap = lda_info["gap"] if lda_info else 0.0
+    lda_conf = lda_info["conf"] if lda_info else "low"
 
-    # ---- 强业务规则优先 ----
-    if rule_cat and rule_score >= 0.5:
-        # rule 高优先：目标类别直接高候选，但结合 semantic
-        final_scores = {}
-        for cat in LABELS:
-            s = 0.0
-            s += W_SEMANTIC * sem_scores.get(cat, 0.0)
-            s += W_LDA * (lda_eff_score if cat == lda_cat else 0.0)
-            s += W_RULE * (rule_score if cat == rule_cat else 0.0)
-            final_scores[cat] = s
-        order = sorted(final_scores.items(), key=lambda x: -x[1])
-        final_cat, final_score = order[0]
-        final_top2 = order[1][0]
-        final_gap = order[0][1] - order[1][1]
-        decision_source = "fusion"
-    else:
-        # 普通融合
-        final_scores = {}
-        for cat in LABELS:
-            s = 0.0
-            s += W_SEMANTIC * sem_scores.get(cat, 0.0)
-            s += W_LDA * (lda_eff_score if cat == lda_cat else 0.0)
-            s += W_RULE * (rule_score if cat == rule_cat else 0.0)
-            final_scores[cat] = s
-        order = sorted(final_scores.items(), key=lambda x: -x[1])
-        final_cat, final_score = order[0]
-        final_top2 = order[1][0]
-        final_gap = order[0][1] - order[1][1]
-        decision_source = "fusion"
+    # ===== 层级决策 =====
+    # ① strong business rule
+    if rule_strength == "strong" and rule_cat:
+        return _result(rule_cat, rule_score, sem_cat, sem_score, lda_cat, lda_prob, lda_conf,
+                       rule_cat, rule_score, False, "rule", text, sem_gap)
 
-    # ---- uncertain ----
-    uncertain = (final_score < UNCERTAIN_FINAL) or (final_gap < UNCERTAIN_GAP)
+    # ② Semantic high confidence
+    if sem_score >= SEM_HIGH_SCORE and sem_gap >= SEM_HIGH_GAP:
+        return _result(sem_cat, sem_score, sem_cat, sem_score, lda_cat, lda_prob, lda_conf,
+                       rule_cat, rule_score, False, "semantic_high", text, sem_gap)
 
+    # ③/④ Semantic + LDA agree -> semantic + boost
+    if lda_valid and lda_cat == sem_cat:
+        boost = sem_score + LDA_BOOST * lda_prob
+        return _result(sem_cat, min(boost, 1.0), sem_cat, sem_score, lda_cat, lda_prob, lda_conf,
+                       rule_cat, rule_score, False, "semantic_lda_agree", text, sem_gap)
+
+    # ⑤ Semantic medium -> semantic 优先，检查 uncertain
+    if sem_score >= SEM_MEDIUM_SCORE:
+        # 冲突但语义中置信：若 LDA valid 且低语义，可能让 LDA 辅助；这里 semantic 优先
+        uncertain = _is_uncertain(sem_score, sem_gap, sem_cat, lda_cat, lda_valid)
+        return _result(sem_cat, sem_score, sem_cat, sem_score, lda_cat, lda_prob, lda_conf,
+                       rule_cat, rule_score, uncertain, "semantic_medium", text, sem_gap)
+
+    # ⑥ LDA high confidence -> LDA 辅助决定
+    if lda_valid:
+        return _result(lda_cat, lda_prob, sem_cat, sem_score, lda_cat, lda_prob, lda_conf,
+                       rule_cat, rule_score, False, "lda_assist", text, sem_gap)
+
+    # ⑦ uncertain
+    return _result(sem_cat, sem_score, sem_cat, sem_score, lda_cat, lda_prob, lda_conf,
+                   rule_cat, rule_score, True, "uncertain", text, sem_gap)
+
+
+def _is_uncertain(sem_score, sem_gap, sem_cat, lda_cat, lda_valid):
+    if sem_score < SEM_LOW_SCORE:
+        return True
+    if sem_gap < SEM_UNCERTAIN_GAP:
+        return True
+    if sem_cat != lda_cat and sem_score < SEM_MEDIUM_SCORE + 0.10 and lda_valid:
+        return True
+    return False
+
+
+def _result(final_cat, final_score, sem_cat, sem_score, lda_cat, lda_prob, lda_conf,
+            rule_cat, rule_score, uncertain, decision_source, text="", sem_gap=0.0):
     return {
         "final_category": final_cat,
         "final_score": round(final_score, 4),
-        "top2_category": final_top2,
-        "top1_top2_gap": round(final_gap, 4),
+        "top1_top2_gap": round(sem_gap, 4),
         "semantic_category": sem_cat,
         "semantic_score": round(sem_score, 4),
         "lda_category": lda_cat,
-        "lda_score": round(lda_info["prob"], 4) if lda_info else 0.0,
-        "lda_mapping_confidence": lda_mapping_conf,
+        "lda_score": round(lda_prob, 4),
+        "lda_mapping_confidence": lda_conf,
         "rule_category": rule_cat,
         "rule_score": rule_score,
         "uncertain": uncertain,
@@ -174,8 +200,4 @@ if __name__ == "__main__":
     ]
     for t in tests:
         r = fusion(t)
-        print(f"\n[{t}]")
-        for k in ["final_category","final_score","top2_category","top1_top2_gap",
-                  "semantic_category","semantic_score","lda_category","lda_score",
-                  "lda_mapping_confidence","rule_category","rule_score","uncertain","decision_source"]:
-            print(f"  {k}: {r[k]}")
+        print(f"[{t}] -> {r['final_category']} (src={r['decision_source']}, uncertain={r['uncertain']})")
