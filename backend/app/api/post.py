@@ -58,8 +58,13 @@ def create_post():
         content=content,
         tags=tags or None,
         sentiment_label=senti.get("sentiment"),
+        sentiment_conf=senti.get("sentiment_confidence"),
         emergency=senti.get("emergency"),
+        emergency_level=senti.get("emergency_level"),
+        emergency_conf=senti.get("emergency_confidence"),
         category_label=topic.get("topic_label"),
+        model_version=senti.get("model_version"),
+        risk_keyword_hit=bool(senti.get("risk_keyword_hit", False)),
         emotion_value=senti.get("valence", 0.0),  # 初始情感值 = 贴主发帖分值(-10~+10)
     )
     db.session.add(post)

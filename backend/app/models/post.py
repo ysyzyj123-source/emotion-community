@@ -25,8 +25,13 @@ class Post(db.Model):
     title = db.Column(db.String(200), nullable=False)
     content = db.Column(db.Text, nullable=False)
     sentiment_label = db.Column(db.String(16))  # 情绪标签：正向/负向
+    sentiment_conf = db.Column(db.Float)  # 情感置信度
     emergency = db.Column(db.String(16))  # 紧急程度：正常/关注/紧急
+    emergency_level = db.Column(db.Integer)  # 紧急级别 0正常/1关注/2紧急
+    emergency_conf = db.Column(db.Float)  # 紧急置信度
     category_label = db.Column(db.String(32))  # LDA 话题标签
+    model_version = db.Column(db.String(32))  # 情感模型版本(v2_final)
+    risk_keyword_hit = db.Column(db.Boolean, default=False)  # 命中高危词(证据标记)
     tags = db.Column(db.String(255))  # 作者填的 tag（可多个，如"#吃瓜 #八楼409"，空格/逗号分隔）
     emotion_value = db.Column(db.Float, default=0.0)  # 帖子整体情感值(-10~+10)，初始=贴主发帖分值，随评论加减
     status = db.Column(db.Integer, default=1)  # 1=正常 0=下架
