@@ -39,6 +39,7 @@ class Config:
     # 情感分析 / 话题分流服务独立部署，通过 HTTP 调用
     ML_SENTIMENT_URL = os.getenv("ML_SENTIMENT_URL", "http://127.0.0.1:5051/predict")
     ML_TOPIC_URL = os.getenv("ML_TOPIC_URL", "http://127.0.0.1:5052/predict")
+    ML_REPLY_URL = os.getenv("ML_REPLY_URL", "http://127.0.0.1:5053/predict")  # 回复友善度(攻击值/阳光值)
 
     # === 业务参数（开题报告中的默认值）===
     # 预警阈值：score >= theta 判定高风险

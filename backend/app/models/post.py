@@ -37,8 +37,11 @@ class Reply(db.Model):
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     post_id = db.Column(db.Integer, db.ForeignKey("post.id"), nullable=False)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    parent_id = db.Column(db.Integer, db.ForeignKey("reply.id"), nullable=True)  # 父回复（楼中楼），最顶层为NULL
     content = db.Column(db.Text, nullable=False)
-    result = db.Column(db.String(16))  # 情绪检测（友善/攻击）
+    result = db.Column(db.String(16))  # 友善度检测（友善/中性/攻击）
+    aggression = db.Column(db.Float, default=0.0)  # 攻击值 0~1
+    sunshine = db.Column(db.Float, default=0.0)    # 阳光值 0~1
     adopted = db.Column(db.Boolean, default=False)  # 是否被楼主采纳
     like_count = db.Column(db.Integer, default=0)
     create_time = db.Column(db.DateTime, default=datetime.utcnow)

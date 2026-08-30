@@ -1,10 +1,10 @@
-"""回复路由：回复帖子（情感检测，攻击性内容拦截），写入积分。"""
+"""回复路由：回复帖子（回复友善度检测，攻击性内容拦截），写入积分。"""
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required
 
 from .. import db
 from ..models import Post, Reply, SentimentResult
-from ..services.ml_service import analyze_sentiment
+from ..services.ml_service import analyze_sentiment, analyze_reply
 from ..services.point_service import add_points
 from ..utils.auth_util import current_identity
 
@@ -22,7 +22,7 @@ def _fail(msg, code=1, http=400):
 @reply_bp.post("/<int:post_id>")
 @jwt_required()
 def create_reply(post_id):
-    """回复：情感检测（友善/攻击），有效回复双方获得积分。"""
+    """回复：回复友善度检测（攻击值/阳光值），攻击性内容拦截，有效回复双方获得积分。"""
     role, uid = current_identity()
     if role != "student":
         return _fail("仅学生可回复", http=403)
@@ -36,16 +36,36 @@ def create_reply(post_id):
     if not content:
         return _fail("回复内容不能为空")
 
-    # 情感检测：检出攻击倾向则拦截
-    senti = analyze_sentiment(content)
-    if senti.get("sentiment") == "负向" and senti.get("score", 0) >= 0.7:
-        return _fail("请保持友善沟通，当前回复内容可能存在攻击性", http=400)
+    # 楼中楼：可指定父回复 parent_id（无上限嵌套）
+    parent_id = data.get("parent_id")
+    if parent_id:
+        parent = Reply.query.get(parent_id)
+        if not parent or parent.post_id != post_id:
+            return _fail("父回复不存在", http=404)
 
+    # 回复友善度检测：调回复模型(5053)算攻击值/阳光值，仅记录不拦截
+    friend = analyze_reply(content)
+    if friend:
+        aggression = friend.get("aggression", 0.0)
+        sunshine = friend.get("sunshine", 0.0)
+        reply_label = friend.get("label")
+        senti = {}
+    else:
+        # 降级：用发帖情感模型判断（只记录，不拦截）
+        senti = analyze_sentiment(content) or {}
+        aggression = senti.get("score", 0.0)
+        sunshine = senti.get("valence", 0.0)
+        reply_label = senti.get("sentiment")
+
+    # 回复友善度结果
     reply = Reply(
         post_id=post_id,
         user_id=uid,
+        parent_id=parent_id,
         content=content,
-        result=senti.get("sentiment"),
+        result=reply_label,
+        aggression=aggression,
+        sunshine=sunshine,
     )
     db.session.add(reply)
     db.session.flush()  # 取 reply.id
@@ -53,10 +73,10 @@ def create_reply(post_id):
     # 写情感分析结果
     db.session.add(SentimentResult(
         target_id=reply.id, target_type="reply",
-        sentiment=senti.get("sentiment"),
+        sentiment=reply_label,
         emergency=senti.get("emergency"),
-        score=senti.get("score", 0.0),
-        valence=senti.get("valence", 0.0),
+        score=aggression,
+        valence=sunshine,
     ))
 
     # 积分：回复者 +2；帖子楼主被回复 +3（自己回复自己不重复加）
@@ -77,19 +97,54 @@ def create_reply(post_id):
 @reply_bp.get("/post/<int:post_id>")
 @jwt_required()
 def list_replies(post_id):
-    """某个帖子的回复列表。"""
+    """某个帖子的回复列表（两级：主楼 + 主楼下平铺回复，不再无限嵌套）。"""
     replies = Reply.query.filter_by(post_id=post_id).order_by(Reply.create_time.asc()).all()
     from ..models.user import User
-    items = []
-    for r in replies:
+
+    def _item(r, reply_to=None):
         author = User.query.get(r.user_id)
-        items.append({
+        return {
             "reply_id": r.id,
             "content": r.content,
             "result": r.result,
             "adopted": r.adopted,
             "like_count": r.like_count,
             "author_nickname": author.nickname if author else "匿名",
+            "reply_to_nickname": reply_to,
             "create_time": r.create_time.strftime("%Y-%m-%d %H:%M") if r.create_time else None,
-        })
-    return _ok({"items": items})
+            "parent_id": r.parent_id,
+            "children": [],
+        }
+
+    reply_obj = {r.id: r for r in replies}
+
+    # 找每条回复的最顶层祖先 id（沿 parent 链向上）
+    def top_ancestor(reply_id):
+        seen = set()
+        cur = reply_obj.get(reply_id)
+        while cur and cur.parent_id and cur.parent_id in reply_obj and cur.parent_id not in seen:
+            seen.add(cur.parent_id)
+            cur = reply_obj.get(cur.parent_id)
+        return cur.id if cur else reply_id
+
+    # 构建 id -> node；子回复的 reply_to = 其父回复的作者昵称
+    def nickname_of(uid):
+        u = User.query.get(uid)
+        return u.nickname if u else "匿名"
+
+    node_map = {}
+    for r in replies:
+        parent = reply_obj.get(r.parent_id) if r.parent_id else None
+        reply_to = nickname_of(parent.user_id) if parent else None
+        node_map[r.id] = _item(r, reply_to)
+
+    roots = []
+    for r in replies:
+        node = node_map[r.id]
+        if r.parent_id and r.parent_id in node_map:
+            top_id = top_ancestor(r.id)
+            # 挂到最顶层祖先的 children（平铺），不递归
+            node_map[top_id]["children"].append(node)
+        else:
+            roots.append(node)
+    return _ok({"items": roots})
