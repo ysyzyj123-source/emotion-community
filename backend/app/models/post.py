@@ -27,6 +27,8 @@ class Post(db.Model):
     sentiment_label = db.Column(db.String(16))  # 情绪标签：正向/负向
     emergency = db.Column(db.String(16))  # 紧急程度：正常/关注/紧急
     category_label = db.Column(db.String(32))  # LDA 话题标签
+    tags = db.Column(db.String(255))  # 作者填的 tag（可多个，如"#吃瓜 #八楼409"，空格/逗号分隔）
+    emotion_value = db.Column(db.Float, default=0.0)  # 帖子整体情感值(-10~+10)，初始=贴主发帖分值，随评论加减
     status = db.Column(db.Integer, default=1)  # 1=正常 0=下架
     create_time = db.Column(db.DateTime, default=datetime.utcnow)
 

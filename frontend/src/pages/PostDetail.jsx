@@ -147,11 +147,17 @@ export default function PostDetail() {
       </p>
       <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.8 }}>{post.content}</p>
 
-      <div style={{ display: 'flex', gap: 12, marginTop: 12 }}>
+      <div style={{ display: 'flex', gap: 12, marginTop: 12, alignItems: 'center' }}>
         <span style={{ color: post.sentiment === '负向' ? '#e74c3c' : '#2e8b57' }}>情感：{post.sentiment}</span>
         <span style={{ color: post.emergency === '紧急' ? '#d33' : '#999' }}>紧急程度：{post.emergency}</span>
         {post.topic_label && <span>话题：{post.topic_label}</span>}
+        <span style={{ fontWeight: 600, color: post.emotion_value >= 0 ? '#2e8b57' : '#e74c3c' }}>
+          情感值：{post.emotion_value}
+        </span>
       </div>
+      {post.tags && (
+        <p style={{ color: '#3c8dff', fontSize: 13, marginTop: 6 }}>{post.tags}</p>
+      )}
 
       {post.is_warning && (
         <p style={{ color: '#d33', marginTop: 12, padding: 10, border: '1px solid #f2c1c1', borderRadius: 4 }}>

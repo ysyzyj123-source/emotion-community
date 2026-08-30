@@ -85,12 +85,18 @@ def create_reply(post_id):
     if post.user_id != uid:
         author_points = add_points(post.user_id, "post_replied", f"帖子 #{post_id} 收到回复")
 
+    # 帖子整体情感值随评论加减：评论情感值 = 阳光值 - 攻击值 (映射到 -1~+1)
+    comment_emo = max(-1.0, min(1.0, sunshine - aggression))
+    post.emotion_value = max(-10.0, min(10.0, (post.emotion_value or 0.0) + comment_emo))
+
     db.session.commit()
     return _ok({
         "reply_id": reply.id,
         "result": reply.result,
         "reply_points": reply_points,
         "author_points": author_points,
+        "comment_emotion": round(comment_emo, 3),
+        "post_emotion_value": round(post.emotion_value, 3),
     }, "回复成功", http=201)
 
 

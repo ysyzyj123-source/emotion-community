@@ -42,7 +42,7 @@ def load_model():
 
 def label_of(aggression, sunshine):
     """根据攻击值/阳光值给出标签。"""
-    if aggression >= 0.7:
+    if aggression >= 0.65:
         return "攻击"
     if sunshine >= 0.7:
         return "友善"

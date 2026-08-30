@@ -51,9 +51,11 @@ export default function PostList() {
             <h3 style={{ margin: '0 0 8px' }}>{p.title}</h3>
           </Link>
           <p style={{ color: '#666', margin: '0 0 8px' }}>{p.content}</p>
-          <div style={{ display: 'flex', gap: 12, fontSize: 13, color: '#888' }}>
+          <div style={{ display: 'flex', gap: 12, fontSize: 13, color: '#888', flexWrap: 'wrap' }}>
             <span style={{ color: CAT_LABEL[p.sentiment] || '#888' }}>情感：{p.sentiment}</span>
             <span style={{ color: EMERGENCY_LABEL[p.emergency] || '#888' }}>紧急：{p.emergency}</span>
+            <span style={{ fontWeight: 600, color: p.emotion_value >= 0 ? '#2e8b57' : '#e74c3c' }}>情感值：{p.emotion_value}</span>
+            {p.tags && <span style={{ color: '#3c8dff' }}>{p.tags}</span>}
             <span>{p.create_time}</span>
           </div>
         </div>

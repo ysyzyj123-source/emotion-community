@@ -36,13 +36,15 @@ def create_post():
     data = request.get_json() or {}
     title = (data.get("title") or "").strip()
     content = (data.get("content") or "").strip()
+    # 作者 tag（可多个，如 "#吃瓜 #八楼409"，空格/逗号分隔；单个 tag ≤10 字）
+    tags = (data.get("tags") or "").strip()
 
     if not title or not content:
         return _fail("标题和正文不能为空")
     if len(title) > 50:
         return _fail("标题最长 50 字")
 
-    # 智能分析
+    # 智能分析（LDA 只看正文，不看 tag）
     senti = analyze_sentiment(content)
     topic = analyze_topic(content)
     category_id = _category_id_by_name(topic.get("category", "生活"))
@@ -54,9 +56,11 @@ def create_post():
         user_id=uid,
         title=title,
         content=content,
+        tags=tags or None,
         sentiment_label=senti.get("sentiment"),
         emergency=senti.get("emergency"),
         category_label=topic.get("topic_label"),
+        emotion_value=senti.get("valence", 0.0),  # 初始情感值 = 贴主发帖分值(-10~+10)
     )
     db.session.add(post)
     db.session.flush()  # 获取 post.id
@@ -96,6 +100,8 @@ def create_post():
         "emergency": post.emergency,
         "category": topic.get("category"),
         "topic_label": topic.get("topic_label"),
+        "tags": post.tags,
+        "emotion_value": round(post.emotion_value, 2) if post.emotion_value is not None else 0.0,
         "warning": warning_created,
         "points_gained": 5,
     }, "发布成功", http=201)
@@ -123,6 +129,8 @@ def list_posts():
         "category_id": p.category_id,
         "sentiment": p.sentiment_label,
         "emergency": p.emergency,
+        "tags": p.tags,
+        "emotion_value": round(p.emotion_value, 2) if p.emotion_value is not None else 0.0,
         "create_time": p.create_time.strftime("%Y-%m-%d %H:%M") if p.create_time else None,
     } for p in pagination.items]
 
@@ -132,6 +140,49 @@ def list_posts():
         "total": pagination.total,
         "pages": pagination.pages,
     })
+
+
+@post_bp.get("/search")
+@jwt_required()
+def search_posts():
+    """搜索帖子：优先匹配 tag → 标题 → 正文。
+    返回结构：{ items: [ {post_id,title,tags,content摘要,category,matched_on} ...] }
+    """
+    q = (request.args.get("q") or "").strip().lower()
+    if not q:
+        return _fail("请输入搜索关键词")
+
+    posts = Post.query.filter(Post.status == 1).order_by(Post.create_time.desc()).all()
+    tag_hits, title_hits, content_hits = [], [], []
+    for p in posts:
+        tags = (p.tags or "").lower()
+        title = (p.title or "").lower()
+        content = (p.content or "").lower()
+        if q in tags:
+            tag_hits.append(p)
+        elif q in title:
+            title_hits.append(p)
+        elif q in content:
+            content_hits.append(p)
+
+    from ..models.user import User
+    def _item(p, matched_on):
+        author = User.query.get(p.user_id)
+        return {
+            "post_id": p.id,
+            "title": p.title,
+            "tags": p.tags,
+            "content": p.content[:80],
+            "category": p.category_label,
+            "author_nickname": author.nickname if author else "匿名",
+            "create_time": p.create_time.strftime("%Y-%m-%d %H:%M") if p.create_time else None,
+            "matched_on": matched_on,  # tag/title/content
+        }
+
+    items = ([_item(p, "tag") for p in tag_hits] +
+             [_item(p, "title") for p in title_hits] +
+             [_item(p, "content") for p in content_hits])
+    return _ok({"items": items, "total": len(items)})
 
 
 @post_bp.get("/<int:post_id>")
@@ -158,6 +209,8 @@ def get_post(post_id):
         "sentiment": post.sentiment_label,
         "emergency": post.emergency,
         "topic_label": topi.topic_label if topi else None,
+        "tags": post.tags,
+        "emotion_value": round(post.emotion_value, 2) if post.emotion_value is not None else 0.0,
         "is_warning": warning is not None,
         "warning_emergency": warning.emergency if warning else None,
         "create_time": post.create_time.strftime("%Y-%m-%d %H:%M") if post.create_time else None,

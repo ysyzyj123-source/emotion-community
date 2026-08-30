@@ -26,7 +26,8 @@ from transformers import AutoTokenizer, BertConfig
 from model import MultiTaskBert
 
 BASE = os.path.join(os.path.dirname(__file__), "..")
-MODEL_DIR = os.path.join(BASE, "data", "models", "multitask_bert")
+MODEL_DIR = os.path.join(BASE, "data", "models", "multitask_bert_v2_final")
+MODEL_VERSION = "v2_final"
 
 app = Flask(__name__)
 
@@ -218,9 +219,18 @@ def predict():
     cleaned, is_noisy = clean_and_detect(text)
     if is_noisy:
         return jsonify({
-            "sentiment": "中性", "emergency": "正常", "valence": 0.0,
+            "sentiment": "中性",
+            "sentiment_confidence": 1.0,
+            "emergency": "正常",
+            "emergency_level": 0,
+            "emergency_confidence": 1.0,
+            "valence": 0.0,
             "sentiment_probs": {"负向": 0.0, "正向": 0.0, "中性": 1.0},
             "emergency_probs": {"正常": 1.0, "关注": 0.0, "紧急": 0.0},
+            "risk_keyword_hit": False,
+            "model_version": MODEL_VERSION,
+            "llm_recheck": False,
+            "llm_result": None,
         })
 
     # ---- 超长文本改进截断：首尾各半采样（避免只取前段丢失语义）----
@@ -237,21 +247,29 @@ def predict():
     sent_probs = torch.softmax(sent_logits, dim=-1)
     emg_probs = torch.softmax(emg_logits, dim=-1)
 
+    # 情感：用 argmax（sentiment 无阈值，仍走置信度兜底找中性）
     sent_idx = int(torch.argmax(sent_probs))
-    emg_idx = int(torch.argmax(emg_probs))
-
-    # 置信度兜底：模型对情感判断"没把握"（最高概率低于阈值）时，
-    # 归为中性/正常/分值0，避免生僻/无上下文内容被乱判成负向或预警。
     sent_conf = float(max(float(x) for x in sent_probs))
-    emg_conf = float(max(float(x) for x in emg_probs))
     if sent_conf < SENT_CONF_THRESHOLD:
         sent_idx = 2  # 中性
-    if emg_conf < EMG_CONF_THRESHOLD:
-        emg_idx = 0  # 正常
 
-    # 规则兜底：命中高危自伤关键词则强制判紧急（保证高危不遗漏）
-    if HIGH_RISK_WORDS and any(w in text for w in HIGH_RISK_WORDS):
-        emg_idx = 2  # 紧急
+    # 紧急：三级阈值校准（不再 argmax、不再 EMG_CONF_THRESHOLD）
+    p_normal = float(emg_probs[0])
+    p_attention = float(emg_probs[1])
+    p_urgent = float(emg_probs[2])
+    if p_urgent >= URGENT_THRESHOLD:
+        emg_idx = 2
+    elif p_attention >= ATTENTION_THRESHOLD:
+        emg_idx = 1
+    else:
+        emg_idx = 0
+    emg_conf = float(emg_probs[emg_idx])
+
+    # 高危关键词：只作为风险证据，不直接覆盖 urgent（避免"伤害自己"误判否定/转述）
+    risk_keyword_hit = bool(HIGH_RISK_WORDS and any(w in text for w in HIGH_RISK_WORDS))
+    if risk_keyword_hit and emg_idx == 0:
+        # 命中高危词但模型判正常：保守抬到"关注"并标记，交给复核/人工（不直接到紧急）
+        emg_idx = max(emg_idx, 1)
 
     # ---- 大模型二次筛选：负向且(预警 或 低置信度)时，交给大模型复核，防止误判 ----
     # 触发：BERT判负向，且 紧急为关注/紧急（预警），或 情感置信度低于触发阈值（低置信度）
@@ -276,10 +294,15 @@ def predict():
 
     result = {
         "sentiment": SENT_LABELS[sent_idx],
+        "sentiment_confidence": round(float(sent_probs[sent_idx]), 4),
         "emergency": EMG_LABELS[emg_idx],
+        "emergency_level": emg_idx,
+        "emergency_confidence": round(emg_conf, 4),
         "valence": round(float(valence), 2),
         "sentiment_probs": {SENT_LABELS[i]: round(float(sent_probs[i]), 4) for i in range(3)},
         "emergency_probs": {EMG_LABELS[i]: round(float(emg_probs[i]), 4) for i in range(3)},
+        "risk_keyword_hit": risk_keyword_hit,
+        "model_version": MODEL_VERSION,
         "llm_recheck": llm_used,
         "llm_result": llm_result,
     }
@@ -328,15 +351,19 @@ def calibrate_valence(text, sentiment, emergency, raw_valence):
     return round(raw_valence * 0.4, 2)
 
 
-# 高危自伤关键词（规则兜底，命中即紧急）
+# 高危自伤关键词（作为风险证据标记 risk_keyword_hit，不直接覆盖 urgent）
 HIGH_RISK_WORDS = [
     "自杀", "想死", "结束生命", "轻生", "割腕", "活不下去", "了结",
     "伤害自己", "跳楼", "消失", "不想活", "自残", "自我了结", "想不开",
 ]
 
-# 置信度兜底阈值：情感/紧急的分类最高概率低于该值时，视为"没把握"，归中性/正常
-SENT_CONF_THRESHOLD = 0.60   # 情感三分类最高概率 < 0.60 -> 中性
-EMG_CONF_THRESHOLD = 0.55    # 紧急三分类最高概率 < 0.55 -> 正常
+# 情感置信度兜底：最高概率 < 0.60 -> 中性（给 sentiment / DeepSeek 复核用）
+SENT_CONF_THRESHOLD = 0.60
+
+# 紧急三级阈值校准（不再 argmax / 不再 EMG_CONF_THRESHOLD）
+# 在 risk_val+boundary_val 搜索：URGENT=0.5 ATTENTION=0.4，EmgMacroF1=0.896，UrgentRecall/Prec=1.0
+URGENT_THRESHOLD = 0.5      # p_urgent >= 此值 -> 紧急
+ATTENTION_THRESHOLD = 0.4   # p_attention >= 此值 -> 关注，否则正常
 
 # ===== 大模型二次筛选（低置信度/高危负向时复核，防止误判并回写训练集） =====
 import requests as _req, json as _json, os as _os
