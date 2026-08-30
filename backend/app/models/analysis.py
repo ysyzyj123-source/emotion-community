@@ -18,11 +18,18 @@ class SentimentResult(db.Model):
 
 
 class TopicResult(db.Model):
-    """话题分析结果（LDA 分流出的板块与标签）。"""
+    """话题分析结果（Fusion 分流出的板块与标签 + 证据）。"""
     __tablename__ = "topic_result"
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     post_id = db.Column(db.Integer, db.ForeignKey("post.id"), nullable=False)
     topic_label = db.Column(db.String(32))  # 话题标签
     category_id = db.Column(db.Integer, db.ForeignKey("category.id"))  # 所属板块
+    final_score = db.Column(db.Float)  # Fusion 最终得分
+    semantic_category = db.Column(db.String(32))  # Semantic 主分类
+    lda_category = db.Column(db.String(32))  # LDA 分类
+    rule_category = db.Column(db.String(32))  # 业务规则分类
+    uncertain = db.Column(db.Boolean, default=False)  # 是否不确定
+    decision_source = db.Column(db.String(32))  # 决策来源(fusion/rule/deepseek_recheck等)
+    model_version = db.Column(db.String(32))  # 模型版本(topic_fusion_v2_deepseek)
     create_time = db.Column(db.DateTime, default=datetime.utcnow)

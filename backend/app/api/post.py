@@ -44,10 +44,10 @@ def create_post():
     if len(title) > 50:
         return _fail("标题最长 50 字")
 
-    # 智能分析（LDA 只看正文，不看 tag）
+    # 智能分析（Fusion 只看正文，不看 tag）
     senti = analyze_sentiment(content)
     topic = analyze_topic(content)
-    category_id = _category_id_by_name(topic.get("category", "生活"))
+    category_id = _category_id_by_name(topic.get("final_category") or topic.get("category", "生活"))
     if category_id is None:
         category_id = _category_id_by_name("生活")
 
@@ -62,7 +62,7 @@ def create_post():
         emergency=senti.get("emergency"),
         emergency_level=senti.get("emergency_level"),
         emergency_conf=senti.get("emergency_confidence"),
-        category_label=topic.get("topic_label"),
+        category_label=topic.get("final_category") or topic.get("topic_label"),
         model_version=senti.get("model_version"),
         risk_keyword_hit=bool(senti.get("risk_keyword_hit", False)),
         emotion_value=senti.get("valence", 0.0),  # 初始情感值 = 贴主发帖分值(-10~+10)
@@ -78,11 +78,18 @@ def create_post():
         score=senti.get("score", 0.0),
         valence=senti.get("valence", 0.0),
     ))
-    # 写入话题分析结果
+    # 写入话题分析结果（Fusion 完整字段）
     db.session.add(TopicResult(
         post_id=post.id,
-        topic_label=topic.get("topic_label"),
+        topic_label=topic.get("final_category") or topic.get("category"),
         category_id=category_id,
+        final_score=topic.get("final_score"),
+        semantic_category=topic.get("semantic_category"),
+        lda_category=topic.get("lda_category"),
+        rule_category=topic.get("rule_category"),
+        uncertain=bool(topic.get("uncertain", False)),
+        decision_source=topic.get("decision_source"),
+        model_version=topic.get("model_version"),
     ))
 
     # 高危 -> 生成预警记录
@@ -103,8 +110,8 @@ def create_post():
         "post_id": post.id,
         "sentiment": post.sentiment_label,
         "emergency": post.emergency,
-        "category": topic.get("category"),
-        "topic_label": topic.get("topic_label"),
+        "category": topic.get("final_category") or topic.get("category"),
+        "topic_label": topic.get("final_category") or topic.get("topic_label"),
         "tags": post.tags,
         "emotion_value": round(post.emotion_value, 2) if post.emotion_value is not None else 0.0,
         "warning": warning_created,

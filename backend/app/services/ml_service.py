@@ -46,14 +46,14 @@ def _valence_to_score(sentiment, valence):
 
 
 def analyze_topic(text: str) -> dict:
-    """话题分流，返回 {topic_label, category}。"""
+    """话题分流（Fusion），返回 {final_category, ...}。"""
     url = current_app.config.get("ML_TOPIC_URL")
     if url:
         try:
             resp = requests.post(url, json={"text": text}, timeout=TIMEOUT)
             resp.raise_for_status()
             data = resp.json()
-            if data.get("topic_label"):
+            if data.get("final_category"):
                 return data
         except Exception:
             pass  # 服务不可用，走降级
