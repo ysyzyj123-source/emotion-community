@@ -7,6 +7,7 @@ import PostDetail from '../pages/PostDetail'
 import CreatePost from '../pages/CreatePost'
 import Profile from '../pages/Profile'
 import WarningBoard from '../pages/WarningBoard'
+import TrendAnalysis from '../pages/TrendAnalysis'
 import Dashboard from '../pages/Dashboard'
 import RequireAuth from '../components/RequireAuth'
 
@@ -32,6 +33,7 @@ const router = createBrowserRouter([
       { path: 'post/new', element: <CreatePost /> },
       { path: 'profile', element: <Profile /> },
       { path: 'warning', element: <WarningBoard /> },
+      { path: 'trend', element: <TrendAnalysis /> },
       { path: 'dashboard', element: <Dashboard /> },
     ],
   },

@@ -285,3 +285,138 @@ def feedback_errors():
         "emergency_errors": emg_err,
         "topic_errors": topic_err,
     })
+
+
+# ============ 趋势分析（7/30 天） ============
+from sqlalchemy import func
+from ..models import SentimentResult, TopicResult
+
+
+def _get_days():
+    days = request.args.get("days", 7, type=int)
+    if days not in (7, 30):
+        days = 7
+    return days
+
+
+@warning_bp.get("/trend/risk")
+@jwt_required()
+def trend_risk():
+    """风险趋势：每天 normal/attention/urgent 数量。"""
+    if not _require_teacher():
+        return _fail("仅老师可访问", http=403)
+    days = _get_days()
+    from datetime import timedelta
+    since = datetime.utcnow() - timedelta(days=days)
+    rows = db.session.query(
+        func.date(SentimentResult.create_time).label("day"),
+        SentimentResult.emergency,
+        func.count().label("cnt")
+    ).filter(SentimentResult.target_type == "post",
+             SentimentResult.create_time >= since)\
+     .group_by("day", SentimentResult.emergency).all()
+    # 组织为 [{date, normal, attention, urgent}]
+    data = {}
+    for day, emg, cnt in rows:
+        d = day.strftime("%Y-%m-%d") if hasattr(day, 'strftime') else str(day)
+        data.setdefault(d, {"date": d, "normal": 0, "attention": 0, "urgent": 0})
+        key = {"正常": "normal", "关注": "attention", "紧急": "urgent"}.get(emg)
+        if key:
+            data[d][key] = cnt
+    return _ok({"days": days, "items": sorted(data.values(), key=lambda x: x["date"])})
+
+
+@warning_bp.get("/trend/topic")
+@jwt_required()
+def trend_topic():
+    """Topic 趋势：每天各 topic 数量（前端取 Top5）。"""
+    if not _require_teacher():
+        return _fail("仅老师可访问", http=403)
+    days = _get_days()
+    from datetime import timedelta
+    since = datetime.utcnow() - timedelta(days=days)
+    rows = db.session.query(
+        func.date(TopicResult.create_time).label("day"),
+        TopicResult.topic_label,
+        func.count().label("cnt")
+    ).filter(TopicResult.create_time >= since)\
+     .group_by("day", TopicResult.topic_label).all()
+    items = [{"date": (d.strftime("%Y-%m-%d") if hasattr(d, 'strftime') else str(d)),
+              "topic": t, "count": c} for d, t, c in rows]
+    return _ok({"days": days, "items": items})
+
+
+@warning_bp.get("/trend/high-risk-topic")
+@jwt_required()
+def high_risk_topic():
+    """高风险 Topic 排行：按 post join，统计各 topic 的 attention/urgent/high_risk_total。"""
+    if not _require_teacher():
+        return _fail("仅老师可访问", http=403)
+    days = _get_days()
+    from datetime import timedelta
+    since = datetime.utcnow() - timedelta(days=days)
+    rows = db.session.query(
+        TopicResult.topic_label,
+        func.count().label("cnt"),
+        func.sum(db.case((SentimentResult.emergency == "关注", 1), else_=0)).label("att"),
+        func.sum(db.case((SentimentResult.emergency == "紧急", 1), else_=0)).label("urg"),
+    ).join(TopicResult, TopicResult.post_id == SentimentResult.target_id)\
+     .filter(SentimentResult.target_type == "post",
+             SentimentResult.create_time >= since)\
+     .group_by(TopicResult.topic_label).all()
+    items = [{
+        "topic": t,
+        "attention": int(att or 0),
+        "urgent": int(urg or 0),
+        "high_risk_total": int(att or 0) + int(urg or 0),
+    } for t, cnt, att, urg in rows]
+    items.sort(key=lambda x: -x["high_risk_total"])
+    return _ok({"days": days, "items": items})
+
+
+@warning_bp.get("/trend/summary")
+@jwt_required()
+def trend_summary():
+    """顶部统计：帖子数/attention/urgent/高风险比例/热点 topic。"""
+    if not _require_teacher():
+        return _fail("仅老师可访问", http=403)
+    days = _get_days()
+    from datetime import timedelta
+    since = datetime.utcnow() - timedelta(days=days)
+    # 帖子情感（全部发帖）
+    sent_rows = db.session.query(
+        SentimentResult.emergency, func.count()
+    ).filter(SentimentResult.target_type == "post",
+             SentimentResult.create_time >= since)\
+     .group_by(SentimentResult.emergency).all()
+    emg_map = {e: c for e, c in sent_rows}
+    posts = sum(emg_map.values())
+    attention = emg_map.get("关注", 0)
+    urgent = emg_map.get("紧急", 0)
+    high_risk = attention + urgent
+    # 热点 topic（按帖子数）
+    top_rows = db.session.query(
+        TopicResult.topic_label, func.count()
+    ).filter(TopicResult.create_time >= since)\
+     .group_by(TopicResult.topic_label)\
+     .order_by(func.count().desc()).all()
+    top_topic = top_rows[0][0] if top_rows else None
+    # 高风险 topic（attention+urgent 最多）
+    hr_rows = db.session.query(
+        TopicResult.topic_label,
+        func.sum(db.case((SentimentResult.emergency.in_(["关注", "紧急"]), 1), else_=0))
+    ).join(TopicResult, TopicResult.post_id == SentimentResult.target_id)\
+     .filter(SentimentResult.target_type == "post",
+             SentimentResult.create_time >= since)\
+     .group_by(TopicResult.topic_label)\
+     .order_by(func.sum(db.case((SentimentResult.emergency.in_(["关注", "紧急"]), 1), else_=0)).desc()).all()
+    top_risk_topic = hr_rows[0][0] if hr_rows else None
+    return _ok({
+        "days": days,
+        "posts": posts,
+        "attention": attention,
+        "urgent": urgent,
+        "high_risk_rate": round(high_risk / posts, 4) if posts else 0.0,
+        "top_topic": top_topic,
+        "top_risk_topic": top_risk_topic,
+    })

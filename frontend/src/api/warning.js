@@ -19,3 +19,16 @@ export function updateWarningStatus(id, data) {
 export function submitFeedback(id, data) {
   return request.post(`/warning/${id}/feedback`, data)
 }
+
+export function trendRisk(days) {
+  return request.get('/warning/trend/risk', { params: { days } })
+}
+export function trendTopic(days) {
+  return request.get('/warning/trend/topic', { params: { days } })
+}
+export function highRiskTopic(days) {
+  return request.get('/warning/trend/high-risk-topic', { params: { days } })
+}
+export function trendSummary(days) {
+  return request.get('/warning/trend/summary', { params: { days } })
+}
