@@ -1,0 +1,100 @@
+{
+  "seed": 42,
+  "total": 2400,
+  "expected_total": 2400,
+  "labels": {
+    "失物招领": 200,
+    "求助": 200,
+    "找搭子": 200,
+    "闲聊": 200,
+    "求职": 200,
+    "游戏": 200,
+    "恋爱": 200,
+    "学业": 200,
+    "市场": 200,
+    "心理": 200,
+    "生活": 200,
+    "家庭": 200
+  },
+  "difficulty": {
+    "short": 480,
+    "normal": 960,
+    "hard": 360,
+    "boundary": 600
+  },
+  "by_label_difficulty": {
+    "学业": {
+      "normal": 80,
+      "short": 40,
+      "boundary": 50,
+      "hard": 30
+    },
+    "恋爱": {
+      "short": 40,
+      "hard": 30,
+      "boundary": 50,
+      "normal": 80
+    },
+    "求职": {
+      "normal": 80,
+      "boundary": 50,
+      "short": 40,
+      "hard": 30
+    },
+    "游戏": {
+      "hard": 30,
+      "boundary": 50,
+      "short": 40,
+      "normal": 80
+    },
+    "家庭": {
+      "hard": 30,
+      "normal": 80,
+      "boundary": 50,
+      "short": 40
+    },
+    "心理": {
+      "normal": 80,
+      "boundary": 50,
+      "hard": 30,
+      "short": 40
+    },
+    "求助": {
+      "normal": 80,
+      "hard": 30,
+      "boundary": 50,
+      "short": 40
+    },
+    "找搭子": {
+      "hard": 30,
+      "normal": 80,
+      "short": 40,
+      "boundary": 50
+    },
+    "失物招领": {
+      "short": 40,
+      "boundary": 50,
+      "normal": 80,
+      "hard": 30
+    },
+    "市场": {
+      "boundary": 50,
+      "short": 40,
+      "normal": 80,
+      "hard": 30
+    },
+    "闲聊": {
+      "normal": 80,
+      "hard": 30,
+      "short": 40,
+      "boundary": 50
+    },
+    "生活": {
+      "normal": 80,
+      "boundary": 50,
+      "hard": 30,
+      "short": 40
+    }
+  },
+  "duplicate_text_count": 0
+}
