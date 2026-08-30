@@ -12,6 +12,10 @@ export function getWarning(id) {
   return request.get(`/warning/${id}`)
 }
 
-export function handleWarning(id, data) {
-  return request.post(`/warning/${id}/handle`, data)
+export function updateWarningStatus(id, data) {
+  return request.put(`/warning/${id}/status`, data)
+}
+
+export function submitFeedback(id, data) {
+  return request.post(`/warning/${id}/feedback`, data)
 }

@@ -33,3 +33,26 @@ class TopicResult(db.Model):
     decision_source = db.Column(db.String(32))  # 决策来源(fusion/rule/deepseek_recheck等)
     model_version = db.Column(db.String(32))  # 模型版本(topic_fusion_v2_deepseek)
     create_time = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class ModelFeedback(db.Model):
+    """模型人工纠错反馈（人机协同学习：AI预测 → 教师判断 → 错误样本沉淀）。"""
+    __tablename__ = "model_feedback"
+
+    id = db.Column(db.BigInteger, primary_key=True, autoincrement=True)
+    post_id = db.Column(db.BigInteger, nullable=False)
+    warning_id = db.Column(db.BigInteger)
+    model_version = db.Column(db.String(100))
+    pred_sentiment = db.Column(db.String(20))
+    pred_emergency = db.Column(db.String(20))
+    pred_topic = db.Column(db.String(50))
+    pred_confidence = db.Column(db.Float)
+    actual_sentiment = db.Column(db.String(20))
+    actual_emergency = db.Column(db.String(20))
+    actual_topic = db.Column(db.String(50))
+    sentiment_correct = db.Column(db.Boolean)
+    emergency_correct = db.Column(db.Boolean)
+    topic_correct = db.Column(db.Boolean)
+    reviewer_id = db.Column(db.BigInteger)
+    remark = db.Column(db.Text)
+    review_time = db.Column(db.DateTime, default=datetime.utcnow)

@@ -1,6 +1,5 @@
-"""心理辅导老师：预警工作台。
-
-功能：查看高风险预警列表、预警详情、跟进处理（填处理记录/标记状态/下架）。
+"""心理辅导老师：AI 风险工作台。
+功能：预警列表(含AI证据) + 预警详情(完整AI解释) + 状态更新(待处理/跟进中/已处理+备注) + 顶部统计。
 """
 from datetime import datetime
 
@@ -8,10 +7,12 @@ from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required
 
 from .. import db
-from ..models import WarningRecord, Post, Teacher
+from ..models import WarningRecord, Post, Teacher, SentimentResult, TopicResult
 from ..utils.auth_util import current_identity
 
 warning_bp = Blueprint("warning", __name__)
+
+STATUS = {"pending", "following", "resolved"}
 
 
 def _ok(data=None, msg="success", code=0):
@@ -23,41 +24,74 @@ def _fail(msg, code=1, http=400):
 
 
 def _require_teacher():
-    """校验当前用户是心理辅导老师，否则拒绝。返回 teacher_id。"""
+    """校验当前用户是心理辅导老师。返回 teacher_id。"""
     role, uid = current_identity()
-    if role != "teacher":
-        return None
-    return uid
+    return uid if role == "teacher" else None
+
+
+def _get_post_risk(post_id):
+    """取帖子的 BERT 风险结果 + Topic 结果。"""
+    senti = SentimentResult.query.filter_by(target_id=post_id, target_type="post").first()
+    topic = TopicResult.query.filter_by(post_id=post_id).first()
+    post = Post.query.get(post_id)
+    risk = {}
+    if senti:
+        risk = {
+            "sentiment": senti.sentiment,
+            "emergency": senti.emergency,
+            "score": senti.score,
+            "valence": senti.valence,
+        }
+    if post:
+        risk["sentiment_confidence"] = post.sentiment_conf
+        risk["emergency_level"] = post.emergency_level
+        risk["emergency_confidence"] = post.emergency_conf
+        risk["risk_keyword_hit"] = post.risk_keyword_hit
+        risk["model_version"] = post.model_version
+    t = {}
+    if topic:
+        t = {
+            "final_category": topic.topic_label,
+            "final_score": topic.final_score,
+            "semantic_category": topic.semantic_category,
+            "lda_category": topic.lda_category,
+            "rule_category": topic.rule_category,
+            "decision_source": topic.decision_source,
+            "model_version": topic.model_version,
+        }
+    return risk, t
 
 
 @warning_bp.get("/list")
 @jwt_required()
 def list_warnings():
-    """高风险预警列表（按紧急程度、状态排序，可按状态筛选）。"""
+    """预警列表：urgent > attention > 时间倒序；含 AI 证据摘要。"""
     teacher_id = _require_teacher()
     if not teacher_id:
         return _fail("仅心理辅导老师可访问预警工作台", http=403)
 
-    status = request.args.get("status", type=int)  # 0待处理 1已处理 2已下架
+    status = request.args.get("status")
     query = WarningRecord.query
-    if status is not None:
+    if status in STATUS:
         query = query.filter(WarningRecord.status == status)
 
-    # 紧急优先 -> 未处理优先 -> 最新在前
-    query = query.order_by(
-        WarningRecord.status.asc(),
-        WarningRecord.create_time.desc(),
-    ).all()
+    warnings = query.all()
+    # urgent > attention > 时间倒序
+    emg_rank = {"紧急": 0, "关注": 1, "正常": 2}
+    warnings.sort(key=lambda w: (emg_rank.get(w.emergency, 3), -(w.create_time.timestamp() if w.create_time else 0)))
 
     items = []
-    for w in query:
+    for w in warnings:
         post = Post.query.get(w.post_id)
+        risk, _ = _get_post_risk(w.post_id)
         items.append({
-            "warning_id": w.id,
+            "id": w.id,
             "post_id": w.post_id,
-            "title": post.title if post else "",
-            "content": (post.content[:60] if post else ""),
-            "emergency": w.emergency,
+            "content": post.content[:60] if post else "",
+            "sentiment": risk.get("sentiment"),
+            "emergency_level": risk.get("emergency_level"),
+            "emergency_confidence": risk.get("emergency_confidence"),
+            "topic_label": risk.get("topic_label"),
             "status": w.status,
             "create_time": w.create_time.strftime("%Y-%m-%d %H:%M") if w.create_time else None,
         })
@@ -67,27 +101,26 @@ def list_warnings():
 @warning_bp.get("/stats")
 @jwt_required()
 def stats():
-    """预警统计：供工作台顶部概览。"""
+    """顶部统计：今日总预警、pending/following/resolved。"""
     teacher_id = _require_teacher()
     if not teacher_id:
         return _fail("仅心理辅导老师可访问", http=403)
 
-    total = WarningRecord.query.count()
-    pending = WarningRecord.query.filter_by(status=0).count()
-    handled = WarningRecord.query.filter_by(status=1).count()
-    taken_down = WarningRecord.query.filter_by(status=2).count()
+    today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    today = WarningRecord.query.filter(WarningRecord.create_time >= today_start).count()
     return _ok({
-        "total": total,
-        "pending": pending,
-        "handled": handled,
-        "taken_down": taken_down,
+        "today": today,
+        "pending": WarningRecord.query.filter_by(status="pending").count(),
+        "following": WarningRecord.query.filter_by(status="following").count(),
+        "resolved": WarningRecord.query.filter_by(status="resolved").count(),
+        "total": WarningRecord.query.count(),
     })
 
 
 @warning_bp.get("/<int:warning_id>")
 @jwt_required()
 def get_warning(warning_id):
-    """预警详情：帖子完整内容、情感分析结果、回复情况。"""
+    """预警详情：完整 AI 证据（BERT 风险 + Topic + 处理状态）。"""
     teacher_id = _require_teacher()
     if not teacher_id:
         return _fail("仅心理辅导老师可访问", http=403)
@@ -97,35 +130,64 @@ def get_warning(warning_id):
         return _fail("预警记录不存在", http=404)
 
     post = Post.query.get(w.post_id)
-    # 情感分析结果
-    from ..models import SentimentResult, Reply
-    senti = SentimentResult.query.filter_by(
-        target_id=w.post_id, target_type="post").first()
-    replies = Reply.query.filter_by(post_id=w.post_id)\
-        .order_by(Reply.create_time.asc()).all()
+    risk, topic = _get_post_risk(w.post_id)
+
+    from ..models import Reply
+    replies = Reply.query.filter_by(post_id=w.post_id).order_by(Reply.create_time.asc()).all()
 
     return _ok({
         "warning_id": w.id,
-        "status": w.status,
-        "emergency": w.emergency,
-        "handle_note": w.handle_note,
-        "handle_time": w.handle_time.strftime("%Y-%m-%d %H:%M") if w.handle_time else None,
-        "create_time": w.create_time.strftime("%Y-%m-%d %H:%M") if w.create_time else None,
         "post": {
+            "id": post.id if post else None,
             "title": post.title if post else "",
             "content": post.content if post else "",
-            "sentiment": senti.sentiment if senti else None,
-            "emergency": senti.emergency if senti else None,
-            "score": senti.score if senti else None,
-        } if post else None,
-        "replies": [{"content": r.content, "author_id": r.user_id} for r in replies],
+            "create_time": post.create_time.strftime("%Y-%m-%d %H:%M") if post and post.create_time else None,
+        },
+        "risk": risk,
+        "topic": topic,
+        "handling": {
+            "status": w.status,
+            "handled_by": w.handled_by,
+            "handled_at": w.handled_at.strftime("%Y-%m-%d %H:%M") if w.handled_at else None,
+            "handle_remark": w.handle_remark,
+        },
+        "replies": [{"content": r.content} for r in replies],
+        "create_time": w.create_time.strftime("%Y-%m-%d %H:%M") if w.create_time else None,
     })
 
 
-@warning_bp.post("/<int:warning_id>/handle")
+@warning_bp.put("/<int:warning_id>/status")
 @jwt_required()
-def handle_warning(warning_id):
-    """跟进处理：填写处理记录 + 标记状态。"""
+def update_warning_status(warning_id):
+    """更新处理状态 + 备注。"""
+    teacher_id = _require_teacher()
+    if not teacher_id:
+        return _fail("仅心理辅导老师可访问", http=403)
+
+    data = request.get_json() or {}
+    status = data.get("status")
+    remark = data.get("handle_remark", "")
+
+    if status not in STATUS:
+        return _fail("invalid status", http=400)
+
+    w = WarningRecord.query.get(warning_id)
+    if not w:
+        return _fail("预警记录不存在", http=404)
+
+    w.status = status
+    w.handled_by = teacher_id
+    w.handle_remark = remark
+    w.handled_at = datetime.now()
+
+    db.session.commit()
+    return _ok({"warning_id": w.id, "status": w.status}, "updated")
+
+
+@warning_bp.post("/<int:warning_id>/feedback")
+@jwt_required()
+def submit_feedback(warning_id):
+    """教师 AI 判断纠错：保存模型反馈（预测值从数据库读取，不信任前端）。"""
     teacher_id = _require_teacher()
     if not teacher_id:
         return _fail("仅心理辅导老师可访问", http=403)
@@ -135,24 +197,91 @@ def handle_warning(warning_id):
         return _fail("预警记录不存在", http=404)
 
     data = request.get_json() or {}
-    note = (data.get("note") or "").strip()
-    status = data.get("status", 1)  # 1=已处理 2=已下架
+    sentiment_correct = data.get("sentiment_correct")
+    emergency_correct = data.get("emergency_correct")
+    topic_correct = data.get("topic_correct")
+    actual_sentiment = data.get("actual_sentiment")
+    actual_emergency = data.get("actual_emergency")
+    actual_topic = data.get("actual_topic")
+    remark = data.get("remark", "")
 
-    if status not in (1, 2):
-        return _fail("状态不合法")
-    if not note:
-        return _fail("请填写处理记录")
+    # 校验：标错时必须给真实标签
+    if sentiment_correct is False and not actual_sentiment:
+        return _fail("请选择正确的情感标签")
+    if emergency_correct is False and not actual_emergency:
+        return _fail("请选择正确的风险等级")
+    if topic_correct is False and not actual_topic:
+        return _fail("请选择正确的板块")
 
-    w.status = status
-    w.handle_note = note
-    w.handler = teacher_id
-    w.handle_time = datetime.now()
-
-    # 若下架则同步把帖子下架
-    if status == 2:
-        post = Post.query.get(w.post_id)
-        if post:
-            post.status = 0
-
+    # 从数据库读预测值（不信任前端）
+    from ..models import ModelFeedback
+    risk, topic = _get_post_risk(w.post_id)
+    fb = ModelFeedback(
+        post_id=w.post_id,
+        warning_id=w.id,
+        model_version=risk.get("model_version") or topic.get("model_version"),
+        pred_sentiment=risk.get("sentiment"),
+        pred_emergency=str(risk.get("emergency_level", "")) if risk.get("emergency_level") is not None else risk.get("emergency"),
+        pred_topic=topic.get("final_category"),
+        pred_confidence=risk.get("emergency_confidence"),
+        sentiment_correct=sentiment_correct,
+        emergency_correct=emergency_correct,
+        topic_correct=topic_correct,
+        actual_sentiment=actual_sentiment,
+        actual_emergency=actual_emergency,
+        actual_topic=actual_topic,
+        reviewer_id=teacher_id,
+        remark=remark,
+    )
+    db.session.add(fb)
     db.session.commit()
-    return _ok({"warning_id": w.id, "status": w.status}, "处理成功")
+    return _ok({"feedback_id": fb.id}, "已提交 AI 反馈", code=0)
+
+
+@warning_bp.get("/<int:warning_id>/feedback")
+@jwt_required()
+def get_feedback(warning_id):
+    """读取某预警的 AI 反馈记录。"""
+    teacher_id = _require_teacher()
+    if not teacher_id:
+        return _fail("仅心理辅导老师可访问", http=403)
+
+    from ..models import ModelFeedback
+    items = ModelFeedback.query.filter_by(warning_id=warning_id)\
+        .order_by(ModelFeedback.review_time.desc()).all()
+    return _ok({"items": [{
+        "id": f.id,
+        "pred_sentiment": f.pred_sentiment,
+        "pred_emergency": f.pred_emergency,
+        "pred_topic": f.pred_topic,
+        "sentiment_correct": f.sentiment_correct,
+        "emergency_correct": f.emergency_correct,
+        "topic_correct": f.topic_correct,
+        "actual_sentiment": f.actual_sentiment,
+        "actual_emergency": f.actual_emergency,
+        "actual_topic": f.actual_topic,
+        "remark": f.remark,
+        "review_time": f.review_time.strftime("%Y-%m-%d %H:%M") if f.review_time else None,
+    } for f in items]})
+
+
+@warning_bp.get("/feedback/errors")
+@jwt_required()
+def feedback_errors():
+    """错误样本统计：AI 误判总数、情感/风险/Topic 各自误判数。"""
+    teacher_id = _require_teacher()
+    if not teacher_id:
+        return _fail("仅心理辅导老师可访问", http=403)
+
+    from ..models import ModelFeedback
+    items = ModelFeedback.query.all()
+    total = len(items)
+    sent_err = sum(1 for f in items if f.sentiment_correct is False)
+    emg_err = sum(1 for f in items if f.emergency_correct is False)
+    topic_err = sum(1 for f in items if f.topic_correct is False)
+    return _ok({
+        "total_feedback": total,
+        "sentiment_errors": sent_err,
+        "emergency_errors": emg_err,
+        "topic_errors": topic_err,
+    })
