@@ -98,6 +98,7 @@ def create_reply(post_id):
 @jwt_required()
 def list_replies(post_id):
     """某个帖子的回复列表（两级：主楼 + 主楼下平铺回复，不再无限嵌套）。"""
+    role, uid = current_identity()
     replies = Reply.query.filter_by(post_id=post_id).order_by(Reply.create_time.asc()).all()
     from ..models.user import User
 
@@ -111,6 +112,7 @@ def list_replies(post_id):
             "like_count": r.like_count,
             "author_nickname": author.nickname if author else "匿名",
             "reply_to_nickname": reply_to,
+            "is_mine": (r.user_id == uid),  # 当前登录用户是否这条回复的作者（仅本人可见[我]）
             "create_time": r.create_time.strftime("%Y-%m-%d %H:%M") if r.create_time else None,
             "parent_id": r.parent_id,
             "children": [],

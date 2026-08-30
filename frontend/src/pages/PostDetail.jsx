@@ -41,6 +41,7 @@ function ReplyItem({ reply, postId, onReplyTarget, targetId }) {
         <LongText text={reply.content} />
       </p>
       <span style={{ fontSize: 12, color: '#999' }}>
+        {reply.is_mine && <span style={{ color: '#2e8b57', fontWeight: 600, marginRight: 4 }}>[我]</span>}
         {reply.author_nickname}　{reply.create_time}
         {reply.result && `　[${reply.result}]`}
       </span>
@@ -57,6 +58,8 @@ function ReplyItem({ reply, postId, onReplyTarget, targetId }) {
                 <LongText text={c.content} />
               </p>
               <span style={{ fontSize: 12, color: '#999' }}>
+                {c.is_mine && <span style={{ color: '#2e8b57', fontWeight: 600, marginRight: 4 }}>[我]</span>}
+                {c.author_nickname}　
                 {c.reply_to_nickname && <span style={{ color: '#3c8dff' }}>回复@{c.reply_to_nickname}</span>}　{c.create_time}
                 {c.result && `　[${c.result}]`}
               </span>
@@ -87,6 +90,7 @@ export default function PostDetail() {
   const [error, setError] = useState('')
   const [msg, setMsg] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [justRepliedId, setJustRepliedId] = useState(null) // 本次进入刚回复的id(临时置顶,仅本会话)
   const textareaRef = useRef(null)
 
   const load = () => {
@@ -102,10 +106,13 @@ export default function PostDetail() {
     if (!replyContent.trim()) return
     setSubmitting(true)
     try {
-      await createReply(id, replyContent, replyTarget?.reply_id)
+      const res = await createReply(id, replyContent, replyTarget?.reply_id)
       setReplyContent('')
       setReplyTarget(null)
-      setMsg('回复成功')
+      // 记录刚回复的id，用于临时置顶（仅本次会话）
+      if (res?.data?.reply_id || res?.reply_id) {
+        setJustRepliedId(res?.data?.reply_id || res?.reply_id)
+      }
       load()
     } catch (err) {
       setError(err?.response?.data?.msg || '回复失败')
@@ -132,7 +139,7 @@ export default function PostDetail() {
   if (!post) return <p>加载中...</p>
 
   return (
-    <div>
+    <div style={{ paddingBottom: 220 }}>
       <p><Link to="/">← 返回列表</Link></p>
       <h2>{post.title}</h2>
       <p style={{ color: '#888', fontSize: 13 }}>
@@ -156,30 +163,68 @@ export default function PostDetail() {
 
       <h3>回复（{replies.length}）</h3>
       {replies.length === 0 && <p style={{ color: '#999' }}>还没有回复，来做第一个回应的人吧</p>}
-      {replies.map((r) => (
-        <ReplyItem key={r.reply_id} reply={r} postId={id} onReplyTarget={onReplyTarget} targetId={replyTarget?.reply_id} />
-      ))}
+      {(() => {
+        // 本次进入刚回复的临时置顶（仅本会话，退出重进恢复原顺序）
+        const list = [...replies]
+        if (justRepliedId) {
+          const idx = list.findIndex(r => r.reply_id === justRepliedId)
+          if (idx > 0) {
+            const [self] = list.splice(idx, 1)
+            list.unshift(self)
+          }
+        }
+        return list.map((r) => (
+          <ReplyItem key={r.reply_id} reply={r} postId={id} onReplyTarget={onReplyTarget} targetId={replyTarget?.reply_id} />
+        ))
+      })()}
 
-      <form onSubmit={handleReply} style={{ marginTop: 16 }}>
+      <form
+        onSubmit={handleReply}
+        style={{
+          position: 'fixed', bottom: 16, left: 16, right: 16,
+          background: '#fff', border: '1px solid #eee', borderRadius: 8,
+          padding: 10, boxShadow: '0 2px 10px rgba(0,0,0,0.08)', zIndex: 10,
+        }}
+      >
         {replyTarget && (
           <p style={{ color: '#666', fontSize: 13, marginBottom: 6 }}>
             正在回复「{replyTarget.content.length > 20 ? replyTarget.content.slice(0, 20) + '...' : replyTarget.content}」
             <span onClick={() => setReplyTarget(null)} style={{ color: '#3c8dff', cursor: 'pointer', marginLeft: 8 }}>取消</span>
           </p>
         )}
-        <textarea
-          ref={textareaRef}
-          placeholder={replyTarget ? '回复这条评论...' : '写下你的回应...'}
-          value={replyContent}
-          rows={3}
-          onChange={(e) => setReplyContent(e.target.value)}
-          style={{ width: '100%', padding: '8px 12px' }}
-        />
-        {msg && <p style={{ color: '#2e8b57' }}>{msg}</p>}
-        {error && <p style={{ color: '#e74c3c' }}>{error}</p>}
-        <button type="submit" disabled={submitting} style={{ marginTop: 8, padding: '8px 20px' }}>
-          {submitting ? '提交中...' : replyTarget ? '回复这条评论' : '回复'}
-        </button>
+        <div style={{ position: 'relative' }}>
+          <textarea
+            ref={textareaRef}
+            placeholder={replyTarget ? '回复这条评论...' : '写下你的回应...'}
+            value={replyContent}
+            rows={3}
+            onChange={(e) => setReplyContent(e.target.value)}
+            onKeyDown={(e) => {
+              // Ctrl+Enter 发送；Enter 单独换行
+              if (e.ctrlKey && e.key === 'Enter') {
+                e.preventDefault()
+                handleReply(e)
+              }
+            }}
+            style={{ width: '100%', padding: '8px 40px 8px 12px', boxSizing: 'border-box', resize: 'none' }}
+          />
+          {/* 右下角回车发送按钮 */}
+          <button
+            type="submit"
+            title="发送 (Ctrl+Enter)"
+            disabled={submitting}
+            onClick={(e) => { e.preventDefault(); handleReply(e) }}
+            style={{
+              position: 'absolute', right: 8, bottom: 8,
+              background: '#3c8dff', color: '#fff', border: 'none',
+              borderRadius: 4, width: 28, height: 28, cursor: 'pointer',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16,
+            }}
+          >
+            ⤶
+          </button>
+        </div>
+        {error && <p style={{ color: '#e74c3c', margin: '6px 0 0' }}>{error}</p>}
       </form>
     </div>
   )

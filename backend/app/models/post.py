@@ -12,6 +12,7 @@ class Category(db.Model):
     description = db.Column(db.String(255))
     sort = db.Column(db.Integer, default=0)  # 排序
     status = db.Column(db.Integer, default=1)
+    is_fallback = db.Column(db.Boolean, default=False)  # 是否为兜底板块(如"生活",LDA认不出时归此)
 
 
 class Post(db.Model):
