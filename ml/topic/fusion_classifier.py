@@ -11,7 +11,9 @@
 """
 import os, sys, io, json
 import numpy as np
-sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+
+# 注意：不在顶层设置 sys.stdout（避免被 import 时重复包装导致 I/O closed）。
+# 需要 UTF-8 输出时，在调用方设置。
 
 BASE = os.path.join(os.path.dirname(__file__), "..")
 LABELS = ["学业","恋爱","求职","游戏","家庭","心理","求助","找搭子","失物招领","市场","闲聊","生活"]
@@ -189,6 +191,95 @@ def _result(final_cat, final_score, sem_cat, sem_score, lda_cat, lda_prob, lda_c
     }
 
 
+# ===================== DeepSeek Topic Recheck =====================
+DEEPSEEK_API_KEY = os.environ.get("DEEPSEEK_API_KEY", "")
+DEEPSEEK_URL = "https://api.deepseek.com/chat/completions"
+LLM_ACCEPT_THRESHOLD = 0.70
+LLM_GAP_TRIGGER = 0.03
+
+_llm_calls = {"count": 0, "fail": 0}
+
+
+def deepseek_topic_recheck(text, sem_cat, sem_score, sem_top2, sem_top2_score,
+                           lda_cat, lda_prob, rule_cat):
+    """让 DeepSeek 做 12 板块最终裁决（JSON 输出）。返回 (category, confidence) 或 (None,None)。"""
+    if not DEEPSEEK_API_KEY:
+        return None, None
+    _llm_calls["count"] += 1
+    candidates = "、".join(LABELS)
+    evidence = {
+        "text": text,
+        "semantic_top1": sem_cat, "semantic_top1_score": round(sem_score, 2),
+        "semantic_top2": sem_top2, "semantic_top2_score": round(sem_top2_score, 2),
+        "lda_category": lda_cat, "lda_prob": round(lda_prob, 2),
+        "rule_category": rule_cat,
+    }
+    prompt = (
+        "你是校园社区板块分类助手。请根据帖子内容和已有的模型证据，判断这条帖子"
+        f"最主要应该进入哪个社区板块。候选板块（只能从这些选一个）：{candidates}。\n"
+        f"模型证据：{json.dumps(evidence, ensure_ascii=False)}\n"
+        "注意：只看板块归属，不要分析情感、风险或紧急程度。\n"
+        '请严格输出JSON，格式：{"category":"板块名","confidence":0~1,"reason":"简短理由"}'
+    )
+    try:
+        import requests as _req
+        resp = _req.post(DEEPSEEK_URL, headers={
+            "Authorization": f"Bearer {DEEPSEEK_API_KEY}",
+            "Content-Type": "application/json",
+        }, json={
+            "model": "deepseek-chat",
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.0,
+            "max_tokens": 80,
+            "response_format": {"type": "json_object"},
+        }, timeout=20)
+        content = resp.json()["choices"][0]["message"]["content"].strip()
+        data = json.loads(content)
+        cat = data.get("category")
+        conf = float(data.get("confidence", 0.0))
+        if cat in LABELS:
+            return cat, conf
+        return None, None
+    except Exception:
+        _llm_calls["fail"] += 1
+        return None, None
+
+
+def fusion_with_llm(text):
+    """Fusion v2 + DeepSeek Topic Recheck。
+    触发：semantic_gap<0.03 且无强业务规则 -> DeepSeek 裁决；conf>=0.70 采用，否则保持 fusion。
+    """
+    base = fusion(text)
+    sem_gap = base.get("top1_top2_gap", 0.0)
+    rule_cat = base.get("rule_category")
+    rule_score = base.get("rule_score", 0.0)
+    strong_rule = rule_cat and rule_score >= 0.6
+
+    needs = (sem_gap < LLM_GAP_TRIGGER) and not strong_rule
+    if not needs:
+        return base, False
+
+    cat, conf = deepseek_topic_recheck(
+        text, base["semantic_category"], base["semantic_score"],
+        base.get("semantic_top2", None), 0.0,
+        base.get("lda_category"), base.get("lda_score"), rule_cat)
+    if cat and conf >= LLM_ACCEPT_THRESHOLD:
+        base["final_category"] = cat
+        base["decision_source"] = "deepseek_recheck"
+        base["llm_recheck"] = True
+        base["llm_category"] = cat
+        base["llm_confidence"] = round(conf, 2)
+    elif cat is None:
+        base["decision_source"] = "fusion_llm_fallback"
+        base["llm_recheck"] = False
+    else:
+        base["decision_source"] = "fusion_low_llm_confidence"
+        base["llm_recheck"] = True
+        base["llm_category"] = cat
+        base["llm_confidence"] = round(conf, 2)
+    return base, True
+
+
 if __name__ == "__main__":
     tests = [
         "期末挂科了要补考",
@@ -199,5 +290,5 @@ if __name__ == "__main__":
         "今天天气不错，去吃饭",
     ]
     for t in tests:
-        r = fusion(t)
-        print(f"[{t}] -> {r['final_category']} (src={r['decision_source']}, uncertain={r['uncertain']})")
+        r, triggered = fusion_with_llm(t)
+        print(f"[{t}] -> {r['final_category']} (src={r['decision_source']}, uncertain={r['uncertain']}, llm={triggered})")
