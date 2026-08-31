@@ -1,9 +1,10 @@
 """帖子路由：发帖（触发智能流水线）、浏览、详情。"""
+import json
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required
 
 from .. import db
-from ..models import Post, Category, SentimentResult, TopicResult, WarningRecord
+from ..models import Post, Category, SentimentResult, TopicResult, WarningRecord, RiskRecheckRecord
 from ..services.ml_service import analyze_sentiment, analyze_topic
 from ..services.point_service import add_points
 from ..utils.auth_util import current_identity
@@ -52,6 +53,13 @@ def create_post():
         senti = sentiment_fusion(content, senti)
     except Exception:
         pass
+    # 风险复核层：BERT=normal 且命中隐晦/边界风险条件 → DeepSeek 二次复核 emergency
+    # 覆盖 senti["emergency"] 为 final_emergency（用于存储与预警）
+    try:
+        from ..services.risk_recheck import apply_risk_recheck
+        senti = apply_risk_recheck(content, senti)
+    except Exception:
+        pass
     topic = analyze_topic(content)
     category_id = _category_id_by_name(topic.get("final_category") or topic.get("category", "生活"))
     if category_id is None:
@@ -96,6 +104,21 @@ def create_post():
         uncertain=bool(topic.get("uncertain", False)),
         decision_source=topic.get("decision_source"),
         model_version=topic.get("model_version"),
+    ))
+
+    # 风险复核审计记录（Risk Recheck 层：教师端可解释"为什么被预警"）
+    db.session.add(RiskRecheckRecord(
+        post_id=post.id,
+        bert_emergency=senti.get("bert_emergency"),
+        bert_emergency_confidence=senti.get("bert_emergency_confidence"),
+        risk_rule_hit=bool(senti.get("risk_rule_hit", False)),
+        risk_recheck_triggered=bool(senti.get("risk_recheck_triggered", False)),
+        risk_recheck_result=senti.get("risk_recheck_result"),
+        risk_recheck_confidence=senti.get("risk_recheck_confidence"),
+        final_emergency=senti.get("final_emergency", senti.get("emergency")),
+        decision_source=senti.get("decision_source"),
+        reason=senti.get("reason"),
+        llm_evidence=json.dumps(senti.get("llm_evidence"), ensure_ascii=False) if senti.get("llm_evidence") else None,
     ))
 
     # 高危 -> 生成预警记录

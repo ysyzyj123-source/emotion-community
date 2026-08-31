@@ -35,6 +35,25 @@ class TopicResult(db.Model):
     create_time = db.Column(db.DateTime, default=datetime.utcnow)
 
 
+class RiskRecheckRecord(db.Model):
+    """风险复核审计记录（Risk Recheck 层：隐晦/边界高危二次复核的可解释字段）。"""
+    __tablename__ = "risk_recheck_record"
+
+    id = db.Column(db.BigInteger, primary_key=True, autoincrement=True)
+    post_id = db.Column(db.Integer, db.ForeignKey("post.id"), nullable=False, unique=True)
+    bert_emergency = db.Column(db.String(16))
+    bert_emergency_confidence = db.Column(db.Float)
+    risk_rule_hit = db.Column(db.Boolean, default=False)
+    risk_recheck_triggered = db.Column(db.Boolean, default=False)
+    risk_recheck_result = db.Column(db.String(16))
+    risk_recheck_confidence = db.Column(db.Float)
+    final_emergency = db.Column(db.String(16))
+    decision_source = db.Column(db.String(32))
+    reason = db.Column(db.String(255))
+    llm_evidence = db.Column(db.Text)
+    create_time = db.Column(db.DateTime, default=datetime.utcnow)
+
+
 class ModelFeedback(db.Model):
     """模型人工纠错反馈（人机协同学习：AI预测 → 教师判断 → 错误样本沉淀）。"""
     __tablename__ = "model_feedback"

@@ -48,6 +48,18 @@ def _get_post_risk(post_id):
         risk["emergency_confidence"] = post.emergency_conf
         risk["risk_keyword_hit"] = post.risk_keyword_hit
         risk["model_version"] = post.model_version
+    # 风险复核审计字段（Risk Recheck 层，教师可解释"为什么被预警"）
+    from ..models import RiskRecheckRecord
+    rr = RiskRecheckRecord.query.filter_by(post_id=post_id).first()
+    if rr:
+        risk["final_emergency"] = rr.final_emergency
+        risk["decision_source"] = rr.decision_source
+        risk["risk_recheck_triggered"] = rr.risk_recheck_triggered
+        risk["risk_recheck_result"] = rr.risk_recheck_result
+        risk["risk_recheck_confidence"] = rr.risk_recheck_confidence
+        risk["bert_emergency"] = rr.bert_emergency
+        risk["reason"] = rr.reason
+        risk["llm_evidence"] = rr.llm_evidence
     t = {}
     if topic:
         t = {
@@ -108,9 +120,15 @@ def list_warnings():
             "post_id": w.post_id,
             "content": post.content[:60] if post else "",
             "sentiment": risk.get("sentiment"),
+            "emergency": risk.get("final_emergency") or risk.get("emergency"),
             "emergency_level": risk.get("emergency_level"),
             "emergency_confidence": risk.get("emergency_confidence"),
             "topic_label": risk.get("topic_label"),
+            "final_emergency": risk.get("final_emergency"),
+            "decision_source": risk.get("decision_source"),
+            "risk_recheck_triggered": risk.get("risk_recheck_triggered"),
+            "risk_recheck_result": risk.get("risk_recheck_result"),
+            "reason": risk.get("reason"),
             "status": w.status,
             "create_time": w.create_time.strftime("%Y-%m-%d %H:%M") if w.create_time else None,
         })
