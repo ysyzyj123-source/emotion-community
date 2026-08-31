@@ -30,6 +30,20 @@ ml/data/sentiment/raw/
 .pipcache/
 .tmp/
 
+# 一次性调试/分析脚本与临时产物（保持仓库整洁，仅本地保留）
+scripts/test_*.py
+scripts/analyze_*.py
+scripts/post_audit.py
+scripts/scan_misclassify.py
+scripts/svc_check.py
+scripts/audit_human_labels.py
+scripts/e2e_out.txt
+scripts/empathia_generated/
+scripts/empathia_training_bundle_v2_1.zip
+scripts/verify_corpus.py
+ml/sentiment/edge.txt
+ml/sentiment/人工训练数据/backup_pre_audit/
+
 # 系统
 .DS_Store
 Thumbs.db
