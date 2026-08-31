@@ -26,8 +26,8 @@ from transformers import AutoTokenizer, BertConfig
 from model import MultiTaskBert
 
 BASE = os.path.join(os.path.dirname(__file__), "..")
-MODEL_DIR = os.path.join(BASE, "data", "models", "multitask_bert_v2_final")
-MODEL_VERSION = "v2_final"
+MODEL_DIR = os.path.join(BASE, "data", "models", "multitask_bert_v3_multidomain")
+MODEL_VERSION = "v3_multidomain"
 
 app = Flask(__name__)
 
