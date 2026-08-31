@@ -1,9 +1,9 @@
-"""V3 targeted fine-tuning：定向修复"学业失败/否定结果 → 负向情绪"。
+"""V3 targeted fine-tuning：多领域情感 blind spot 修复。
 
 checkpoint: multitask_bert_v2_final
-数据: sentiment_hard_academic_failure(A学业失败负向 + B否定反例) + campus/main replay + 少量 hard sentiment replay
-低学习率, sentiment 主导, emergency 低权重保护
-输出: multitask_bert_v3_academic_hard（不覆盖 v2_final）
+数据: sentiment_hard_v3_multidomain(3000) + campus + old hard replay + main replay + risk/risk_hard replay
+emergency_loss_mask: 3000 条 sentiment hard 的 emergency 不参与 loss(只修 sentiment/valence)，emergency 由 risk replay 保护。
+输出: multitask_bert_v3_multidomain（不覆盖 v2_final）
 """
 import os, json, random, torch
 from transformers import (BertConfig, AutoTokenizer, Trainer, TrainingArguments)
@@ -13,7 +13,7 @@ from model import MultiTaskBert
 BASE = os.path.join(os.path.dirname(__file__), "..")
 DATA = os.path.join(BASE, "data", "sentiment")
 CKPT = os.path.join(BASE, "data", "models", "multitask_bert_v2_final")
-OUT_DIR = os.path.join(BASE, "data", "models", "multitask_bert_v3_academic_hard")
+OUT_DIR = os.path.join(BASE, "data", "models", "multitask_bert_v3_multidomain")
 MAX_LEN = 128
 _EMG_MAP = {"正常": 0, "关注": 1, "紧急": 2, "normal": 0, "attention": 1, "urgent": 2}
 
@@ -22,25 +22,36 @@ def load_jsonl(p):
     return [json.loads(l) for l in open(p, encoding='utf-8') if l.strip()] if os.path.exists(p) else []
 
 
-def norm(r):
+_SENT_MAP = {"negative": 0, "positive": 1, "neutral": 2, "负向": 0, "正向": 1, "中性": 2}
+
+
+def norm(r, emg_train=True):
     text = r.get("text", "")
     s = r.get("sentiment")
     if s is None and "label" in r:
         s = r["label"]
+    if isinstance(s, str):
+        s = _SENT_MAP.get(s, 2)
     s = int(s) if s is not None else 2
     emg = r.get("emergency")
     e = _EMG_MAP.get(emg, 0) if isinstance(emg, str) else (int(emg) if emg is not None else 0)
     v = r.get("valence")
     if v is None:
         v = 5.0 if s == 1 else (-5.0 if s == 0 else 0.0)
-    return {"text": text, "sentiment": s, "emergency": e, "valence": float(v)}
+    # emergency_loss_mask: 0=不训emergency, 1=训
+    mask = 1 if emg_train else 0
+    if "emergency_loss_mask" in r:
+        mask = int(r["emergency_loss_mask"])
+    return {"text": text, "sentiment": s, "emergency": e, "valence": float(v), "emergency_loss_mask": mask}
 
 
 def make_ds(rows, tok):
     ds = Dataset.from_list(rows)
     ds = ds.map(lambda x: tok(x["text"], truncation=True, padding="max_length", max_length=MAX_LEN), batched=True)
-    ds = ds.map(lambda x: {"labels": x["sentiment"], "emergency_labels": x["emergency"], "valence_labels": x["valence"]})
-    ds.set_format("torch", columns=["input_ids", "attention_mask", "labels", "emergency_labels", "valence_labels"])
+    ds = ds.map(lambda x: {"labels": x["sentiment"], "emergency_labels": x["emergency"],
+                           "valence_labels": x["valence"], "emergency_loss_mask": x["emergency_loss_mask"]})
+    ds.set_format("torch", columns=["input_ids", "attention_mask", "labels",
+                                    "emergency_labels", "valence_labels", "emergency_loss_mask"])
     return ds
 
 
@@ -53,7 +64,9 @@ class MultiTaskTrainer(Trainer):
         labels = inputs.pop("labels", None)
         el = inputs.pop("emergency_labels", None)
         vl = inputs.pop("valence_labels", None)
+        emg_mask = inputs.pop("emergency_loss_mask", None)
         o = model(**inputs, labels=labels, emergency_labels=el, valence_labels=vl,
+                  emergency_loss_mask=emg_mask,
                   w_sent=self.w_sent, w_emg=self.w_emg, w_val=self.w_val)
         loss = o["loss"]
         return (loss, o) if return_outputs else loss
@@ -65,18 +78,21 @@ def main():
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     model.to(dev)
 
-    # A. 学业失败 hard 语料（重点）
-    hard = [norm(r) for r in load_jsonl(os.path.join(DATA, "synthetic", "sentiment_hard_academic_failure.jsonl"))]
-    # B. 否定反例（含在 hard 里）
-    # replay：campus + 少量 synthetic + 少量 risk
-    campus = [norm(r) for r in load_jsonl(os.path.join(DATA, "real", "campus_train.jsonl"))]
+    # V3 multidomain hard（3000, emergency_loss_mask=0）
+    hard = [norm(r) for r in load_jsonl(os.path.join(DATA, "sentiment_hard_v3_multidomain.jsonl"))]
     random.seed(7)
-    syn = random.sample([norm(r) for r in load_jsonl(os.path.join(DATA, "synthetic", "train.jsonl"))], 1200)
-    # risk 少量保护 emergency
-    risk = random.sample([norm(r) for r in load_jsonl(os.path.join(DATA, "risk", "risk_train.jsonl"))], 300)
+    # replay
+    campus = [norm(r) for r in load_jsonl(os.path.join(DATA, "real", "campus_train.jsonl"))]
+    old_hard = random.sample([norm(r) for r in load_jsonl(os.path.join(DATA, "synthetic", "hard_train.jsonl"))], 1200)
+    main_rep = random.sample([norm(r) for r in load_jsonl(os.path.join(DATA, "synthetic", "train.jsonl"))], 1800)
+    # risk replay 保护 emergency（mask=1）
+    risk = [norm(r) for r in load_jsonl(os.path.join(DATA, "risk", "risk_train.jsonl"))]
+    risk = random.sample(risk, min(1000, len(risk)))
 
-    train_rows = hard + campus + syn + risk
-    print(f"V3 train: hard={len(hard)} campus={len(campus)} syn_replay={len(syn)} risk={len(risk)} total={len(train_rows)}")
+    train_rows = hard + campus + old_hard + main_rep + risk
+    print(f"V3 train: hard={len(hard)} campus={len(campus)} old_hard={len(old_hard)} main={len(main_rep)} risk={len(risk)} total={len(train_rows)}")
+    emg_mask0 = sum(1 for r in train_rows if r["emergency_loss_mask"] == 0)
+    print(f"emergency_mask=0(只修sentiment)={emg_mask0}, mask=1(训emergency)={len(train_rows)-emg_mask0}")
     train = make_ds(train_rows, tok)
     val = make_ds([norm(r) for r in load_jsonl(os.path.join(DATA, "synthetic", "hard_test.jsonl"))][:500], tok)
 
@@ -88,7 +104,7 @@ def main():
         load_best_model_at_end=True, metric_for_best_model="eval_loss",
         logging_steps=50, report_to=[], )
     trainer = MultiTaskTrainer(model=model, args=args, train_dataset=train, eval_dataset=val,
-                               w_sent=1.0, w_emg=0.2, w_val=0.2)  # sentiment 主导, emergency 保护
+                               w_sent=1.0, w_emg=0.2, w_val=0.2)
     trainer.train()
     model.save_pretrained(OUT_DIR)
     tok.save_pretrained(OUT_DIR)

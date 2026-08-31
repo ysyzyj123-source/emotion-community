@@ -26,6 +26,7 @@ class MultiTaskBert(BertPreTrainedModel):
 
     def forward(self, input_ids, attention_mask=None, token_type_ids=None,
                 labels=None, emergency_labels=None, valence_labels=None,
+                emergency_loss_mask=None,
                 w_sent=1.0, w_emg=1.0, w_val=0.5):
         outputs = self.bert(input_ids, attention_mask=attention_mask,
                             token_type_ids=token_type_ids)
@@ -42,9 +43,19 @@ class MultiTaskBert(BertPreTrainedModel):
             loss_s = loss_fct(sentiment_logits, labels)
             # 紧急分类：类别权重缓解不均衡（正常>关注>紧急）
             emg_weights = torch.tensor([1.0, 2.5, 4.0], device=sentiment_logits.device)
-            loss_e = nn.CrossEntropyLoss(weight=emg_weights)(emergency_logits, emergency_labels)
+            # emergency_loss_mask: mask=0 的样本不计算 emergency loss（sentiment hard 数据只修 sentiment）
+            if emergency_loss_mask is not None:
+                loss_e_none = nn.CrossEntropyLoss(weight=emg_weights, reduction="none")(
+                    emergency_logits, emergency_labels)
+                mask = emergency_loss_mask.float()
+                if mask.sum() > 0:
+                    loss_e = (loss_e_none * mask).sum() / mask.sum()
+                else:
+                    loss_e = torch.tensor(0.0, device=emergency_logits.device)
+            else:
+                loss_e = nn.CrossEntropyLoss(weight=emg_weights)(emergency_logits, emergency_labels)
             loss_v = nn.MSELoss()(valence, valence_labels.float())
-            # 多任务加权（权重可配置，stage2 提高 emergency）
+            # 多任务加权（权重可配置）
             loss = w_sent * loss_s + w_emg * loss_e + w_val * loss_v
             return {"loss": loss, "sentiment_logits": sentiment_logits,
                     "emergency_logits": emergency_logits, "valence": valence}

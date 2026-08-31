@@ -1,0 +1,79 @@
+{
+  "dataset_version": "sentiment_hard_v3_multidomain_v1",
+  "seed": 20260831,
+  "total": 3000,
+  "duplicate_count": 0,
+  "sentiment_distribution": {
+    "negative": 1250,
+    "neutral": 1130,
+    "positive": 620
+  },
+  "domain_distribution": {
+    "学业": 500,
+    "生活": 400,
+    "恋爱": 350,
+    "失物招领": 300,
+    "求助": 250,
+    "市场": 200,
+    "游戏": 200,
+    "家庭": 200,
+    "找搭子": 150,
+    "全局保护": 450
+  },
+  "subtype_distribution": {
+    "academic_failure_negative": 300,
+    "academic_negation_neutral": 100,
+    "academic_negation_positive": 100,
+    "life_negative_state": 180,
+    "life_neutral_daily": 160,
+    "life_positive_recovery": 60,
+    "romance_conflict_negative": 220,
+    "romance_neutral_context": 60,
+    "romance_positive": 70,
+    "lost_item_negative": 140,
+    "found_item_neutral": 120,
+    "lost_item_recovered_positive": 40,
+    "urgent_help_negative": 100,
+    "procedural_help_neutral": 130,
+    "help_resolved_positive": 20,
+    "market_problem_negative": 20,
+    "market_transaction_neutral": 150,
+    "market_success_positive": 30,
+    "game_negative": 60,
+    "game_neutral": 110,
+    "game_positive": 30,
+    "family_conflict_negative": 120,
+    "family_neutral": 50,
+    "family_reconciliation_positive": 30,
+    "partner_loneliness_negative": 20,
+    "partner_request_neutral": 100,
+    "partner_found_positive": 30,
+    "global_negative_protection": 90,
+    "global_neutral_protection": 150,
+    "global_positive_protection": 210
+  },
+  "emergency_training": {
+    "label_written": "normal",
+    "emergency_loss_mask": 0,
+    "reason": "该数据集只用于sentiment targeted repair；emergency能力由risk/risk_hard replay保护"
+  },
+  "repair_targets": [
+    "学业失败/否定结果误判正向",
+    "生活感冒/疲劳/宿舍冲突等负面表达",
+    "恋爱吵架/冷战/分手负向表达",
+    "失物丢失负向 vs 捡到物品中性",
+    "焦急求助负向 vs 普通流程询问中性",
+    "市场交易文本保持中性",
+    "游戏事实文本保持中性",
+    "家庭冲突负向表达",
+    "找搭子请求多数保持中性",
+    "全局否定结构、正向恢复和中性反例保护"
+  ],
+  "warnings": [
+    "不得使用12板块300条diagnostic probe参与训练。",
+    "不得使用最终Gold Test参与训练或调参。",
+    "V3必须从multitask_bert_v2_final加载。",
+    "不得覆盖v2_final。",
+    "训练后必须同时进行sentiment和emergency回归测试。"
+  ]
+}

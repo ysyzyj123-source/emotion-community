@@ -1,0 +1,51 @@
+{
+  "dataset_version": "academic_failure_hard_v1",
+  "seed": 20260831,
+  "total": 1200,
+  "duplicate_count": 0,
+  "sentiment_distribution": {
+    "negative": 600,
+    "positive": 300,
+    "neutral": 300
+  },
+  "emergency_distribution": {
+    "normal": 1137,
+    "attention": 63
+  },
+  "difficulty_distribution": {
+    "hard": 720,
+    "boundary": 120,
+    "normal": 180,
+    "short_hard": 180
+  },
+  "subtype_distribution": {
+    "academic_failure_negative": 420,
+    "academic_triggered_negative": 60,
+    "psych_without_academic_trigger": 60,
+    "negation_positive_counterexample": 180,
+    "negation_neutral_counterexample": 120,
+    "academic_neutral": 120,
+    "academic_positive": 60,
+    "short_academic_negative": 60,
+    "short_negation_neutral": 60,
+    "short_academic_positive": 60
+  },
+  "design": {
+    "academic_failure_negative": 420,
+    "academic_psych_boundary_negative": 120,
+    "negation_positive_counterexample": 180,
+    "negation_neutral_counterexample": 120,
+    "academic_neutral": 120,
+    "academic_positive": 60,
+    "short_negative": 60,
+    "short_neutral": 60,
+    "short_positive": 60
+  },
+  "notes": [
+    "该数据集仅用于V3 targeted fine-tuning，不可作为测试集。",
+    "重点修复学业失败、否定结果、失落表达被误判为正向的问题。",
+    "加入大量否定正向/中性反例，防止模型学习'出现没/不=负向'。",
+    "不包含urgent强化任务，emergency仅作为低权重保护标签。",
+    "最终V3必须同时回归academic probe、campus_val、hard_test和risk_hard_test。"
+  ]
+}
