@@ -74,7 +74,11 @@ def update_post_dynamic_sentiment(post_id, now=None):
     initial_valence = _initial_valence(post)
     comment_valence, comment_count = compute_comment_valence(post_id, now)
 
-    current_valence = ALPHA * initial_valence + (1 - ALPHA) * comment_valence
+    if comment_count == 0:
+        # 无评论时：current=initial, delta=0, 趋势stable（避免"没人评论情绪却变了"的误解）
+        current_valence = initial_valence
+    else:
+        current_valence = ALPHA * initial_valence + (1 - ALPHA) * comment_valence
     current_valence = max(-1.0, min(1.0, current_valence))
 
     state = PostSentimentState.query.filter_by(post_id=post_id).first()

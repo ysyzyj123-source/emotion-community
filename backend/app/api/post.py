@@ -46,6 +46,12 @@ def create_post():
 
     # 智能分析（Fusion 只看正文，不看 tag）
     senti = analyze_sentiment(content)
+    # 情感决策融合：BERT 主判断 + 证据规则交叉验证 + 强冲突触发复核，修正 final_sentiment/final_valence
+    try:
+        from ..services.sentiment_fusion import sentiment_fusion
+        senti = sentiment_fusion(content, senti)
+    except Exception:
+        pass
     topic = analyze_topic(content)
     category_id = _category_id_by_name(topic.get("final_category") or topic.get("category", "生活"))
     if category_id is None:
@@ -57,7 +63,7 @@ def create_post():
         title=title,
         content=content,
         tags=tags or None,
-        sentiment_label=senti.get("sentiment"),
+        sentiment_label=senti.get("final_sentiment") or senti.get("sentiment"),
         sentiment_conf=senti.get("sentiment_confidence"),
         emergency=senti.get("emergency"),
         emergency_level=senti.get("emergency_level"),
@@ -65,7 +71,7 @@ def create_post():
         category_label=topic.get("final_category") or topic.get("topic_label"),
         model_version=senti.get("model_version"),
         risk_keyword_hit=bool(senti.get("risk_keyword_hit", False)),
-        emotion_value=senti.get("valence", 0.0),  # 初始情感值 = 贴主发帖分值(-10~+10)
+        emotion_value=senti.get("final_valence", senti.get("valence", 0.0)) * 10.0 if senti.get("final_valence") is not None else senti.get("valence", 0.0),  # 融合后情感值(-10~+10)
     )
     db.session.add(post)
     db.session.flush()  # 获取 post.id
@@ -73,10 +79,10 @@ def create_post():
     # 写入情感分析结果
     db.session.add(SentimentResult(
         target_id=post.id, target_type="post",
-        sentiment=senti.get("sentiment"),
+        sentiment=senti.get("final_sentiment") or senti.get("sentiment"),
         emergency=senti.get("emergency"),
         score=senti.get("score", 0.0),
-        valence=senti.get("valence", 0.0),
+        valence=senti.get("final_valence", senti.get("valence", 0.0)),
     ))
     # 写入话题分析结果（Fusion 完整字段）
     db.session.add(TopicResult(

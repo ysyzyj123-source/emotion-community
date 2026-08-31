@@ -62,6 +62,25 @@ def _get_post_risk(post_id):
     return risk, t
 
 
+def _post_dynamic_sentiment(post_id):
+    """帖子动态情感（initial/current/comment/trend）。"""
+    from ..models import PostSentimentState
+    state = PostSentimentState.query.filter_by(post_id=post_id).first()
+    if not state:
+        return None
+    delta = state.current_valence - state.initial_valence
+    trend = "improved" if delta >= 0.15 else ("worsened" if delta <= -0.15 else "stable")
+    return {
+        "initial_valence": state.initial_valence,
+        "comment_valence": state.comment_valence,
+        "current_valence": state.current_valence,
+        "comment_count": state.comment_count,
+        "delta": round(delta, 4),
+        "trend": trend,
+        "model_version": state.model_version,
+    }
+
+
 @warning_bp.get("/list")
 @jwt_required()
 def list_warnings():
@@ -145,6 +164,7 @@ def get_warning(warning_id):
         },
         "risk": risk,
         "topic": topic,
+        "dynamic_sentiment": _post_dynamic_sentiment(w.post_id),
         "handling": {
             "status": w.status,
             "handled_by": w.handled_by,

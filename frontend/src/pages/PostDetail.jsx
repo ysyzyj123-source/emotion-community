@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { getPost } from '../api/post'
-import { listReplies, createReply } from '../api/reply'
+import { listReplies, createReply, deleteReply } from '../api/reply'
+import { getAuth } from '../store/auth'
 
 // 长文本展开（>50字，自动换行）
 function LongText({ text, maxLen = 50 }) {
@@ -44,6 +45,10 @@ function ReplyItem({ reply, postId, onReplyTarget, targetId }) {
         {reply.is_mine && <span style={{ color: '#2e8b57', fontWeight: 600, marginRight: 4 }}>[我]</span>}
         {reply.author_nickname}　{reply.create_time}
         {reply.result && `　[${reply.result}]`}
+        {canDelete(reply) && (
+          <span onClick={(e) => { e.stopPropagation(); handleDelete(reply.reply_id) }}
+                style={{ color: '#d33', cursor: 'pointer', marginLeft: 8 }}>删除</span>
+        )}
       </span>
 
       {/* 主楼下的回复（平铺，不递归；默认3条，展开每次最多10条，再多余继续折叠） */}
@@ -62,6 +67,10 @@ function ReplyItem({ reply, postId, onReplyTarget, targetId }) {
                 {c.author_nickname}　
                 {c.reply_to_nickname && <span style={{ color: '#3c8dff' }}>回复@{c.reply_to_nickname}</span>}　{c.create_time}
                 {c.result && `　[${c.result}]`}
+                {canDelete(c) && (
+                  <span onClick={(e) => { e.stopPropagation(); handleDelete(c.reply_id) }}
+                        style={{ color: '#d33', cursor: 'pointer', marginLeft: 8 }}>删除</span>
+                )}
               </span>
             </div>
           ))}
@@ -96,6 +105,20 @@ export default function PostDetail() {
   const load = () => {
     getPost(id).then((res) => setPost(res.data)).catch((err) => setError(err?.response?.data?.msg || '加载失败'))
     listReplies(id).then((res) => setReplies(res.data.items || [])).catch(() => {})
+  }
+
+  // 删除评论：本人 或 老师/管理员 可见删除按钮
+  const auth = getAuth()
+  const canDelete = (r) => r.is_mine || auth?.role === 'teacher' || auth?.role === 'admin'
+
+  const handleDelete = async (replyId) => {
+    if (!window.confirm('确定删除这条评论吗？')) return
+    try {
+      await deleteReply(replyId)
+      load()
+    } catch (err) {
+      alert(err?.response?.data?.msg || '删除失败')
+    }
   }
 
   useEffect(load, [id])
@@ -155,6 +178,32 @@ export default function PostDetail() {
           情感值：{post.emotion_value}
         </span>
       </div>
+
+      {/* AI 情绪变化（动态社区情感） */}
+      {post.dynamic_sentiment && (
+        <div style={{ marginTop: 12, padding: 12, border: '1px solid #e0e0e0', borderRadius: 6, background: '#fafafa' }}>
+          <div style={{ fontWeight: 600, marginBottom: 8 }}>AI 情绪变化</div>
+          <div style={{ display: 'flex', gap: 24, fontSize: 13, flexWrap: 'wrap' }}>
+            <span>初始情绪：<b>{post.dynamic_sentiment.initial_valence}</b></span>
+            <span>当前情绪：<b style={{ color: post.dynamic_sentiment.current_valence >= 0 ? '#2e8b57' : '#e74c3c' }}>{post.dynamic_sentiment.current_valence}</b></span>
+            <span>评论情绪：{post.dynamic_sentiment.comment_valence}</span>
+            <span>变化：<b>{post.dynamic_sentiment.delta > 0 ? `+${post.dynamic_sentiment.delta.toFixed(2)}` : post.dynamic_sentiment.delta.toFixed(2)}</b></span>
+            <span>趋势：<b style={{ color: post.dynamic_sentiment.trend === 'improved' ? '#2e8b57' : post.dynamic_sentiment.trend === 'worsened' ? '#d33' : '#888' }}>
+              {{ improved: '情绪改善', stable: '基本稳定', worsened: '情绪恶化' }[post.dynamic_sentiment.trend]}
+            </b></span>
+          </div>
+          {/* 横向刻度 [-1, 1] */}
+          <div style={{ marginTop: 10, position: 'relative', height: 24 }}>
+            <div style={{ position: 'absolute', left: 0, right: 0, top: '50%', height: 3, background: 'linear-gradient(to right,#e74c3c,#ccc,#2e8b57)', transform: 'translateY(-50%)' }} />
+            {(() => { const v = Math.max(-1, Math.min(1, post.dynamic_sentiment.current_valence)); const pct = ((v + 1) / 2) * 100; return (
+              <div style={{ position: 'absolute', left: `${pct}%`, top: 0, transform: 'translateX(-50%)', textAlign: 'center' }}>
+                <div style={{ width: 10, height: 10, background: '#333', borderRadius: '50%', margin: '0 auto' }} />
+                <div style={{ fontSize: 11, color: '#666', marginTop: 2 }}>{v.toFixed(2)}</div>
+              </div>
+            ) })()}
+          </div>
+        </div>
+      )}
       {post.tags && (
         <p style={{ color: '#3c8dff', fontSize: 13, marginTop: 6 }}>{post.tags}</p>
       )}

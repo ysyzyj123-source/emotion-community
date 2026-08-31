@@ -5,6 +5,8 @@ const STATUS_TEXT = { pending: '待处理', following: '跟进中', resolved: '�
 const STATUS_COLOR = { pending: '#e6a23c', following: '#4a90d9', resolved: '#2e8b57' }
 const EMG_TEXT = { 0: '正常', 1: '关注', 2: '紧急' }
 const EMG_COLOR = { 0: '#999', 1: '#e6a23c', 2: '#d33' }
+const TREND_MAP = { improved: '情绪改善', stable: '基本稳定', worsened: '情绪恶化' }
+const TREND_COLOR = { improved: '#2e8b57', stable: '#888', worsened: '#d33' }
 
 export default function WarningBoard() {
   const [filter, setFilter] = useState('')
@@ -150,6 +152,20 @@ export default function WarningBoard() {
               <p style={{ margin: '4px 0', fontSize: 12, color: '#888' }}>模型版本：{selected.topic?.model_version}</p>
             </div>
           </div>
+
+          {/* 社区情绪演化（动态社区情感） */}
+          {selected.dynamic_sentiment && (
+            <div style={{ margin: '12px 0', padding: 12, border: '1px solid #e0e0e0', borderRadius: 6, background: '#fafafa' }}>
+              <b>社区情绪演化</b>
+              <div style={{ display: 'flex', gap: 20, marginTop: 8, fontSize: 13, flexWrap: 'wrap' }}>
+                <span>初始情绪：{selected.dynamic_sentiment.initial_valence}</span>
+                <span>当前情绪：<b style={{ color: selected.dynamic_sentiment.current_valence >= 0 ? '#2e8b57' : '#e74c3c' }}>{selected.dynamic_sentiment.current_valence}</b></span>
+                <span>评论情绪：{selected.dynamic_sentiment.comment_valence}</span>
+                <span>变化：<b>{selected.dynamic_sentiment.delta > 0 ? `+${selected.dynamic_sentiment.delta.toFixed(2)}` : selected.dynamic_sentiment.delta.toFixed(2)}</b></span>
+                <span>趋势：<b style={{ color: TREND_COLOR[selected.dynamic_sentiment.trend] }}>{TREND_MAP[selected.dynamic_sentiment.trend]}</b></span>
+              </div>
+            </div>
+          )}
 
           {/* 处理 */}
           <div style={{ borderTop: '1px solid #eee', paddingTop: 12, marginTop: 12 }}>

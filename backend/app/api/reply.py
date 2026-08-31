@@ -128,6 +128,42 @@ def create_reply(post_id):
     }, "回复成功", http=201)
 
 
+@reply_bp.delete("/<int:reply_id>")
+@jwt_required()
+def delete_reply(reply_id):
+    """删除评论。权限：评论作者本人 / 老师 / 管理员。删除后重算帖子动态情感。"""
+    role, uid = current_identity()
+    reply = Reply.query.get(reply_id)
+    if not reply:
+        return _fail("评论不存在", http=404)
+
+    # 权限：作者本人 或 老师/管理员
+    if reply.user_id != uid and role not in ("teacher", "admin"):
+        return _fail("无权删除该评论", http=403)
+
+    post_id = reply.post_id
+    # 删除该评论的子回复（楼中楼子评论一并删除）
+    Reply.query.filter_by(parent_id=reply_id).delete()
+    # 删除情感分析结果
+    SentimentResult.query.filter_by(target_id=reply_id, target_type="reply").delete()
+    db.session.delete(reply)
+    db.session.commit()
+
+    # 重算帖子动态情感（删除评论后 current_valence 变化）
+    dyn = None
+    try:
+        from ..services.dynamic_sentiment import update_post_dynamic_sentiment
+        dyn = update_post_dynamic_sentiment(post_id)
+    except Exception:
+        pass
+
+    return _ok({
+        "reply_id": reply_id,
+        "post_id": post_id,
+        "dynamic_valence": round(dyn.current_valence, 3) if dyn else None,
+    }, "删除成功")
+
+
 @reply_bp.get("/post/<int:post_id>")
 @jwt_required()
 def list_replies(post_id):
@@ -147,6 +183,7 @@ def list_replies(post_id):
             "author_nickname": author.nickname if author else "匿名",
             "reply_to_nickname": reply_to,
             "is_mine": (r.user_id == uid),  # 当前登录用户是否这条回复的作者（仅本人可见[我]）
+            "user_id": r.user_id,
             "create_time": r.create_time.strftime("%Y-%m-%d %H:%M") if r.create_time else None,
             "parent_id": r.parent_id,
             "children": [],

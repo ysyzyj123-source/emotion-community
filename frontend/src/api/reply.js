@@ -9,3 +9,8 @@ export function createReply(postId, content, parentId) {
 export function listReplies(postId) {
   return request.get(`/reply/post/${postId}`)
 }
+
+// 删除评论
+export function deleteReply(replyId) {
+  return request.delete(`/reply/${replyId}`)
+}
