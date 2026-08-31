@@ -57,6 +57,21 @@ def create_reply(post_id):
         sunshine = senti.get("valence", 0.0)
         reply_label = senti.get("sentiment")
 
+    # 评论 AI 情感（调 5051 发帖情感模型，取 valence/sentiment/confidence，用于动态社区情感）
+    ai_valence = None
+    ai_sentiment = None
+    ai_conf = None
+    ai_ver = None
+    try:
+        ai = analyze_sentiment(content) or {}
+        if ai.get("valence") is not None:
+            ai_valence = max(-1.0, min(1.0, float(ai["valence"]) / 10.0))  # 归一化 -1~+1
+        ai_sentiment = ai.get("sentiment")
+        ai_conf = ai.get("sentiment_confidence")
+        ai_ver = ai.get("model_version")
+    except Exception:
+        pass
+
     # 回复友善度结果
     reply = Reply(
         post_id=post_id,
@@ -66,6 +81,10 @@ def create_reply(post_id):
         result=reply_label,
         aggression=aggression,
         sunshine=sunshine,
+        ai_sentiment=ai_sentiment,
+        ai_valence=ai_valence,
+        ai_confidence=ai_conf,
+        ai_model_version=ai_ver,
     )
     db.session.add(reply)
     db.session.flush()  # 取 reply.id
@@ -90,6 +109,14 @@ def create_reply(post_id):
     post.emotion_value = max(-10.0, min(10.0, (post.emotion_value or 0.0) + comment_emo))
 
     db.session.commit()
+
+    # 动态社区情感：全量重算该帖 current_valence（初始0.7 + 评论加权0.3）
+    try:
+        from ..services.dynamic_sentiment import update_post_dynamic_sentiment
+        dyn = update_post_dynamic_sentiment(post_id)
+    except Exception:
+        dyn = None
+
     return _ok({
         "reply_id": reply.id,
         "result": reply.result,
@@ -97,6 +124,7 @@ def create_reply(post_id):
         "author_points": author_points,
         "comment_emotion": round(comment_emo, 3),
         "post_emotion_value": round(post.emotion_value, 3),
+        "dynamic_valence": round(dyn.current_valence, 3) if dyn else None,
     }, "回复成功", http=201)
 
 

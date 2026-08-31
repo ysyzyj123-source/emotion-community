@@ -106,6 +106,14 @@ def create_post():
     add_points(uid, "post", f"发布帖子 #{post.id}")
 
     db.session.commit()
+
+    # 初始化动态社区情感状态（原帖初始情感）
+    try:
+        from ..services.dynamic_sentiment import update_post_dynamic_sentiment
+        update_post_dynamic_sentiment(post.id)
+    except Exception:
+        pass
+
     return _ok({
         "post_id": post.id,
         "sentiment": post.sentiment_label,
@@ -223,10 +231,31 @@ def get_post(post_id):
         "topic_label": topi.topic_label if topi else None,
         "tags": post.tags,
         "emotion_value": round(post.emotion_value, 2) if post.emotion_value is not None else 0.0,
+        # 动态社区情感（原帖初始 + 评论加权 + 变化趋势）
+        "dynamic_sentiment": _dynamic_sentiment(post.id),
         "is_warning": warning is not None,
         "warning_emergency": warning.emergency if warning else None,
         "create_time": post.create_time.strftime("%Y-%m-%d %H:%M") if post.create_time else None,
     })
+
+
+def _dynamic_sentiment(post_id):
+    """返回帖子的动态情感状态（无则初始=当前）。"""
+    from ..models import PostSentimentState
+    state = PostSentimentState.query.filter_by(post_id=post_id).first()
+    if state:
+        delta = state.current_valence - state.initial_valence
+        trend = "improved" if delta >= 0.15 else ("worsened" if delta <= -0.15 else "stable")
+        return {
+            "initial_valence": state.initial_valence,
+            "comment_valence": state.comment_valence,
+            "current_valence": state.current_valence,
+            "comment_count": state.comment_count,
+            "delta": round(delta, 4),
+            "trend": trend,
+            "model_version": state.model_version,
+        }
+    return None
 
 
 @post_bp.get("/categories")

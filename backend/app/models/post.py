@@ -52,6 +52,10 @@ class Reply(db.Model):
     sunshine = db.Column(db.Float, default=0.0)    # 阳光值 0~1
     adopted = db.Column(db.Boolean, default=False)  # 是否被楼主采纳
     like_count = db.Column(db.Integer, default=0)
+    ai_sentiment = db.Column(db.String(20))  # 评论 AI 情感（5051 BERT）
+    ai_valence = db.Column(db.Float)  # 评论 AI 情感值 -1~+1
+    ai_confidence = db.Column(db.Float)  # 评论 AI 置信度
+    ai_model_version = db.Column(db.String(100))  # 评论情感模型版本
     create_time = db.Column(db.DateTime, default=datetime.utcnow)
 
 
@@ -65,3 +69,17 @@ class Collect(db.Model):
     create_time = db.Column(db.DateTime, default=datetime.utcnow)
 
     __table_args__ = (db.UniqueConstraint("user_id", "post_id", name="uq_collect"),)
+
+
+class PostSentimentState(db.Model):
+    """帖子动态情感状态（原帖初始 + 评论加权 + 当前）。"""
+    __tablename__ = "post_sentiment_state"
+
+    id = db.Column(db.BigInteger, primary_key=True, autoincrement=True)
+    post_id = db.Column(db.BigInteger, db.ForeignKey("post.id"), nullable=False, unique=True)
+    initial_valence = db.Column(db.Float, nullable=False)  # 原帖初始情感 -1~+1
+    comment_valence = db.Column(db.Float, default=0.0)  # 加权评论情感 -1~+1
+    current_valence = db.Column(db.Float, nullable=False)  # 当前动态情感 -1~+1
+    comment_count = db.Column(db.Integer, default=0)  # 评论数
+    model_version = db.Column(db.String(100))  # 动态情感模型版本
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
