@@ -18,16 +18,16 @@ import numpy as np
 BASE = os.path.join(os.path.dirname(__file__), "..")
 LABELS = ["学业","恋爱","求职","游戏","家庭","心理","求助","找搭子","失物招领","市场","闲聊","生活"]
 
-# ---- 阈值 ----
-SEM_HIGH_SCORE = 0.60
-SEM_HIGH_GAP = 0.08
-SEM_MEDIUM_SCORE = 0.45
-SEM_LOW_SCORE = 0.40
-SEM_UNCERTAIN_GAP = 0.03
+# ---- Semantic uncertainty (Fusion v3, LR) ----
+LOW_CONF_THRESHOLD = 0.50   # uncertain 判定：top1_prob < 0.50
+UNCERTAIN_GAP = 0.08        # uncertain 判定：gap < 0.08
+# DeepSeek stronger gate
+DEEPSEEK_LOW_CONF = 0.45    # top1 < 0.45 触发 DeepSeek
+DEEPSEEK_SMALL_GAP = 0.05   # gap < 0.05 触发 DeepSeek
 LDA_VALID_PROB = 0.45
 LDA_VALID_GAP = 0.10
 LDA_BOOST = 0.15
-MODEL_VERSION = "topic_fusion_v2"
+MODEL_VERSION = "topic_fusion_v3_human_lr"
 
 sys.path.insert(0, os.path.dirname(__file__))
 from business_rules import detect_business
@@ -37,26 +37,29 @@ from semantic_classifier import MODEL_NAME
 _sem_model = None
 _centroids = None
 _meta = None
+_clf = None
 
 
 def _load_semantic():
-    global _sem_model, _centroids, _meta
+    global _sem_model, _centroids, _meta, _clf
     if _sem_model is None:
         from sentence_transformers import SentenceTransformer
+        import joblib
         _sem_model = SentenceTransformer(MODEL_NAME)
-        _centroids = np.load(os.path.join(BASE, "data", "models", "topic_semantic_multi", "centroids_k8_frozen.npy"))
-        _meta = json.load(open(os.path.join(BASE, "data", "models", "topic_semantic_multi", "centroid_meta_k8.json"), encoding="utf-8"))
+        lr_dir = os.path.join(BASE, "data", "models", "topic_semantic_multi", "lr_v2")
+        _clf = joblib.load(os.path.join(lr_dir, "clf.joblib"))
+        _meta = json.load(open(os.path.join(lr_dir, "meta.json"), encoding="utf-8"))
+        _centroids = None
     return _sem_model, _centroids, _meta
 
 
 def _semantic_scores(text):
+    """LR 语义分类：返回 {label: prob}，并保留 semantic_top2 信息。"""
     model, cents, meta = _load_semantic()
     emb = model.encode([text], normalize_embeddings=True)[0]
-    offsets = meta["category_offsets"]
-    scores = {}
-    for cat, (s, e) in offsets.items():
-        sub = cents[s:e]
-        scores[cat] = float(np.max(sub @ emb))
+    proba = _clf.predict_proba([emb])[0]
+    labels = meta["labels"]
+    scores = {labels[i]: float(proba[i]) for i in range(len(labels))}
     return scores
 
 
@@ -108,68 +111,68 @@ def _lda_valid(lda_cat, lda_info):
 
 
 def fusion(text):
+    """Fusion v3：Strong Rule 优先 + Human LR Semantic 默认 + LDA 辅助证据 + DeepSeek 边界复核。"""
     # ---- Rule ----
     biz = detect_business(text)
     rule_cat = biz.get("category")
     rule_score = biz.get("score", 0.0)
     rule_strength = "strong" if rule_score >= 0.6 else ("weak" if rule_score > 0 else "none")
 
-    # ---- Semantic ----
+    # ---- Semantic (LR) ----
     sem_scores = _semantic_scores(text)
     order = sorted(sem_scores.items(), key=lambda x: -x[1])
     sem_cat, sem_score = order[0]
     sem_top2, sem_top2_score = order[1]
     sem_gap = sem_score - sem_top2_score
 
-    # ---- LDA ----
+    # ---- LDA (辅助证据，不主导) ----
     lda_cat, lda_info = _lda_scores(text)
     lda_valid = _lda_valid(lda_cat, lda_info)
     lda_prob = lda_info["prob"] if lda_info else 0.0
     lda_gap = lda_info["gap"] if lda_info else 0.0
     lda_conf = lda_info["conf"] if lda_info else "low"
 
-    # ===== 层级决策 =====
-    # ① strong business rule
+    # ===== 两级门控 =====
+    # ① Strong business rule 优先
     if rule_strength == "strong" and rule_cat:
         return _result(rule_cat, rule_score, sem_cat, sem_score, lda_cat, lda_prob, lda_conf,
                        rule_cat, rule_score, False, "rule", text, sem_gap)
 
-    # ② Semantic high confidence
-    if sem_score >= SEM_HIGH_SCORE and sem_gap >= SEM_HIGH_GAP:
+    # ② LR 高可信：top1>=0.50 且 gap>=0.08 → 直接接受
+    uncertain = (sem_score < LOW_CONF_THRESHOLD) or (sem_gap < UNCERTAIN_GAP)
+    if not uncertain:
         return _result(sem_cat, sem_score, sem_cat, sem_score, lda_cat, lda_prob, lda_conf,
                        rule_cat, rule_score, False, "semantic_high", text, sem_gap)
 
-    # ③/④ Semantic + LDA agree -> semantic + boost
+    # ③ uncertain 边界：LDA 与 semantic 一致时作为增强证据（不改语义结果）
     if lda_valid and lda_cat == sem_cat:
-        boost = sem_score + LDA_BOOST * lda_prob
-        return _result(sem_cat, min(boost, 1.0), sem_cat, sem_score, lda_cat, lda_prob, lda_conf,
-                       rule_cat, rule_score, False, "semantic_lda_agree", text, sem_gap)
-
-    # ⑤ Semantic medium -> semantic 优先，检查 uncertain
-    if sem_score >= SEM_MEDIUM_SCORE:
-        # 冲突但语义中置信：若 LDA valid 且低语义，可能让 LDA 辅助；这里 semantic 优先
-        uncertain = _is_uncertain(sem_score, sem_gap, sem_cat, lda_cat, lda_valid)
         return _result(sem_cat, sem_score, sem_cat, sem_score, lda_cat, lda_prob, lda_conf,
-                       rule_cat, rule_score, uncertain, "semantic_medium", text, sem_gap)
+                       rule_cat, rule_score, True, "semantic_lda_agree", text, sem_gap)
 
-    # ⑥ LDA high confidence -> LDA 辅助决定
-    if lda_valid:
-        return _result(lda_cat, lda_prob, sem_cat, sem_score, lda_cat, lda_prob, lda_conf,
-                       rule_cat, rule_score, False, "lda_assist", text, sem_gap)
+    # ④ DeepSeek gate：更危险边界才触发
+    deepseek_recheck = (
+        (rule_strength == "strong" and rule_cat != sem_cat)
+        or sem_score < DEEPSEEK_LOW_CONF
+        or sem_gap < DEEPSEEK_SMALL_GAP
+    )
+    if deepseek_recheck:
+        llm_cat, llm_conf = deepseek_topic_recheck(text, sem_cat, sem_score, sem_top2, sem_top2_score,
+                                                   lda_cat, lda_prob, rule_cat)
+        if llm_cat and llm_conf and llm_conf >= LLM_ACCEPT_THRESHOLD:
+            return _result(llm_cat, llm_conf, sem_cat, sem_score, lda_cat, lda_prob, lda_conf,
+                           rule_cat, rule_score, True, "deepseek_recheck", text, sem_gap)
+        # DeepSeek 失败/低置信 → 保持 semantic
+        return _result(sem_cat, sem_score, sem_cat, sem_score, lda_cat, lda_prob, lda_conf,
+                       rule_cat, rule_score, True, "fusion_low_llm_confidence", text, sem_gap)
 
-    # ⑦ uncertain
+    # ⑤ 一般 uncertain 边界（未触发 DeepSeek）→ 记录 uncertain，用 semantic
     return _result(sem_cat, sem_score, sem_cat, sem_score, lda_cat, lda_prob, lda_conf,
                    rule_cat, rule_score, True, "uncertain", text, sem_gap)
 
 
 def _is_uncertain(sem_score, sem_gap, sem_cat, lda_cat, lda_valid):
-    if sem_score < SEM_LOW_SCORE:
-        return True
-    if sem_gap < SEM_UNCERTAIN_GAP:
-        return True
-    if sem_cat != lda_cat and sem_score < SEM_MEDIUM_SCORE + 0.10 and lda_valid:
-        return True
-    return False
+    """Fusion v3 uncertain：LR top1<0.50 或 gap<0.08。"""
+    return (sem_score < LOW_CONF_THRESHOLD) or (sem_gap < UNCERTAIN_GAP)
 
 
 def _result(final_cat, final_score, sem_cat, sem_score, lda_cat, lda_prob, lda_conf,
@@ -246,38 +249,10 @@ def deepseek_topic_recheck(text, sem_cat, sem_score, sem_top2, sem_top2_score,
 
 
 def fusion_with_llm(text):
-    """Fusion v2 + DeepSeek Topic Recheck。
-    触发：semantic_gap<0.03 且无强业务规则 -> DeepSeek 裁决；conf>=0.70 采用，否则保持 fusion。
-    """
+    """Fusion v3：DeepSeek 已由 fusion() 内部 gate 处理。直接返回 fusion 结果。"""
     base = fusion(text)
-    sem_gap = base.get("top1_top2_gap", 0.0)
-    rule_cat = base.get("rule_category")
-    rule_score = base.get("rule_score", 0.0)
-    strong_rule = rule_cat and rule_score >= 0.6
-
-    needs = (sem_gap < LLM_GAP_TRIGGER) and not strong_rule
-    if not needs:
-        return base, False
-
-    cat, conf = deepseek_topic_recheck(
-        text, base["semantic_category"], base["semantic_score"],
-        base.get("semantic_top2", None), 0.0,
-        base.get("lda_category"), base.get("lda_score"), rule_cat)
-    if cat and conf >= LLM_ACCEPT_THRESHOLD:
-        base["final_category"] = cat
-        base["decision_source"] = "deepseek_recheck"
-        base["llm_recheck"] = True
-        base["llm_category"] = cat
-        base["llm_confidence"] = round(conf, 2)
-    elif cat is None:
-        base["decision_source"] = "fusion_llm_fallback"
-        base["llm_recheck"] = False
-    else:
-        base["decision_source"] = "fusion_low_llm_confidence"
-        base["llm_recheck"] = True
-        base["llm_category"] = cat
-        base["llm_confidence"] = round(conf, 2)
-    return base, True
+    base["llm_recheck"] = (base["decision_source"] == "deepseek_recheck")
+    return base, base["llm_recheck"]
 
 
 if __name__ == "__main__":

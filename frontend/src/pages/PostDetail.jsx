@@ -23,7 +23,7 @@ function LongText({ text, maxLen = 50 }) {
 }
 
 // 主楼（顶层评论）+ 主楼下的回复（两层，不递归）
-function ReplyItem({ reply, postId, onReplyTarget, targetId }) {
+function ReplyItem({ reply, postId, onReplyTarget, targetId, canDelete, handleDelete }) {
   const [visible, setVisible] = useState(3) // 默认显示3条，展开分10条一档
   const children = reply.children || []
 
@@ -229,7 +229,7 @@ export default function PostDetail() {
           }
         }
         return list.map((r) => (
-          <ReplyItem key={r.reply_id} reply={r} postId={id} onReplyTarget={onReplyTarget} targetId={replyTarget?.reply_id} />
+          <ReplyItem key={r.reply_id} reply={r} postId={id} onReplyTarget={onReplyTarget} targetId={replyTarget?.reply_id} canDelete={canDelete} handleDelete={handleDelete} />
         ))
       })()}
 
