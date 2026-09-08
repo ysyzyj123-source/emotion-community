@@ -143,6 +143,14 @@ def create_post():
     except Exception:
         pass
 
+    # 新帖发布 → 异步重建搜索索引（不阻塞发帖；失败静默）
+    try:
+        import threading
+        from ..services.ml_service import reindex_search_async
+        threading.Thread(target=reindex_search_async, daemon=True).start()
+    except Exception:
+        pass
+
     return _ok({
         "post_id": post.id,
         "sentiment": post.sentiment_label,

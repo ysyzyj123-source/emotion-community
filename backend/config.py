@@ -40,6 +40,8 @@ class Config:
     ML_SENTIMENT_URL = os.getenv("ML_SENTIMENT_URL", "http://127.0.0.1:5051/predict")
     ML_TOPIC_URL = os.getenv("ML_TOPIC_URL", "http://127.0.0.1:5052/predict")
     ML_REPLY_URL = os.getenv("ML_REPLY_URL", "http://127.0.0.1:5053/predict")  # 回复友善度(攻击值/阳光值)
+    ML_SEARCH_URL = os.getenv("ML_SEARCH_URL", "http://127.0.0.1:5054/search")  # Hybrid 搜索(5054)
+    ML_SEARCH_REINDEX_URL = os.getenv("ML_SEARCH_REINDEX_URL", "http://127.0.0.1:5054/index/reindex")
 
     # === 业务参数（开题报告中的默认值）===
     # 预警阈值：score >= theta 判定高风险

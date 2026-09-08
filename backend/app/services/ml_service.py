@@ -76,3 +76,34 @@ def analyze_reply(text: str) -> dict:
         except Exception:
             pass  # 服务不可用
     return None
+
+
+def search_posts(query: str, page=1, page_size=20, top_k=50):
+    """Hybrid 搜索(5054)。服务不可用时返回空列表（前端提示搜索暂不可用）。
+    返回 (items, total)。"""
+    url = current_app.config.get("ML_SEARCH_URL")
+    if not url:
+        return [], 0
+    try:
+        resp = requests.post(url, json={"q": query, "top_k": top_k}, timeout=30)
+        resp.raise_for_status()
+        data = resp.json().get("data") or {}
+        items = data.get("items") or []
+        total = len(items)
+        # 分页
+        start = (page - 1) * page_size
+        return items[start:start + page_size], total
+    except Exception:
+        return [], 0
+
+
+def reindex_search_async():
+    """新帖发布后异步重建搜索索引（不阻塞发帖）。失败静默。"""
+    url = current_app.config.get("ML_SEARCH_REINDEX_URL")
+    if not url:
+        return
+    try:
+        requests.post(url, timeout=2)  # 短超时，后台由调用方线程执行
+    except Exception:
+        pass
+

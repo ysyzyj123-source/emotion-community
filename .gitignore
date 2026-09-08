@@ -44,6 +44,12 @@ scripts/verify_corpus.py
 ml/sentiment/edge.txt
 ml/sentiment/人工训练数据/backup_pre_audit/
 
+# 搜索索引产物（可重建，不入库；验收报告 acceptance_report.md 保留）
+ml/data/search/faiss.index
+ml/data/search/embeddings.npy
+ml/data/search/meta.json
+ml/data/search/bm25_corpus.json
+
 # 系统
 .DS_Store
 Thumbs.db
