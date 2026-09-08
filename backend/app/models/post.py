@@ -76,7 +76,7 @@ class PostSentimentState(db.Model):
     __tablename__ = "post_sentiment_state"
 
     id = db.Column(db.BigInteger, primary_key=True, autoincrement=True)
-    post_id = db.Column(db.BigInteger, db.ForeignKey("post.id"), nullable=False, unique=True)
+    post_id = db.Column(db.Integer, db.ForeignKey("post.id"), nullable=False, unique=True)
     initial_valence = db.Column(db.Float, nullable=False)  # 原帖初始情感 -1~+1
     comment_valence = db.Column(db.Float, default=0.0)  # 加权评论情感 -1~+1
     current_valence = db.Column(db.Float, nullable=False)  # 当前动态情感 -1~+1

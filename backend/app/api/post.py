@@ -1,6 +1,6 @@
 """帖子路由：发帖（触发智能流水线）、浏览、详情。"""
 import json
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, current_app
 from flask_jwt_extended import jwt_required
 
 from .. import db
@@ -64,6 +64,8 @@ def create_post():
     category_id = _category_id_by_name(topic.get("final_category") or topic.get("category", "生活"))
     if category_id is None:
         category_id = _category_id_by_name("生活")
+    if category_id is None:
+        return _fail("板块数据未初始化，请先执行 database/init_data.sql", http=503)
 
     post = Post(
         category_id=category_id,
@@ -90,7 +92,7 @@ def create_post():
         sentiment=senti.get("final_sentiment") or senti.get("sentiment"),
         emergency=senti.get("emergency"),
         score=senti.get("score", 0.0),
-        valence=senti.get("final_valence", senti.get("valence", 0.0)),
+        valence=post.emotion_value,  # 持久化统一为 -10~+10；Fusion 内部使用 -1~+1
     ))
     # 写入话题分析结果（Fusion 完整字段）
     db.session.add(TopicResult(
@@ -127,7 +129,7 @@ def create_post():
         db.session.add(WarningRecord(
             post_id=post.id,
             emergency=senti.get("emergency"),
-            status=0,
+            status="pending",
         ))
         warning_created = True
 
@@ -147,7 +149,8 @@ def create_post():
     try:
         import threading
         from ..services.ml_service import reindex_search_async
-        threading.Thread(target=reindex_search_async, daemon=True).start()
+        url = current_app.config.get("ML_SEARCH_REINDEX_URL")
+        threading.Thread(target=reindex_search_async, args=(url,), daemon=True).start()
     except Exception:
         pass
 

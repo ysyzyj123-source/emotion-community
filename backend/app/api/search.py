@@ -16,10 +16,11 @@ def search_posts_route():
     q = (request.args.get("q") or "").strip()
     if not q:
         return jsonify({"code": 1, "msg": "请输入搜索关键词"}), 400
-    page = request.args.get("page", 1, type=int)
-    page_size = min(request.args.get("page_size", 20, type=int), 50)
+    page = max(request.args.get("page", 1, type=int) or 1, 1)
+    page_size = max(1, min(request.args.get("page_size", 20, type=int) or 20, 50))
 
-    items, total = ml_search(q, page=page, page_size=page_size)
+    items, total = ml_search(q, page=page, page_size=page_size,
+                             top_k=min(max(page * page_size, 20), 100))
     return jsonify({"code": 0, "msg": "ok", "data": {
         "query": q,
         "total": total,

@@ -4,6 +4,7 @@
 保证功能链路不中断。模型服务部署后将自动切换到真实推理。
 """
 import requests
+import logging
 
 from flask import current_app
 
@@ -97,13 +98,12 @@ def search_posts(query: str, page=1, page_size=20, top_k=50):
         return [], 0
 
 
-def reindex_search_async():
-    """新帖发布后异步重建搜索索引（不阻塞发帖）。失败静默。"""
-    url = current_app.config.get("ML_SEARCH_REINDEX_URL")
+def reindex_search_async(url):
+    """后台线程只接收已解析 URL，不依赖 Flask 请求上下文。"""
     if not url:
         return
     try:
-        requests.post(url, timeout=2)  # 短超时，后台由调用方线程执行
+        response = requests.post(url, timeout=10)
+        response.raise_for_status()
     except Exception:
-        pass
-
+        logging.getLogger(__name__).exception("Search index refresh failed")

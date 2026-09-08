@@ -12,14 +12,28 @@ jwt = JWTManager()
 cors = CORS()
 
 
+def _validate_config(app):
+    """阻止生产环境误用仓库内的开发默认凭据。"""
+    if app.config["DEBUG"] or app.config.get("TESTING"):
+        return
+    bad = []
+    if app.config.get("SECRET_KEY_IS_EPHEMERAL"):
+        bad.append("SECRET_KEY")
+    if app.config.get("MYSQL_PASSWORD") == "root":
+        bad.append("MYSQL_PASSWORD")
+    if bad:
+        raise RuntimeError("生产环境必须通过 .env 配置安全值: " + ", ".join(bad))
+
+
 def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
+    _validate_config(app)
 
     # 初始化扩展
     db.init_app(app)
     jwt.init_app(app)
-    cors.init_app(app, resources={r"/api/*": {"origins": "*"}})
+    cors.init_app(app, resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}})
 
     # 全局 Redis 客户端
     app.redis = Redis(
@@ -48,8 +62,8 @@ def create_app(config_class=Config):
     app.register_blueprint(dashboard_bp, url_prefix="/api/dashboard")
     app.register_blueprint(search_bp, url_prefix="/api/search")
 
-    # 创建数据表（开发阶段）
-    with app.app_context():
-        db.create_all()
+    if app.config["AUTO_CREATE_TABLES"]:
+        with app.app_context():
+            db.create_all()
 
     return app

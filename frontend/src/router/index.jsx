@@ -9,6 +9,7 @@ import Profile from '../pages/Profile'
 import WarningBoard from '../pages/WarningBoard'
 import TrendAnalysis from '../pages/TrendAnalysis'
 import Dashboard from '../pages/Dashboard'
+import AdminPanel from '../pages/AdminPanel'
 import RequireAuth from '../components/RequireAuth'
 
 const router = createBrowserRouter([
@@ -32,9 +33,10 @@ const router = createBrowserRouter([
       { path: 'post/:id', element: <PostDetail /> },
       { path: 'post/new', element: <CreatePost /> },
       { path: 'profile', element: <Profile /> },
-      { path: 'warning', element: <WarningBoard /> },
-      { path: 'trend', element: <TrendAnalysis /> },
-      { path: 'dashboard', element: <Dashboard /> },
+      { path: 'warning', element: <RequireAuth roles={['teacher']}><WarningBoard /></RequireAuth> },
+      { path: 'trend', element: <RequireAuth roles={['teacher']}><TrendAnalysis /></RequireAuth> },
+      { path: 'dashboard', element: <RequireAuth roles={['teacher', 'admin']}><Dashboard /></RequireAuth> },
+      { path: 'admin', element: <RequireAuth roles={['admin']}><AdminPanel /></RequireAuth> },
     ],
   },
 ])

@@ -2,7 +2,7 @@ import request from './request'
 
 // 发帖
 export function createPost(data) {
-  return request.post('/post', data)
+  return request.post('/post', data, { timeout: 120000 })
 }
 
 // 帖子列表（支持板块/分页）

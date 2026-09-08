@@ -47,4 +47,4 @@ def warmup():
 if __name__ == "__main__":
     warmup()
     print("[Topic] topic_fusion_v3_human_lr service ready on 5052")
-    app.run(host="0.0.0.0", port=5052, debug=False)
+    app.run(host=os.getenv("ML_SERVICE_HOST", "127.0.0.1"), port=5052, debug=False)

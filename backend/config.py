@@ -1,5 +1,6 @@
 """项目配置。可通过环境变量覆盖，便于部署。"""
 import os
+import secrets
 from datetime import timedelta
 
 from dotenv import load_dotenv
@@ -10,8 +11,14 @@ load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 class Config:
     # === 基础 ===
-    SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-key-change-me")
-    DEBUG = os.getenv("FLASK_DEBUG", "1") == "1"
+    _CONFIGURED_SECRET = os.getenv("SECRET_KEY", "")
+    SECRET_KEY_IS_EPHEMERAL = not _CONFIGURED_SECRET or _CONFIGURED_SECRET == "dev-secret-key-change-me"
+    SECRET_KEY = secrets.token_urlsafe(48) if SECRET_KEY_IS_EPHEMERAL else _CONFIGURED_SECRET
+    DEBUG = os.getenv("FLASK_DEBUG", "0") == "1"
+    AUTO_CREATE_TABLES = os.getenv("AUTO_CREATE_TABLES", "0") == "1"
+    CORS_ORIGINS = [item.strip() for item in os.getenv(
+        "CORS_ORIGINS", "http://127.0.0.1:5173,http://localhost:5173"
+    ).split(",") if item.strip()]
 
     # === MySQL ===
     MYSQL_HOST = os.getenv("MYSQL_HOST", "127.0.0.1")
@@ -32,7 +39,7 @@ class Config:
     REDIS_DB = int(os.getenv("REDIS_DB", "0"))
 
     # === JWT ===
-    JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", SECRET_KEY)
+    JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY") or SECRET_KEY
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(days=7)
 
     # === 模型服务 ===

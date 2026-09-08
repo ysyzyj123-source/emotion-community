@@ -15,9 +15,9 @@ export default function App() {
 
   // 根据角色显示的导航项
   const navItems = role === 'teacher'
-    ? [{ to: '/warning', label: '预警工作台' }, { to: '/dashboard', label: '数据看板' }]
+      ? [{ to: '/warning', label: '预警工作台' }, { to: '/trend', label: '趋势分析' }, { to: '/dashboard', label: '数据看板' }]
     : role === 'admin'
-      ? [{ to: '/dashboard', label: '数据看板' }] // 管理后台后续补
+      ? [{ to: '/admin', label: '系统管理' }, { to: '/dashboard', label: '数据看板' }]
       : [{ to: '/', label: '社区' }, { to: '/profile', label: '我的' }]
 
   return (

@@ -36,8 +36,14 @@ BM25_TOP_K = 50
 VECTOR_TOP_K = 50
 FINAL_TOP_K = 20
 
-MYSQL = dict(host="127.0.0.1", port=3306, user="root", password="root",
-             database="emotion_community", charset="utf8mb4")
+MYSQL = dict(
+    host=os.getenv("MYSQL_HOST", "127.0.0.1"),
+    port=int(os.getenv("MYSQL_PORT", "3306")),
+    user=os.getenv("MYSQL_USER", "root"),
+    password=os.getenv("MYSQL_PASSWORD", "root"),
+    database=os.getenv("MYSQL_DB", "emotion_community"),
+    charset="utf8mb4",
+)
 
 
 def _connect():
@@ -103,14 +109,19 @@ class SearchEngine:
         import faiss
         texts = [d["title"] + " " + d["content"] for d in docs]
         print(f"[Search] 帖子数 {len(docs)}，开始 encode ...")
-        embs = np.asarray(self._encode(texts), dtype="float32")
-
-        corpus = [self._tokenize(t) for t in texts]
-        bm25 = BM25Okapi(corpus)
-
-        dim = embs.shape[1]
+        if texts:
+            embs = np.asarray(self._encode(texts), dtype="float32")
+            corpus = [self._tokenize(t) for t in texts]
+            bm25 = BM25Okapi(corpus)
+            dim = embs.shape[1]
+        else:
+            dim = int(self._load_model().get_sentence_embedding_dimension())
+            embs = np.empty((0, dim), dtype="float32")
+            corpus = []
+            bm25 = None
         index = faiss.IndexFlatIP(dim)
-        index.add(embs)
+        if len(embs):
+            index.add(embs)
 
         self.docs, self.bm25_corpus, self.bm25, self.index, self.embeddings = docs, corpus, bm25, index, embs
         if save:
@@ -152,12 +163,12 @@ class SearchEngine:
         self.embeddings = np.load(os.path.join(INDEX_DIR, "embeddings.npy"))
         with open(os.path.join(INDEX_DIR, "faiss.index"), "rb") as f:
             self.index = faiss.deserialize_index(np.frombuffer(f.read(), dtype=np.uint8))
-        self.bm25 = BM25Okapi(self.bm25_corpus)
+        self.bm25 = BM25Okapi(self.bm25_corpus) if self.bm25_corpus else None
         print(f"[Search] 加载索引：{len(self.docs)} 帖")
 
     # ---------- 搜索 ----------
     def search(self, query, top_k=FINAL_TOP_K):
-        if not query or self.index is None or self.docs is None:
+        if not query or self.index is None or not self.docs:
             return []
         import faiss
         # 语义召回
@@ -233,6 +244,8 @@ class SearchEngine:
 
     def search_bm25_only(self, query, top_k=FINAL_TOP_K):
         """仅 BM25（论文对比用）。"""
+        if not query or self.bm25 is None or not self.docs:
+            return []
         q_tokens = self._tokenize(query)
         s = self.bm25.get_scores(q_tokens)
         idx = np.argsort(s)[::-1][:top_k]
@@ -247,6 +260,8 @@ class SearchEngine:
 
     def search_vector_only(self, query, top_k=FINAL_TOP_K):
         """仅向量（论文对比用）。"""
+        if not query or self.index is None or not self.docs:
+            return []
         import faiss
         qv = self._encode([query]).astype("float32")
         sem_scores, sem_idx = self.index.search(qv, min(top_k, len(self.docs)))
