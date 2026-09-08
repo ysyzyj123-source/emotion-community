@@ -97,11 +97,10 @@ class SearchEngine:
         return [w for w in jieba.lcut(text.lower()) if w.strip()]
 
     # ---------- 索引构建/保存/加载 ----------
-    def build_index(self):
-        """全量构建索引（从 MySQL 读帖子 → encode → BM25 + FAISS）。"""
+    def _build(self, docs, save=True):
+        """对给定帖子列表构建内存索引（encode + BM25 + FAISS）。"""
         from rank_bm25 import BM25Okapi
         import faiss
-        docs = self.load_posts_from_db()
         texts = [d["title"] + " " + d["content"] for d in docs]
         print(f"[Search] 帖子数 {len(docs)}，开始 encode ...")
         embs = np.asarray(self._encode(texts), dtype="float32")
@@ -114,8 +113,18 @@ class SearchEngine:
         index.add(embs)
 
         self.docs, self.bm25_corpus, self.bm25, self.index, self.embeddings = docs, corpus, bm25, index, embs
-        self.save_index()
+        if save:
+            self.save_index()
         print(f"[Search] 索引构建完成：{len(docs)} 帖，dim={dim}")
+
+    def build_from_docs(self, docs):
+        """从外部帖子列表建内存索引（用于独立验收，不写磁盘索引）。docs 需含
+        post_id/title/content/category/created_ts/comment_count 等字段。"""
+        self._build(docs, save=False)
+
+    def build_index(self):
+        """全量构建索引（从 MySQL 读帖子 → encode → BM25 + FAISS），并落盘。"""
+        self._build(self.load_posts_from_db(), save=True)
 
     def save_index(self):
         import faiss
