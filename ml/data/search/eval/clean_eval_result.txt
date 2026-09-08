@@ -1,0 +1,6 @@
+Search v1 干净验收：BM25 / Vector / Hybrid
+帖子 155，查询 31
+Method   P@5      Recall@10   NDCG@5  
+bm25     0.6129 0.7677 0.6906
+vector   0.8516 0.9742 0.8809
+hybrid   0.7935 0.9097 0.8383
