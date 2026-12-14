@@ -29,6 +29,10 @@ BASE = os.path.join(os.path.dirname(__file__), "..")
 MODEL_DIR = os.path.join(BASE, "data", "models", "multitask_bert_v3_multidomain")
 MODEL_VERSION = "v3_multidomain"
 
+if os.getenv("SENTIMENT_CANDIDATE") == "v4":
+    MODEL_VERSION = "v4_candidate"
+    MODEL_DIR = os.path.join(BASE, "data", "models", "multitask_bert_v4_candidate")
+
 app = Flask(__name__)
 
 SENT_LABELS = ["负向", "正向", "中性"]
@@ -175,7 +179,7 @@ def is_descriptive_neutral(text):
 
 def clean_and_detect(text):
     """预处理：
-    1. 纯符号/无意义文本（有效字母<3）-> 判中性
+    1. 纯符号/无意义文本（无有效字母）-> 判中性
     2. 重复刷屏（连续重复短语）-> 判中性
     3. 学术/专业中性陈述（含学术词且无情绪词）-> 判中性
     4. 客观陈述/推荐（无情绪词且无高危词）-> 判中性
@@ -185,7 +189,9 @@ def clean_and_detect(text):
     zh = len(_CJK.findall(text))
     en = len(_LETTER.findall(text))
     total_letters = zh + en
-    if total_letters < 3:
+    if (total_letters and len(text) > 100) or any(word in text for word in HIGH_RISK_WORDS):
+        return text, False
+    if total_letters == 0:
         return text, True
     if is_repetitive_spam(text):
         return text, True
@@ -215,15 +221,27 @@ def predict():
     if not text:
         return jsonify({"error": "text is empty"}), 400
 
+    return jsonify(infer(text, allow_llm=True))
+
+
+def risk_priority(probs):
+    if probs[2] >= URGENT_THRESHOLD:
+        return 2, probs[2]
+    if probs[1] >= ATTENTION_THRESHOLD:
+        return 1, probs[1]
+    return 0, 1 - probs[0]
+
+
+def infer(text, allow_llm=False):
     # ---- 预处理：纯符号/无意义文本 -> 直接判中性（避免误报预警）----
     cleaned, is_noisy = clean_and_detect(text)
     if is_noisy:
-        return jsonify({
+        return {
             "sentiment": "中性",
-            "sentiment_confidence": 1.0,
+            "sentiment_confidence": None,
             "emergency": "正常",
             "emergency_level": 0,
-            "emergency_confidence": 1.0,
+            "emergency_confidence": None,
             "valence": 0.0,
             "sentiment_probs": {"负向": 0.0, "正向": 0.0, "中性": 1.0},
             "emergency_probs": {"正常": 1.0, "关注": 0.0, "紧急": 0.0},
@@ -231,21 +249,23 @@ def predict():
             "model_version": MODEL_VERSION,
             "llm_recheck": False,
             "llm_result": None,
-        })
+            "decision_source": "neutral_rule",
+            "window_count": 0,
+        }
 
-    # ---- 超长文本改进截断：首尾各半采样（避免只取前段丢失语义）----
-    text = trunk_long_text(text)
-    inputs = tokenizer(text, truncation=True, padding=True, max_length=128, return_tensors="pt")
-    inputs = {k: v.to(device) for k, v in inputs.items()}
+    # 固定 V3 输入宽度。重叠窗口分批执行，风险选择最高优先级窗口。
+    inputs = tokenizer(cleaned, truncation=True, padding=True, max_length=128,
+                       stride=48, return_overflowing_tokens=True, return_tensors="pt")
+    inputs.pop("overflow_to_sample_mapping", None)
+    n = len(inputs["input_ids"])
     with torch.no_grad():
-        out = model(**inputs)
-
-    sent_logits = out["sentiment_logits"][0]
-    emg_logits = out["emergency_logits"][0]
-    valence = out["valence"][0].item()
-
-    sent_probs = torch.softmax(sent_logits, dim=-1)
-    emg_probs = torch.softmax(emg_logits, dim=-1)
+        chunks = [model(**{k: v[i:i+8].to(device) for k, v in inputs.items()})
+                  for i in range(0, n, 8)]
+        sent_probs = torch.cat([o["sentiment_logits"] for o in chunks]).softmax(-1).mean(0)
+        valence = torch.cat([o["valence"].reshape(-1) for o in chunks]).mean().item()
+        risks = torch.cat([o["emergency_logits"] for o in chunks]).softmax(-1).tolist()
+    strongest = max(range(n), key=lambda i: risk_priority(risks[i]))
+    emg_probs = risks[strongest]
 
     # 情感：用 argmax（sentiment 无阈值，仍走置信度兜底找中性）
     sent_idx = int(torch.argmax(sent_probs))
@@ -253,20 +273,12 @@ def predict():
     if sent_conf < SENT_CONF_THRESHOLD:
         sent_idx = 2  # 中性
 
-    # 紧急：三级阈值校准（不再 argmax、不再 EMG_CONF_THRESHOLD）
-    p_normal = float(emg_probs[0])
-    p_attention = float(emg_probs[1])
-    p_urgent = float(emg_probs[2])
-    if p_urgent >= URGENT_THRESHOLD:
-        emg_idx = 2
-    elif p_attention >= ATTENTION_THRESHOLD:
-        emg_idx = 1
-    else:
-        emg_idx = 0
-    emg_conf = float(emg_probs[emg_idx])
+    # 风险独立聚合
+    emg_idx = risk_priority(emg_probs)[0]
+    original_level = emg_idx
 
     # 高危关键词：只作为风险证据，不直接覆盖 urgent（避免"伤害自己"误判否定/转述）
-    risk_keyword_hit = bool(HIGH_RISK_WORDS and any(w in text for w in HIGH_RISK_WORDS))
+    risk_keyword_hit = keyword_hit(text)
     if risk_keyword_hit and emg_idx == 0:
         # 命中高危词但模型判正常：保守抬到"关注"并标记，交给复核/人工（不直接到紧急）
         emg_idx = max(emg_idx, 1)
@@ -275,7 +287,7 @@ def predict():
     # 触发：BERT判负向，且 紧急为关注/紧急（预警），或 情感置信度低于触发阈值（低置信度）
     llm_used = False
     llm_result = None
-    if sent_idx == 0:  # 负向
+    if allow_llm and sent_idx == 0:  # 负向
         is_warning = emg_idx in (1, 2)  # 关注/紧急
         is_low_conf = sent_conf < LLM_CONF_TRIGGER
         if is_warning or is_low_conf:
@@ -285,14 +297,18 @@ def predict():
                 # 大模型判定为误判 -> 纠正
                 new_sent = {"中性": 2, "正向": 1}[llm_result]
                 sent_idx = new_sent
-                emg_idx = 0  # 非负向，紧急归正常
+                # 情感复核不改变独立的风险判断。
                 # 回写训练集（纠错样本）
                 log_correction(text, "负向", llm_result, emg_idx)
 
     # 分级校准：把模型原始 valence 映射到严谨的三级区间
     valence = calibrate_valence(text, SENT_LABELS[sent_idx], EMG_LABELS[emg_idx], valence)
 
+    emg_conf = float(emg_probs[emg_idx])
     result = {
+        "window_count": n,
+        "risk_window": strongest,
+        "decision_source": "keyword_review" if original_level != emg_idx else "bert",
         "sentiment": SENT_LABELS[sent_idx],
         "sentiment_confidence": round(float(sent_probs[sent_idx]), 4),
         "emergency": EMG_LABELS[emg_idx],
@@ -306,7 +322,7 @@ def predict():
         "llm_recheck": llm_used,
         "llm_result": llm_result,
     }
-    return jsonify(result)
+    return result
 
 
 # ===== 分级校准：三层情绪强度 =====
@@ -352,10 +368,10 @@ def calibrate_valence(text, sentiment, emergency, raw_valence):
 
 
 # 高危自伤关键词（作为风险证据标记 risk_keyword_hit，不直接覆盖 urgent）
-HIGH_RISK_WORDS = [
-    "自杀", "想死", "结束生命", "轻生", "割腕", "活不下去", "了结",
-    "伤害自己", "跳楼", "消失", "不想活", "自残", "自我了结", "想不开",
-]
+if __package__:
+    from .risk_policy import HIGH_RISK_WORDS, keyword_hit
+else:
+    from risk_policy import HIGH_RISK_WORDS, keyword_hit
 
 # 情感置信度兜底：最高概率 < 0.60 -> 中性（给 sentiment / DeepSeek 复核用）
 SENT_CONF_THRESHOLD = 0.60

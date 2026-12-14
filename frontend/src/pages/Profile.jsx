@@ -1,35 +1,98 @@
 import { useEffect, useState } from 'react'
-import { getProfile, getPointRecords } from '../api/user'
+import { Link, useSearchParams } from 'react-router-dom'
+import { getProfile, getPointRecords, getActivity, markRead, renameProfile } from '../api/user'
+import { getAuth, saveAuth } from '../store/auth'
+
+const tabs = {posts:'我的帖子', replies:'我的回复', collections:'收藏', messages:'消息', points:'积分明细'}
+const notify = () => window.dispatchEvent(new Event('profile-update'))
 
 export default function Profile() {
-  const [profile, setProfile] = useState(null)
-  const [records, setRecords] = useState([])
+  const [params,setParams] = useSearchParams()
+  const tab = Object.hasOwn(tabs,params.get('tab')) ? params.get('tab') : 'posts'
+  const page = Math.max(1,parseInt(params.get('page'),10)||1)
+  const [profile,setProfile] = useState(null)
+  const [nickname,setNickname] = useState('')
+  const [editing,setEditing] = useState(false)
+  const [result,setResult] = useState(null)
+  const [error,setError] = useState('')
+  const [refresh,setRefresh] = useState(0)
+  const [saving,setSaving] = useState(false)
+  const auth = getAuth()
 
-  useEffect(() => {
-    getProfile().then((res) => setProfile(res.data)).catch(() => {})
-    getPointRecords().then((res) => setRecords(res.data.items || [])).catch(() => {})
-  }, [])
+  useEffect(()=>{
+    if(auth?.role !== 'student') return
+    let active = true
+    setResult(null)
+    setError('')
+    Promise.all([getProfile(),tab==='points' ? getPointRecords() : getActivity(tab,page)])
+      .then(([p,r])=>{
+        if (!active) return
+        setProfile(p.data)
+        setResult(r.data)
+      }).catch(()=>{ if(active) setError('加载失败，请重试') })
+    return ()=>{ active=false }
+  },[tab,page,refresh,auth?.role])
 
-  if (!profile) return <p>加载中...</p>
+  async function save(e) {
+    e.preventDefault()
+    if(saving) return
+    setSaving(true)
+    setError('')
+    try {
+      const {data} = await renameProfile(nickname.trim())
+      saveAuth({...auth,user_id:auth.userId,name:data.name})
+      setProfile(p=>({...p,name:data.name}))
+      setEditing(false)
+      notify()
+    } catch(e) {
+      setError(e.response?.data?.msg || '昵称保存失败')
+    } finally { setSaving(false) }
+  }
 
-  return (
-    <div>
-      <h2>我的中心</h2>
-      <p>昵称：<b>{profile.name}</b>　<span>等级：Lv.{profile.level}</span></p>
-      <p style={{ fontSize: 16 }}>
-        当前积分：<b style={{ color: '#4a90d9', fontSize: 22 }}>{profile.points}</b>
-      </p>
+  async function read(id) {
+    try {
+      await markRead(id ? {id} : {all:true})
+      notify()
+      setRefresh(n=>n+1)
+    } catch { setError('未能更新已读状态') }
+  }
 
-      <h3 style={{ marginTop: 24 }}>积分明细</h3>
-      {records.length === 0 && <p>暂无记录</p>}
-      {records.map((r, i) => (
-        <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #f0f0f0' }}>
-          <span>{r.remark || r.action}</span>
-          <span style={{ color: r.change > 0 ? '#2e8b57' : '#e74c3c', fontWeight: 700 }}>
-            {r.change > 0 ? `+${r.change}` : r.change}
-          </span>
-        </div>
-      ))}
-    </div>
-  )
+  if(auth?.role!=='student') return <h2>{auth?.name} · 个人中心</h2>
+  return <section className="student-profile">
+    <header>
+      <h2>{profile?.name || '个人中心'}</h2>
+      {profile && <>
+        <span>Lv.{profile.level}　{profile.points} 积分</span>
+        <button onClick={()=>{setEditing(!editing);setNickname(profile.name)}}>{editing?'取消':'修改昵称'}</button>
+      </>}
+    </header>
+    {editing && <form onSubmit={save}>
+      <p>昵称也是登录名。保存后请用新昵称登录，历史发言也会显示新昵称。</p>
+      <input aria-label="新昵称" required maxLength={12} value={nickname} onChange={e=>setNickname(e.target.value)}/>
+      <button disabled={saving || !nickname.trim()}>保存</button>
+    </form>}
+    <nav aria-label="个人中心栏目">
+      {Object.entries(tabs).map(([key,name])=>
+        <button key={key} aria-pressed={tab===key} onClick={()=>setParams({tab:key})}>{name}</button>)}
+    </nav>
+    {error && <p role="alert">{error} <button onClick={()=>setRefresh(n=>n+1)}>重新加载</button></p>}
+    {!error && !result && <p>加载中…</p>}
+    {tab==='messages' && !!result?.items.length && <button onClick={()=>read()}>全部标记已读</button>}
+    {result?.items.length===0 && <p>这里暂时没有记录</p>}
+    {result?.items.map((r,i)=>tab==='points'
+      ? <article key={i}><strong>{r.change>0?'+':''}{r.change}</strong>　{r.remark || r.action}<small>{r.create_time}</small></article>
+      : <article key={r.id}>
+          {r.adopted && <strong>已采纳　</strong>}
+          {tab==='messages' && !r.read && <button onClick={()=>read(r.id)}>标为已读</button>}
+          {r.post_id ? <Link to={'/post/'+r.post_id} onClick={()=>{if(tab==='messages' && !r.read) read(r.id)}}>{r.title}</Link>
+            : <span>{r.title} · 帖子已不可用</span>}
+          {r.content && <p>{r.content}</p>}
+          <small>{new Date(r.time).toLocaleString()}{tab==='messages' && (r.read?' · 已读':' · 未读')}</small>
+        </article>)}
+    {result?.pages>1 && <footer>
+      <button disabled={page===1} onClick={()=>setParams({tab,page:String(page-1)})}>上一页</button>
+      {page} / {result.pages}
+      <button disabled={page>=result.pages} onClick={()=>setParams({tab,page:String(page+1)})}>下一页</button>
+    </footer>}
+  </section>
 }

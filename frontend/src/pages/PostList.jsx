@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { listPosts, listCategories } from '../api/post'
+import { listPosts, listCategories, searchPosts } from '../api/post'
 
 const CAT_LABEL = { 正向: '#2e8b57', 负向: '#e74c3c', 中性: '#888' }
 const EMERGENCY_LABEL = { 紧急: '#d33', 关注: '#e6a23c', 正常: '#999' }
@@ -15,27 +15,50 @@ export default function PostList() {
     listCategories().then((res) => setCats(res.data)).catch(() => {})
   }, [])
 
+  const [draft, setDraft] = useState('')
+  const [query, setQuery] = useState('')
+  const [page, setPage] = useState(1)
+  const [pages, setPages] = useState(0)
+  const [mode, setMode] = useState('')
+  const [failed, setFailed] = useState(false)
+  const [retry, setRetry] = useState(0)
   useEffect(() => {
+    let active = true
     setLoading(true)
-    const params = { per_page: 20 }
-    if (activeCat) params.category_id = activeCat
-    listPosts(params)
-      .then((res) => setPosts(res.data.items || []))
-      .catch(() => setPosts([]))
-      .finally(() => setLoading(false))
-  }, [activeCat])
+    setFailed(false)
+    setPosts([])
+    setMode('')
+    const params = { page, category_id: activeCat || undefined }
+    const task = query ? searchPosts({...params, q:query, page_size:20}) : listPosts({...params, per_page:20})
+    task.then(({data}) => {
+      if (!active) return
+      setPosts(data.items || [])
+      setPages(data.pages || 0)
+      setMode(data.mode || '')
+    }).catch(() => { if (active) setFailed(true) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [activeCat, query, page, retry])
 
   return (
     <div>
-      <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
+      <form onSubmit={e=>{e.preventDefault(); setQuery(draft.trim()); setPage(1); setRetry(v=>v+1)}}
+            style={{display:'flex',gap:8,marginBottom:16}}>
+        <input type="search" value={draft} onChange={e=>setDraft(e.target.value)} maxLength={100}
+               style={{flex:1,padding:10,minWidth:0}} aria-label="搜索帖子" placeholder="搜索话题、关键词或描述你的困扰"/>
+        <button type="submit">搜索</button>
+        {query && <button type="button" onClick={()=>{setQuery('');setDraft('');setPage(1)}}>清除</button>}
+      </form>
+      {mode && <p role="status">“{query}” · {mode === 'keyword' ? '关键词匹配' : '智能搜索 · 最多展示前 100 条'}</p>}
+      <div style={{ marginBottom: 16, display: 'flex', flexWrap:'wrap', alignItems: 'center', gap: 8 }}>
         <button
-          onClick={() => setActiveCat(0)}
+          onClick={() => {setPage(1);setActiveCat(0)}}
           style={{ padding: '6px 14px', fontWeight: activeCat === 0 ? 700 : 400 }}
         >全部</button>
         {cats.map((c) => (
           <button
             key={c.id}
-            onClick={() => setActiveCat(c.id)}
+            onClick={() => {setPage(1);setActiveCat(c.id)}}
             style={{ padding: '6px 14px', fontWeight: activeCat === c.id ? 700 : 400 }}
           >{c.name}</button>
         ))}
@@ -43,12 +66,13 @@ export default function PostList() {
       </div>
 
       {loading && <p>加载中...</p>}
-      {!loading && posts.length === 0 && <p>暂无帖子，点击"发帖"发布第一条吧</p>}
+      {failed && <p role="alert">加载失败 <button onClick={()=>setRetry(v=>v+1)}>重试</button></p>}
+      {!loading && !failed && posts.length === 0 && <p>{query ? '没有匹配的帖子，试试其他关键词或板块' : '暂无帖子'}</p>}
 
       {posts.map((p) => (
         <div key={p.post_id} style={{ border: '1px solid #eee', padding: 14, marginBottom: 12, borderRadius: 6 }}>
           <Link to={`/post/${p.post_id}`} style={{ textDecoration: 'none', color: '#333' }}>
-            <h3 style={{ margin: '0 0 8px' }}>{p.title}</h3>
+            <h3 style={{ margin: '0 0 8px' }}>{p.title || p.content.slice(0,30)}</h3>
           </Link>
           <p style={{ color: '#666', margin: '0 0 8px' }}>{p.content}</p>
           <div style={{ display: 'flex', gap: 12, fontSize: 13, color: '#888', flexWrap: 'wrap' }}>
@@ -60,6 +84,11 @@ export default function PostList() {
           </div>
         </div>
       ))}
+      {!loading && !failed && pages > 1 && <nav aria-label="帖子分页">
+        <button disabled={page<=1} onClick={()=>setPage(page-1)}>上一页</button>
+        <span> {page} / {pages} </span>
+        <button disabled={page>=pages} onClick={()=>setPage(page+1)}>下一页</button>
+      </nav>}
     </div>
   )
 }

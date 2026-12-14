@@ -1,9 +1,12 @@
-"""回复路由：回复帖子（回复友善度检测，攻击性内容拦截），写入积分。"""
+"""回复路由：回复帖子（回复友善度检测与提示），写入积分。"""
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required
 
 from .. import db
-from ..models import Post, Reply, SentimentResult
+from ..models import Post, Reply, SentimentResult, User
+from ..models.incentive import ReplyLike, Inbox, RewardClaim
+import hashlib
+import unicodedata
 from ..services.ml_service import analyze_sentiment, analyze_reply
 from ..services.point_service import add_points
 from ..utils.auth_util import current_identity
@@ -17,6 +20,15 @@ def _ok(data=None, msg="success", code=0, http=200):
 
 def _fail(msg, code=1, http=400):
     return jsonify({"code": code, "msg": msg}), http
+
+
+def _claim(key):
+    """调用前锁定所属帖子，以帖子为单位串行发奖。"""
+    digest = hashlib.sha256(key.encode("utf8")).hexdigest()
+    if RewardClaim.query.filter_by(claim_key=digest).with_for_update().first():
+        return False
+    db.session.add(RewardClaim(claim_key=digest))
+    return True
 
 
 @reply_bp.post("/<int:post_id>")
@@ -43,34 +55,26 @@ def create_reply(post_id):
         if not parent or parent.post_id != post_id:
             return _fail("父回复不存在", http=404)
 
-    # 回复友善度检测：调回复模型(5053)算攻击值/阳光值，仅记录不拦截
-    friend = analyze_reply(content)
-    if friend:
-        aggression = friend.get("aggression", 0.0)
-        sunshine = friend.get("sunshine", 0.0)
-        reply_label = friend.get("label")
-        senti = {}
-    else:
-        # 降级：用发帖情感模型判断（只记录，不拦截）
-        senti = analyze_sentiment(content) or {}
-        aggression = senti.get("score", 0.0)
-        sunshine = senti.get("valence", 0.0)
-        reply_label = senti.get("sentiment")
+    from ..services.review import queue_review
+    from ..services.risk_recheck import apply_risk_recheck
+    friend = analyze_reply(content, parent.content if parent_id else post.content) or {}
+    aggression = friend.get("aggression", 0.0)
+    sunshine = friend.get("sunshine", 0.0)
+    reply_label = friend.get("label", "未评估")
+    ai = analyze_sentiment(content) or {}
+    ai_valence = max(-1.0, min(1.0, float(ai["valence"]) / 10)) if ai.get("valence") is not None else None
+    ai_sentiment = ai.get("sentiment")
+    ai_conf = ai.get("sentiment_confidence")
+    ai_ver = ai.get("model_version")
+    # 保持情感、风险、友善度三种输出独立。
+    senti = apply_risk_recheck(content, dict(ai, final_valence=ai_valence))
 
-    # 评论 AI 情感（调 5051 发帖情感模型，取 valence/sentiment/confidence，用于动态社区情感）
-    ai_valence = None
-    ai_sentiment = None
-    ai_conf = None
-    ai_ver = None
-    try:
-        ai = analyze_sentiment(content) or {}
-        if ai.get("valence") is not None:
-            ai_valence = max(-1.0, min(1.0, float(ai["valence"]) / 10.0))  # 归一化 -1~+1
-        ai_sentiment = ai.get("sentiment")
-        ai_conf = ai.get("sentiment_confidence")
-        ai_ver = ai.get("model_version")
-    except Exception:
-        pass
+    # 外部推理结束后才加锁，并重新核实帖子和父评论是否仍然存在。
+    post = Post.query.filter_by(id=post_id,status=1).populate_existing().with_for_update().first()
+    if not post:
+        return _fail("帖子不存在或已下架",http=404)
+    if parent_id and not Reply.query.filter_by(id=parent_id,post_id=post_id).with_for_update().first():
+        return _fail("原回复已删除",http=404)
 
     # 回复友善度结果
     reply = Reply(
@@ -92,25 +96,30 @@ def create_reply(post_id):
     # 写情感分析结果
     db.session.add(SentimentResult(
         target_id=reply.id, target_type="reply",
-        sentiment=reply_label,
+        sentiment=ai_sentiment,
         emergency=senti.get("emergency"),
-        score=aggression,
-        valence=sunshine,
+        score=ai.get("score"),
+        valence=ai.get("valence"),
     ))
+    queue_review(post_id, content, senti, reply.id)
 
-    # 积分：回复者 +2；帖子楼主被回复 +3（自己回复自己不重复加）
-    reply_points = add_points(uid, "reply", f"回复帖子 #{post_id}")
-    author_points = 0
-    if post.user_id != uid:
-        author_points = add_points(post.user_id, "post_replied", f"帖子 #{post_id} 收到回复")
+    recipient = parent.user_id if parent_id else post.user_id
+    if recipient != uid:
+        db.session.add(Inbox(user_id=recipient, post_id=post_id,
+                             content="有人回复了你的评论" if parent_id else "你的帖子收到新回复"))
+    reply_points = author_points = 0
+    normalized = "".join(c for c in unicodedata.normalize("NFKC",content).casefold() if c.isalnum())
+    if recipient != uid and normalized and _claim(f"reply:{post_id}:{uid}:{normalized}"):
+        # 以固定顺序锁定涉及的账户，避免互相回复时交叉加锁。
+        User.query.filter(User.id.in_([uid,post.user_id])).order_by(User.id).with_for_update().all()
+        reply_points = add_points(uid, "reply", f"回复帖子 #{post_id}")
+        if post.user_id != uid:
+            author_points = add_points(post.user_id, "post_replied", f"帖子 #{post_id} 收到回复")
 
-    # 帖子整体情感值随评论加减：评论情感值 = 阳光值 - 攻击值 (映射到 -1~+1)
-    comment_emo = max(-1.0, min(1.0, sunshine - aggression))
-    post.emotion_value = max(-10.0, min(10.0, (post.emotion_value or 0.0) + comment_emo))
-
+    comment_emo = ai_valence if ai_valence is not None else 0.0
     db.session.commit()
 
-    # 动态社区情感：全量重算该帖 current_valence（初始0.7 + 评论加权0.3）
+    # 动态社区情感：全量重算该帖 current_valence（讨论氛围，不推断楼主心理变化）
     try:
         from ..services.dynamic_sentiment import update_post_dynamic_sentiment
         dyn = update_post_dynamic_sentiment(post_id)
@@ -123,7 +132,7 @@ def create_reply(post_id):
         "reply_points": reply_points,
         "author_points": author_points,
         "comment_emotion": round(comment_emo, 3),
-        "post_emotion_value": round(post.emotion_value, 3),
+        "post_emotion_value": round(post.emotion_value or 0.0, 3),
         "dynamic_valence": round(dyn.current_valence, 3) if dyn else None,
     }, "回复成功", http=201)
 
@@ -138,15 +147,23 @@ def delete_reply(reply_id):
         return _fail("评论不存在", http=404)
 
     # 权限：作者本人 或 老师/管理员
-    if reply.user_id != uid and role not in ("teacher", "admin"):
+    if role not in ("teacher", "admin") and (role != "student" or reply.user_id != uid):
         return _fail("无权删除该评论", http=403)
 
     post_id = reply.post_id
-    # 删除该评论的子回复（楼中楼子评论一并删除）
-    Reply.query.filter_by(parent_id=reply_id).delete()
-    # 删除情感分析结果
-    SentimentResult.query.filter_by(target_id=reply_id, target_type="reply").delete()
-    db.session.delete(reply)
+    Post.query.filter_by(id=post_id).with_for_update().first()
+    # 按从叶到根的顺序删除，兼容任意深度的嵌套。
+    levels = [[reply_id]]
+    while True:
+        children = [r.id for r in Reply.query.filter(Reply.parent_id.in_(levels[-1])).with_for_update()]
+        if not children:
+            break
+        levels.append(children)
+    for ids in reversed(levels):
+        ReplyLike.query.filter(ReplyLike.reply_id.in_(ids)).delete(synchronize_session=False)
+        SentimentResult.query.filter(SentimentResult.target_type=="reply",
+                                     SentimentResult.target_id.in_(ids)).delete(synchronize_session=False)
+        Reply.query.filter(Reply.id.in_(ids)).delete(synchronize_session=False)
     db.session.commit()
 
     # 重算帖子动态情感（删除评论后 current_valence 变化）
@@ -169,21 +186,27 @@ def delete_reply(reply_id):
 def list_replies(post_id):
     """某个帖子的回复列表（两级：主楼 + 主楼下平铺回复，不再无限嵌套）。"""
     role, uid = current_identity()
-    replies = Reply.query.filter_by(post_id=post_id).order_by(Reply.create_time.asc()).all()
-    from ..models.user import User
+    post = db.session.get(Post, post_id)
+    if not post or post.status != 1:
+        return _fail("帖子不存在或已下架", http=404)
+    replies = Reply.query.filter_by(post_id=post_id).order_by(Reply.adopted.desc(),Reply.create_time.asc()).all()
+    liked = {r.reply_id for r in ReplyLike.query.join(Reply, Reply.id==ReplyLike.reply_id)
+             .filter(ReplyLike.user_id==uid,ReplyLike.active.is_(True),Reply.post_id==post_id)} if role=="student" else set()
+    can_adopt = role=="student" and post.user_id==uid and not any(r.adopted for r in replies)
+    authors = {u.id:u.nickname for u in User.query.filter(User.id.in_({r.user_id for r in replies}))}
 
     def _item(r, reply_to=None):
-        author = User.query.get(r.user_id)
         return {
             "reply_id": r.id,
             "content": r.content,
             "result": r.result,
             "adopted": r.adopted,
             "like_count": r.like_count,
-            "author_nickname": author.nickname if author else "匿名",
+            "author_nickname": authors.get(r.user_id, "匿名"),
             "reply_to_nickname": reply_to,
-            "is_mine": (r.user_id == uid),  # 当前登录用户是否这条回复的作者（仅本人可见[我]）
-            "user_id": r.user_id,
+            "liked": r.id in liked,
+            "can_adopt": can_adopt and r.user_id != uid,
+            "is_mine": role=="student" and r.user_id == uid,  # 当前登录用户是否这条回复的作者（仅本人可见[我]）
             "create_time": r.create_time.strftime("%Y-%m-%d %H:%M") if r.create_time else None,
             "parent_id": r.parent_id,
             "children": [],
@@ -191,24 +214,25 @@ def list_replies(post_id):
 
     reply_obj = {r.id: r for r in replies}
 
-    # 找每条回复的最顶层祖先 id（沿 parent 链向上）
+    roots_by_id = {}
     def top_ancestor(reply_id):
-        seen = set()
-        cur = reply_obj.get(reply_id)
-        while cur and cur.parent_id and cur.parent_id in reply_obj and cur.parent_id not in seen:
-            seen.add(cur.parent_id)
-            cur = reply_obj.get(cur.parent_id)
-        return cur.id if cur else reply_id
-
-    # 构建 id -> node；子回复的 reply_to = 其父回复的作者昵称
-    def nickname_of(uid):
-        u = User.query.get(uid)
-        return u.nickname if u else "匿名"
+        path = []
+        cur = reply_id
+        while cur not in roots_by_id:
+            path.append(cur)
+            parent = reply_obj[cur].parent_id
+            if parent not in reply_obj or parent in path:
+                break
+            cur = parent
+        root = roots_by_id.get(cur,cur)
+        for item in path:
+            roots_by_id[item] = root
+        return root
 
     node_map = {}
     for r in replies:
         parent = reply_obj.get(r.parent_id) if r.parent_id else None
-        reply_to = nickname_of(parent.user_id) if parent else None
+        reply_to = authors.get(parent.user_id,"匿名") if parent else None
         node_map[r.id] = _item(r, reply_to)
 
     roots = []
@@ -221,3 +245,46 @@ def list_replies(post_id):
         else:
             roots.append(node)
     return _ok({"items": roots})
+
+
+@reply_bp.route("/<int:reply_id>/like", methods=["PUT","DELETE"])
+@reply_bp.put("/<int:reply_id>/adopt")
+@jwt_required()
+def interact(reply_id):
+    role, uid = current_identity()
+    if role != "student":
+        return _fail("仅学生可操作", http=403)
+    pid = db.session.query(Reply.post_id).filter_by(id=reply_id).scalar()
+    post = Post.query.filter_by(id=pid, status=1).with_for_update().first()
+    reply = Reply.query.filter_by(id=reply_id).with_for_update().first()
+    if not post or not reply:
+        return _fail("帖子或回复不可用", http=404)
+    if uid == reply.user_id:
+        return _fail("不能给自己的回复点赞或采纳", http=403)
+    award = None
+    if request.path.endswith("/adopt"):
+        if uid != post.user_id:
+            return _fail("只有楼主可以采纳", http=403)
+        if not reply.adopted:
+            if Reply.query.filter_by(post_id=pid,adopted=True).with_for_update().first():
+                return _fail("已采纳其他回复", http=409)
+            reply.adopted = True
+            if _claim(f"adopted:{pid}"):
+                award = ("adopted","楼主采纳了你的回复")
+            else:
+                db.session.add(Inbox(user_id=reply.user_id,post_id=pid,content="楼主采纳了你的回复"))
+    else:
+        like = ReplyLike.query.filter_by(user_id=uid,reply_id=reply_id).with_for_update().first()
+        active = request.method == "PUT"
+        if active != bool(like and like.active):
+            if like is None:
+                like = ReplyLike(user_id=uid,reply_id=reply_id)
+                db.session.add(like)
+                award = ("reply_liked","你的回复获得了赞")
+            like.active = active
+            reply.like_count = max(0,(reply.like_count or 0)+(1 if active else -1))
+    if award:
+        points = add_points(reply.user_id, award[0], f"{award[1]} · 帖子 #{pid}")
+        db.session.add(Inbox(user_id=reply.user_id,post_id=pid,content=f"{award[1]}，积分 +{points}"))
+    db.session.commit()
+    return _ok({"like_count":reply.like_count, "adopted":bool(reply.adopted)})

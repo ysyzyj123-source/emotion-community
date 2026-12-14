@@ -64,3 +64,25 @@ body { margin: 0; font-family: -apple-system, "Segoe UI", "Microsoft YaHei", san
 table th, table td { padding: 10px 8px; text-align: left; border-bottom: 1px solid #eee; vertical-align: top; }
 table th { color: #666; font-size: 13px; background: #fafafa; }
 table button { padding: 5px 12px; cursor: pointer; }
+
+.student-profile header, .student-profile nav, .student-profile footer, .reply-actions {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+}
+.student-profile header { padding: 20px; color: #173e52; background: #edf6fa; border-radius: 14px; }
+.student-profile header h2 { margin: 0 auto 0 0; }
+.student-profile nav { margin: 24px 0 12px; }
+.student-profile article { padding: 16px 2px; border-bottom: 1px solid #e3ebef; overflow-wrap: anywhere; }
+.student-profile article small { display: block; color: #647484; margin-top: 6px; }
+.student-profile article a { color: #18567d; font-weight: 600; }
+.student-profile button, .reply-actions button, .collect-action {
+  border: 1px solid #d5e2ea; border-radius: 8px; padding: 6px 12px;
+  color: #285674; background: white; cursor: pointer;
+}
+.student-profile button[aria-pressed=true], .reply-actions button[aria-pressed=true], .collect-action[aria-pressed=true] {
+  background: #18567d; border-color: #18567d; color: white;
+}
+.student-profile button:disabled, .reply-actions button:disabled { opacity:.55; cursor:default; }
+.student-profile article button { float:right; }
+.student-profile strong, .reply-actions strong { color:#17704f; }
+.reply-actions { display:inline-flex; padding-left:10px; color:#45706b; }
+.reply-actions button { font-size:12px; padding:3px 8px; }

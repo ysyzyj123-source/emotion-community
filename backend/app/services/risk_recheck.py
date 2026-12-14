@@ -207,6 +207,7 @@ def apply_risk_recheck(text: str, fused: dict) -> dict:
         audit["llm_evidence"] = llm.get("evidence")
         # 把 final_emergency 写回 emergency，供后续存储/预警使用
         fused["emergency"] = final
+        fused["emergency_level"] = {"关注": 1, "紧急": 2}[final]
         fused["emergency_confidence"] = llm["confidence"]
         fused["risk_recheck"] = True
         fused.update(audit)

@@ -31,7 +31,7 @@ def add_points(user_id: int, action: str, remark: str = "") -> int:
     if points <= 0:
         return 0
 
-    user = User.query.get(user_id)
+    user = User.query.filter_by(id=user_id).populate_existing().with_for_update().first()
     if not user:
         return 0
 

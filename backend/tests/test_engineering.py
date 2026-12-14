@@ -63,6 +63,158 @@ class EngineeringTests(unittest.TestCase):
         stats = self.client.get("/api/warning/stats", headers=self.headers("teacher"))
         self.assertEqual(stats.json["data"]["pending"], 1)
 
+    def test_reply_warning_is_independent(self):
+        post = Post(user_id=1, category_id=1, title="普通帖子", content="今天去跑步", status=1, emotion_value=3)
+        db.session.add(post)
+        db.session.commit()
+        result = {"sentiment": "负向", "emergency": "紧急", "valence": -9, "score": .9}
+        with patch("app.api.reply.analyze_reply", return_value={"label": "中性"}), \
+             patch("app.api.reply.analyze_sentiment", return_value=result):
+            res = self.client.post(f"/api/reply/{post.id}", json={"content":"测试回复"}, headers=self.headers("student"))
+        self.assertEqual(res.status_code, 201, res.data)
+        w = WarningRecord.query.one()
+        self.assertEqual(post.emotion_value, 3)
+        self.assertTrue(w.reply_id)
+        self.assertEqual(SentimentResult.query.one().sentiment, "负向")
+        detail = self.client.get(f"/api/warning/{w.id}", headers=self.headers("teacher")).get_json()["data"]
+        self.assertEqual(detail["source_content"], "测试回复")
+        self.assertEqual(detail["risk"]["emergency_level"], 2)
+        self.assertEqual(self.client.get("/api/warning/list", headers=self.headers("teacher")).get_json()["data"]["items"][0]["content"], "测试回复")
+
+    def test_review_and_history(self):
+        from app.models import Teacher
+        db.session.add(Teacher(job_no="T01",name="测试老师",password="unused"))
+        db.session.commit()
+        student, teacher = self.headers("student"), self.headers("teacher")
+        ai = dict(sentiment="负向",emergency="正常",valence=-4,score=.4)
+        text = "连续几天睡不着，白天学不进去"
+        with patch("app.api.post.analyze_sentiment",return_value=ai), \
+             patch("app.api.post.analyze_topic",return_value={"category":"生活"}), \
+             patch("app.services.sentiment_fusion.sentiment_fusion",return_value=ai), \
+             patch("app.services.risk_recheck.deepseek_risk_recheck",return_value=None), \
+             patch("threading.Thread"):
+            res=self.client.post("/api/post",json={"title":"近况","content":text},headers=student)
+        self.assertEqual(res.status_code,201,res.data)
+        self.assertFalse(res.json["data"]["warning"])
+        w=WarningRecord.query.one()
+        self.assertTrue(w.review_reason)
+        path=f"/api/warning/{w.id}"
+        self.assertEqual(self.client.get(path,headers=student).status_code,403)
+        self.assertFalse(self.client.get(f"/api/post/{w.post_id}",headers=student).json["data"]["is_warning"])
+        def update(**data):
+            return self.client.put(path+"/status",json=data,headers=teacher)
+        self.assertEqual(update(status="resolved").status_code,400)
+        self.assertEqual(update(status="following",handle_remark="首次跟进").status_code,200)
+        self.assertEqual(update(status="resolved",review_outcome="关注",handle_remark="核实完成").status_code,200)
+        data=self.client.get(path,headers=teacher).json["data"]
+        self.assertEqual(data["review_outcome"],"关注")
+        self.assertEqual(data["risk"]["emergency"],"正常")
+        self.assertEqual([e["remark"] for e in data["history"]],["核实完成","首次跟进"])
+        self.assertEqual(self.client.get("/api/warning/list?status=review",headers=teacher).json["data"]["items"],[])
+        with patch("app.api.reply.analyze_reply",return_value=None), \
+             patch("app.api.reply.analyze_sentiment",return_value=ai), \
+             patch("app.services.risk_recheck.deepseek_risk_recheck",return_value=None):
+            res=self.client.post(f"/api/reply/{w.post_id}",json={"content":text},headers=student)
+        self.assertEqual(res.status_code,201,res.data)
+        item=self.client.get("/api/warning/list?status=review",headers=teacher).json["data"]["items"][0]
+        self.assertTrue(item["reply_id"])
+        self.assertTrue(item["review_reason"])
+
+    def test_search_visibility_and_fallback(self):
+        for i in range(4):
+            db.session.add(Post(user_id=1, category_id=1, title=f"图书馆{i}",content="阅览室",status=int(i!=0)))
+        db.session.commit()
+        def search(suffix):
+            return self.client.get("/api/search/posts?q=图书馆"+suffix,headers=self.headers("student")).json["data"]
+        hits = [{"post_id":i} for i in (1,4,2,4,3)]
+        with patch("app.api.search.ml_search",return_value=(hits,len(hits))):
+            data=search("&page_size=2")
+            self.assertEqual(data["total"],3)
+            self.assertEqual([r["post_id"] for r in data["items"]],[4,2])
+            self.assertEqual(search("&page_size=2&page=2")["items"][0]["post_id"],3)
+            self.assertEqual(search("&category_id=2")["total"],0)
+        with patch("app.api.search.ml_search",return_value=([],0)):
+            data=search("")
+            self.assertEqual(data["mode"],"keyword")
+            self.assertEqual(data["total"],3)
+            self.assertEqual(search("%25")["total"],0)
+
+    def test_community_interactions(self):
+        from app.models import Reply, Collect, PointRecord
+        from app.models.incentive import Inbox
+        db.session.add_all([User(nickname="同学乙",password="unused"),User(nickname="同学丙",password="unused"),
+                            Post(user_id=1,category_id=1,title="讨论",content="问题",status=1)])
+        db.session.commit()
+        def login(i):
+            return {"Authorization":"Bearer "+create_access_token(identity=f"student:{i}")}
+        owner,guest,other = map(login,(1,2,3))
+        def reply(headers,parent=None):
+            data={"content":"希望能帮到你","parent_id":parent}
+            with patch("app.api.reply.analyze_reply",return_value={"label":"友善"}), \
+                 patch("app.api.reply.analyze_sentiment",return_value=dict(sentiment="正向",valence=6,emergency="正常")):
+                res=self.client.post("/api/reply/1",json=data,headers=headers)
+            self.assertEqual(res.status_code,201,res.data)
+            return res.json["data"]
+        a = reply(guest)["reply_id"]
+        b = reply(other,a)["reply_id"]
+        c = reply(owner,b)["reply_id"]
+        like=f"/api/reply/{a}/like"
+        adopt=f"/api/reply/{a}/adopt"
+        self.assertEqual(self.client.put(like,headers=guest).status_code,403)
+        self.assertEqual(self.client.put(adopt,headers=other).status_code,403)
+        for method, count in [("put",1),("put",1),("delete",0),("delete",0),("put",1)]:
+            res=getattr(self.client,method)(like,headers=owner)
+            self.assertEqual(res.json["data"]["like_count"],count)
+        for _ in range(2):
+            self.assertEqual(self.client.put(adopt,headers=owner).status_code,200)
+        self.assertEqual(self.client.put(f"/api/reply/{b}/adopt",headers=owner).status_code,409)
+        self.assertEqual(self.client.put(f"/api/reply/{c}/adopt",headers=owner).status_code,403)
+        listing=self.client.get("/api/reply/post/1",headers=owner).json["data"]["items"]
+        self.assertEqual(len(listing[0]["children"]),2)
+        self.assertTrue(listing[0]["liked"])
+        self.assertTrue(listing[0]["adopted"])
+        self.assertFalse(listing[0]["children"][0]["can_adopt"])
+        self.assertEqual(db.session.get(User,2).points,13)
+        self.assertEqual(PointRecord.query.filter_by(action="reply_liked").count(),1)
+        self.assertEqual(PointRecord.query.filter_by(action="adopted").count(),1)
+        for _ in range(2):
+            self.client.put("/api/user/collect/1",headers=guest)
+        self.assertEqual(Collect.query.count(),1)
+        self.assertTrue(self.client.get("/api/post/1",headers=guest).json["data"]["collected"])
+        for kind,total in (("posts",0),("replies",1),("collections",1),("messages",3)):
+            data=self.client.get("/api/user/activity/"+kind,headers=guest).json["data"]
+            self.assertEqual(data["total"],total)
+        notice=Inbox.query.filter_by(user_id=2).first()
+        for who,changed in ((owner,0),(guest,1),(guest,0)):
+            res=self.client.put("/api/user/messages/read",headers=who,json={"id":notice.id})
+            self.assertEqual(res.json["data"]["changed"],changed)
+        self.assertEqual(self.client.get("/api/user/unread",headers=guest).json["data"]["count"],2)
+        self.client.put("/api/user/messages/read",headers=guest,json={"all":True})
+        self.assertEqual(self.client.get("/api/user/unread",headers=guest).json["data"]["count"],0)
+        self.client.delete("/api/user/collect/1",headers=guest)
+        self.assertEqual(Collect.query.count(),0)
+        self.assertEqual(self.client.put("/api/user/profile",json={"nickname":"同学丙"},headers=guest).status_code,409)
+        self.assertEqual(self.client.put("/api/user/profile",json={"nickname":"新昵称"},headers=guest).status_code,200)
+        self.assertEqual(self.client.delete(f"/api/reply/{a}",headers=guest).status_code,200)
+        self.assertEqual(Reply.query.count(),0)
+        repeated = reply(guest)
+        self.assertEqual(repeated["reply_points"],0)
+        self.assertEqual(repeated["author_points"],0)
+        self.client.put("/api/reply/%d/adopt" % repeated["reply_id"],headers=owner)
+        self.assertEqual(PointRecord.query.filter_by(action="adopted").count(),1)
+        self.assertEqual(db.session.get(User,2).points,13)
+
+    def test_discussion_decay(self):
+        from app.services.dynamic_sentiment import discussion
+        from datetime import datetime, timedelta
+        from types import SimpleNamespace
+        now = datetime(2026, 1, 1)
+        c = SimpleNamespace(user_id=2, parent_id=None, id=1, like_count=0, ai_valence=.8, create_time=now)
+        self.assertEqual(discussion(-.8, [], 1, now)[1], -.8)
+        one = discussion(-.8, [c], 1, now)[1]
+        self.assertLess(one, discussion(-.8, [c]*10, 1, now)[1])
+        self.assertLess(discussion(-.8, [c], 1, now+timedelta(days=3))[1], one)
+
     def test_admin_endpoints_require_role(self):
         for path in ("users", "posts/audit", "config/points", "stats/board"):
             url = "/api/admin/" + path
@@ -91,6 +243,8 @@ class EngineeringTests(unittest.TestCase):
         self.assertEqual(stats["posts"]["hidden"], 1)
 
     def test_current_schema_contains_new_tables(self):
+        for name in ("reply_like","inbox","reward_claim"):
+            self.assertIn("CREATE TABLE IF NOT EXISTS "+name+" (",schema_sql())
         sql = schema_sql()
         for name in ("risk_recheck_record", "model_feedback", "post_sentiment_state"):
             self.assertIn("CREATE TABLE IF NOT EXISTS " + name, sql)
@@ -139,6 +293,10 @@ class MigrationTests(unittest.TestCase):
         self.assertIn("MODIFY COLUMN `status` VARCHAR(20)", sql)
         self.assertIn("WHEN '0' THEN 'pending'", sql)
         self.assertNotIn("DROP", sql)
+        self.assertIn("reply_id", sql)
+        self.assertIn("ADD COLUMN review_reason", sql)
+        self.assertIn("ADD COLUMN review_outcome", sql)
+        self.assertIn("CREATE TABLE warning_event", sql)
         connection.execute.assert_not_called()
 
 

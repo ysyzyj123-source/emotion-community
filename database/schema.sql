@@ -232,6 +232,9 @@ CREATE TABLE IF NOT EXISTS topic_result (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS warning (
+	reply_id INTEGER,
+	review_reason VARCHAR(160),
+	review_outcome VARCHAR(16),
 	id INTEGER NOT NULL AUTO_INCREMENT,
 	post_id INTEGER NOT NULL,
 	emergency VARCHAR(16),
@@ -243,4 +246,45 @@ CREATE TABLE IF NOT EXISTS warning (
 	PRIMARY KEY (id),
 	FOREIGN KEY(post_id) REFERENCES post (id),
 	FOREIGN KEY(handled_by) REFERENCES teacher (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS warning_event (
+    id INTEGER NOT NULL AUTO_INCREMENT,
+    warning_id INTEGER NOT NULL,
+    teacher_id INTEGER NOT NULL,
+    status VARCHAR(20) NOT NULL,
+    outcome VARCHAR(16),
+    remark TEXT,
+    created_at DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    FOREIGN KEY(warning_id) REFERENCES warning (id),
+    FOREIGN KEY(teacher_id) REFERENCES teacher (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS reply_like (
+    user_id INTEGER NOT NULL,
+    reply_id INTEGER NOT NULL,
+    active BOOL NOT NULL DEFAULT TRUE,
+    PRIMARY KEY (user_id, reply_id),
+    FOREIGN KEY (user_id) REFERENCES `user` (id),
+    FOREIGN KEY (reply_id) REFERENCES reply (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS inbox (
+    id INTEGER NOT NULL AUTO_INCREMENT,
+    user_id INTEGER NOT NULL,
+    post_id INTEGER NOT NULL,
+    content VARCHAR(160) NOT NULL,
+    is_read BOOL NOT NULL DEFAULT FALSE,
+    created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    INDEX ix_inbox_owner (user_id, is_read, id),
+    FOREIGN KEY (user_id) REFERENCES `user` (id),
+    FOREIGN KEY (post_id) REFERENCES post (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS reward_claim (
+    claim_key VARCHAR(64) NOT NULL,
+    created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (claim_key)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

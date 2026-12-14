@@ -27,7 +27,10 @@ app = Flask(__name__)
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 BASE = os.path.join(os.path.dirname(__file__), "..")
-MODEL_DIR = os.path.join(BASE, "data", "models", "reply_bert")
+V2 = os.getenv("REPLY_CANDIDATE") == "v2"
+AUGMENT = V2 and os.getenv("REPLY_AUGMENT") == "1"
+CANDIDATE = "reply_bert_v2_augmented" if AUGMENT else "reply_bert_v2_candidate"
+MODEL_DIR = os.path.join(BASE, "data", "models", CANDIDATE if V2 else "reply_bert")
 
 
 def load_model():
@@ -56,7 +59,8 @@ def predict():
     if not text:
         return jsonify({"error": "text is empty"}), 400
 
-    inputs = tokenizer(text, truncation=True, padding=True, max_length=128, return_tensors="pt")
+    pair = ((data.get("context") or "")[:512], text) if V2 else (text,)
+    inputs = tokenizer(*pair, truncation=True, padding=True, max_length=128, return_tensors="pt")
     inputs = {k: v.to(device) for k, v in inputs.items()}
     with torch.no_grad():
         out = model(**inputs)
@@ -69,6 +73,7 @@ def predict():
         "aggression": round(aggression, 4),
         "sunshine": round(sunshine, 4),
         "label": label,
+        "model_version": CANDIDATE if V2 else "v1",
     })
 
 

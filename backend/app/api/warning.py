@@ -8,6 +8,7 @@ from flask_jwt_extended import jwt_required
 
 from .. import db
 from ..models import WarningRecord, Post, Teacher, SentimentResult, TopicResult
+from ..models.warning import WarningEvent
 from ..utils.auth_util import current_identity
 
 warning_bp = Blueprint("warning", __name__)
@@ -80,16 +81,32 @@ def _post_dynamic_sentiment(post_id):
     state = PostSentimentState.query.filter_by(post_id=post_id).first()
     if not state:
         return None
-    delta = state.current_valence - state.initial_valence
+    from ..services.dynamic_sentiment import live_discussion, MODEL_VERSION
+    mean, current, count = live_discussion(db.session.get(Post, post_id), state.initial_valence)
+    delta = current - state.initial_valence
     trend = "improved" if delta >= 0.15 else ("worsened" if delta <= -0.15 else "stable")
     return {
         "initial_valence": state.initial_valence,
-        "comment_valence": state.comment_valence,
-        "current_valence": state.current_valence,
-        "comment_count": state.comment_count,
+        "comment_valence": round(mean, 4),
+        "current_valence": round(current, 4),
+        "comment_count": count,
         "delta": round(delta, 4),
         "trend": trend,
-        "model_version": state.model_version,
+        "model_version": MODEL_VERSION,
+    }
+
+
+def _warning_source(w, post):
+    if w.reply_id is None:
+        return post.content if post else "", _get_post_risk(w.post_id)[0]
+    from ..models import Reply
+    reply = db.session.get(Reply, w.reply_id)
+    return (reply.content if reply else "（原回复已删除）"), {
+        "sentiment": reply.ai_sentiment if reply else None,
+        "valence": reply.ai_valence * 10 if reply and reply.ai_valence is not None else None,
+        "model_version": reply.ai_model_version if reply else None,
+        "emergency": w.emergency, "final_emergency": w.emergency,
+        "emergency_level": {"关注": 1, "紧急": 2}.get(w.emergency),
     }
 
 
@@ -103,27 +120,30 @@ def list_warnings():
 
     status = request.args.get("status")
     query = WarningRecord.query
+    if status == "review":
+        query = query.filter(WarningRecord.review_reason.isnot(None), WarningRecord.status != "resolved")
     if status in STATUS:
         query = query.filter(WarningRecord.status == status)
 
     warnings = query.all()
     # urgent > attention > 时间倒序
     emg_rank = {"紧急": 0, "关注": 1, "正常": 2}
-    warnings.sort(key=lambda w: (emg_rank.get(w.emergency, 3), -(w.create_time.timestamp() if w.create_time else 0)))
+    warnings.sort(key=lambda w: (w.status == "resolved",
+                                 emg_rank.get(w.review_outcome or w.emergency, 3), -w.id))
 
     items = []
     for w in warnings:
         post = Post.query.get(w.post_id)
-        risk, _ = _get_post_risk(w.post_id)
+        content, risk = _warning_source(w, post)
         items.append({
-            "id": w.id,
+            "id": w.id, "review_reason": w.review_reason, "review_outcome": w.review_outcome,
             "post_id": w.post_id,
-            "content": post.content[:60] if post else "",
+            "content": content[:60], "reply_id": w.reply_id,
             "sentiment": risk.get("sentiment"),
             "emergency": risk.get("final_emergency") or risk.get("emergency"),
             "emergency_level": risk.get("emergency_level"),
             "emergency_confidence": risk.get("emergency_confidence"),
-            "topic_label": risk.get("topic_label"),
+            "topic_label": post.category_label if post else None,
             "final_emergency": risk.get("final_emergency"),
             "decision_source": risk.get("decision_source"),
             "risk_recheck_triggered": risk.get("risk_recheck_triggered"),
@@ -147,6 +167,8 @@ def stats():
     today = WarningRecord.query.filter(WarningRecord.create_time >= today_start).count()
     return _ok({
         "today": today,
+        "review": WarningRecord.query.filter(WarningRecord.review_reason.isnot(None),
+                                             WarningRecord.status != "resolved").count(),
         "pending": WarningRecord.query.filter_by(status="pending").count(),
         "following": WarningRecord.query.filter_by(status="following").count(),
         "resolved": WarningRecord.query.filter_by(status="resolved").count(),
@@ -169,11 +191,19 @@ def get_warning(warning_id):
     post = Post.query.get(w.post_id)
     risk, topic = _get_post_risk(w.post_id)
 
+    source_content = post.content if post else ""
+    if w.reply_id is not None:
+        source_content, risk = _warning_source(w, post)
     from ..models import Reply
     replies = Reply.query.filter_by(post_id=w.post_id).order_by(Reply.create_time.asc()).all()
 
     return _ok({
-        "warning_id": w.id,
+        "review_reason": w.review_reason,
+        "review_outcome": w.review_outcome,
+        "history": [{"status": e.status, "outcome": e.outcome, "remark": e.remark,
+                     "teacher_id": e.teacher_id, "time": e.created_at.isoformat()+"Z"}
+                    for e in WarningEvent.query.filter_by(warning_id=w.id).order_by(WarningEvent.id.desc())],
+        "warning_id": w.id, "reply_id": w.reply_id, "source_content": source_content,
         "post": {
             "id": post.id if post else None,
             "title": post.title if post else "",
@@ -213,10 +243,23 @@ def update_warning_status(warning_id):
     if not w:
         return _fail("预警记录不存在", http=404)
 
+    outcome = data.get("review_outcome", w.review_outcome) or None
+    if outcome not in (None, "正常", "关注", "紧急"):
+        return _fail("请选择有效的人工判断")
+    if w.review_reason and status == "resolved" and not outcome:
+        return _fail("完成复核前请选择人工判断")
+    if not isinstance(remark, str) or len(remark)>4000:
+        return _fail("备注最长 4000 字")
+    if w.handled_at and not WarningEvent.query.filter_by(warning_id=w.id).first() and w.handled_by:
+        db.session.add(WarningEvent(warning_id=w.id, teacher_id=w.handled_by, status=w.status,
+                                    outcome=w.review_outcome, remark=w.handle_remark, created_at=w.handled_at))
+    db.session.add(WarningEvent(warning_id=w.id, teacher_id=teacher_id, status=status,
+                                outcome=outcome, remark=remark.strip()))
+    w.review_outcome = outcome
     w.status = status
     w.handled_by = teacher_id
     w.handle_remark = remark
-    w.handled_at = datetime.now()
+    w.handled_at = datetime.utcnow()
 
     db.session.commit()
     return _ok({"warning_id": w.id, "status": w.status}, "updated")
@@ -252,6 +295,8 @@ def submit_feedback(warning_id):
         return _fail("请选择正确的板块")
 
     # 从数据库读预测值（不信任前端）
+    if w.reply_id is not None:
+        return _fail("回复预警请使用跟进备注，不能作为原帖纠错样本")
     from ..models import ModelFeedback
     risk, topic = _get_post_risk(w.post_id)
     fb = ModelFeedback(

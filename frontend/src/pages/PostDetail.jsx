@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
+import { collectPost, reactToReply } from '../api/user'
 import { getPost } from '../api/post'
 import { listReplies, createReply, deleteReply } from '../api/reply'
 import { getAuth } from '../store/auth'
@@ -23,7 +24,7 @@ function LongText({ text, maxLen = 50 }) {
 }
 
 // 主楼（顶层评论）+ 主楼下的回复（两层，不递归）
-function ReplyItem({ reply, postId, onReplyTarget, targetId, canDelete, handleDelete }) {
+function ReplyItem({ reply, actions, postId, onReplyTarget, targetId, canDelete, handleDelete }) {
   const [visible, setVisible] = useState(3) // 默认显示3条，展开分10条一档
   const children = reply.children || []
 
@@ -44,7 +45,7 @@ function ReplyItem({ reply, postId, onReplyTarget, targetId, canDelete, handleDe
       <span style={{ fontSize: 12, color: '#999' }}>
         {reply.is_mine && <span style={{ color: '#2e8b57', fontWeight: 600, marginRight: 4 }}>[我]</span>}
         {reply.author_nickname}　{reply.create_time}
-        {reply.result && `　[${reply.result}]`}
+        {actions(reply)}
         {canDelete(reply) && (
           <span onClick={(e) => { e.stopPropagation(); handleDelete(reply.reply_id) }}
                 style={{ color: '#d33', cursor: 'pointer', marginLeft: 8 }}>删除</span>
@@ -66,7 +67,7 @@ function ReplyItem({ reply, postId, onReplyTarget, targetId, canDelete, handleDe
                 {c.is_mine && <span style={{ color: '#2e8b57', fontWeight: 600, marginRight: 4 }}>[我]</span>}
                 {c.author_nickname}　
                 {c.reply_to_nickname && <span style={{ color: '#3c8dff' }}>回复@{c.reply_to_nickname}</span>}　{c.create_time}
-                {c.result && `　[${c.result}]`}
+                {actions(c)}
                 {canDelete(c) && (
                   <span onClick={(e) => { e.stopPropagation(); handleDelete(c.reply_id) }}
                         style={{ color: '#d33', cursor: 'pointer', marginLeft: 8 }}>删除</span>
@@ -102,9 +103,21 @@ export default function PostDetail() {
   const [justRepliedId, setJustRepliedId] = useState(null) // 本次进入刚回复的id(临时置顶,仅本会话)
   const textareaRef = useRef(null)
 
-  const load = () => {
-    getPost(id).then((res) => setPost(res.data)).catch((err) => setError(err?.response?.data?.msg || '加载失败'))
-    listReplies(id).then((res) => setReplies(res.data.items || [])).catch(() => {})
+  const [busy, setBusy] = useState(false)
+  const sequence = useRef(0)
+  const load = async () => {
+    const seq = ++sequence.current
+    try {
+      const [p, r] = await Promise.all([getPost(id), listReplies(id)])
+      if (sequence.current !== seq) return
+      setPost(p.data)
+      const rows = r.data.items || []
+      rows.sort((a,b) => Number(b.adopted || b.children?.some(c=>c.adopted) || false) -
+                         Number(a.adopted || a.children?.some(c=>c.adopted) || false))
+      setReplies(rows)
+    } catch (err) {
+      if (sequence.current === seq) setError(err?.response?.data?.msg || '加载失败')
+    }
   }
 
   // 删除评论：本人 或 老师/管理员 可见删除按钮
@@ -112,26 +125,69 @@ export default function PostDetail() {
   const canDelete = (r) => r.is_mine || auth?.role === 'teacher' || auth?.role === 'admin'
 
   const handleDelete = async (replyId) => {
-    if (!window.confirm('确定删除这条评论吗？')) return
+    if (!window.confirm('确定删除这条评论及其所有子回复吗？')) return
     try {
       await deleteReply(replyId)
+      setReplyTarget(null)
       load()
     } catch (err) {
       alert(err?.response?.data?.msg || '删除失败')
     }
   }
 
-  useEffect(load, [id])
+  useEffect(() => {
+    setPost(null)
+    setReplies([])
+    setError('')
+    setMsg('')
+    setReplyTarget(null)
+    setReplyContent('')
+    load()
+    return () => { sequence.current++ }
+  }, [id])
+
+  async function interact(task) {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      await task()
+      await load()
+    } catch (e) {
+      setError(e.response?.data?.msg || '操作失败，请重试')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const actions = r => <span className="reply-actions">
+    {r.adopted && <strong>✓ 楼主采纳</strong>}
+    {r.result === '友善' && <span>友善回应</span>}
+    {auth?.role === 'student' && !r.is_mine
+      ? <button disabled={busy} aria-pressed={r.liked}
+          onClick={() => interact(() => reactToReply(r.reply_id,'like',!r.liked))}>
+          {r.liked ? '已赞' : '点赞'} {r.like_count || 0}
+        </button>
+      : <span>赞 {r.like_count || 0}</span>}
+    {r.can_adopt && <button disabled={busy} onClick={() => {
+      if (window.confirm('将这条回复选为最佳回复？采纳后不能更换。'))
+        interact(() => reactToReply(r.reply_id,'adopt',true))
+    }}>采纳</button>}
+  </span>
 
   const handleReply = async (e) => {
     e.preventDefault()
     setMsg('')
-    if (!replyContent.trim()) return
+    setError('')
+    if (submitting || !replyContent.trim()) return
     setSubmitting(true)
     try {
       const res = await createReply(id, replyContent, replyTarget?.reply_id)
       setReplyContent('')
       setReplyTarget(null)
+      setMsg(res.data?.result === '攻击'
+        ? '回复已发布。系统提示措辞可能引起误解，请检查是否需要调整。'
+        : res.data?.reply_points ? '回复已发布，积分 +' + res.data.reply_points : '回复已发布')
       // 记录刚回复的id，用于临时置顶（仅本次会话）
       if (res?.data?.reply_id || res?.reply_id) {
         setJustRepliedId(res?.data?.reply_id || res?.reply_id)
@@ -165,6 +221,9 @@ export default function PostDetail() {
     <div style={{ paddingBottom: 220 }}>
       <p><Link to="/">← 返回列表</Link></p>
       <h2>{post.title}</h2>
+      {auth?.role === 'student' && <button className="collect-action" disabled={busy}
+        aria-pressed={post.collected} onClick={()=>interact(()=>collectPost(id,!post.collected))}>
+        {post.collected ? '★ 已收藏' : '☆ 收藏帖子'}</button>}
       <p style={{ color: '#888', fontSize: 13 }}>
         作者：{post.author_nickname}　{post.create_time}　板块：{post.category}
       </p>
@@ -184,12 +243,12 @@ export default function PostDetail() {
         <div style={{ marginTop: 12, padding: 12, border: '1px solid #e0e0e0', borderRadius: 6, background: '#fafafa' }}>
           <div style={{ fontWeight: 600, marginBottom: 8 }}>AI 情绪变化</div>
           <div style={{ display: 'flex', gap: 24, fontSize: 13, flexWrap: 'wrap' }}>
-            <span>初始情绪：<b>{post.dynamic_sentiment.initial_valence}</b></span>
-            <span>当前情绪：<b style={{ color: post.dynamic_sentiment.current_valence >= 0 ? '#2e8b57' : '#e74c3c' }}>{post.dynamic_sentiment.current_valence}</b></span>
-            <span>评论情绪：{post.dynamic_sentiment.comment_valence}</span>
+            <span>原帖表达：<b>{post.dynamic_sentiment.initial_valence}</b></span>
+            <span>讨论氛围：<b style={{ color: post.dynamic_sentiment.current_valence >= 0 ? '#2e8b57' : '#e74c3c' }}>{post.dynamic_sentiment.current_valence}</b></span>
+            <span>回复表达：{post.dynamic_sentiment.comment_valence}</span>
             <span>变化：<b>{post.dynamic_sentiment.delta > 0 ? `+${post.dynamic_sentiment.delta.toFixed(2)}` : post.dynamic_sentiment.delta.toFixed(2)}</b></span>
             <span>趋势：<b style={{ color: post.dynamic_sentiment.trend === 'improved' ? '#2e8b57' : post.dynamic_sentiment.trend === 'worsened' ? '#d33' : '#888' }}>
-              {{ improved: '情绪改善', stable: '基本稳定', worsened: '情绪恶化' }[post.dynamic_sentiment.trend]}
+              {{ improved: '讨论更积极', stable: '基本稳定', worsened: '讨论更消极' }[post.dynamic_sentiment.trend]}
             </b></span>
           </div>
           {/* 横向刻度 [-1, 1] */}
@@ -216,7 +275,7 @@ export default function PostDetail() {
 
       <hr style={{ margin: '24px 0' }} />
 
-      <h3>回复（{replies.length}）</h3>
+      <h3>回复（{replies.reduce((n,r)=>n+1+r.children.length,0)}）</h3>
       {replies.length === 0 && <p style={{ color: '#999' }}>还没有回复，来做第一个回应的人吧</p>}
       {(() => {
         // 本次进入刚回复的临时置顶（仅本会话，退出重进恢复原顺序）
@@ -229,11 +288,11 @@ export default function PostDetail() {
           }
         }
         return list.map((r) => (
-          <ReplyItem key={r.reply_id} reply={r} postId={id} onReplyTarget={onReplyTarget} targetId={replyTarget?.reply_id} canDelete={canDelete} handleDelete={handleDelete} />
+          <ReplyItem actions={actions} key={r.reply_id} reply={r} postId={id} onReplyTarget={onReplyTarget} targetId={replyTarget?.reply_id} canDelete={canDelete} handleDelete={handleDelete} />
         ))
       })()}
 
-      <form
+      {auth?.role === "student" && <form
         onSubmit={handleReply}
         style={{
           position: 'fixed', bottom: 16, left: 16, right: 16,
@@ -279,8 +338,10 @@ export default function PostDetail() {
             ⤶
           </button>
         </div>
+        {msg && <p role="status">{msg}</p>}
         {error && <p style={{ color: '#e74c3c', margin: '6px 0 0' }}>{error}</p>}
-      </form>
+      </form>}
+      {auth?.role !== "student" && error && <p role="alert">{error}</p>}
     </div>
   )
 }

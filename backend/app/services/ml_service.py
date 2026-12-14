@@ -62,14 +62,14 @@ def analyze_topic(text: str) -> dict:
     return rule_topic(text)
 
 
-def analyze_reply(text: str) -> dict:
+def analyze_reply(text: str, context: str = "") -> dict:
     """回复友善度分析，调用回复模型(5053)，返回 {aggression, sunshine, label}。
     服务不可用时返回 None，由调用方降级处理。
     """
     url = current_app.config.get("ML_REPLY_URL")
     if url:
         try:
-            resp = requests.post(url, json={"text": text}, timeout=TIMEOUT)
+            resp = requests.post(url, json={"text": text, "context": context[:512]}, timeout=TIMEOUT)
             resp.raise_for_status()
             data = resp.json()
             if "aggression" in data:
@@ -86,7 +86,7 @@ def search_posts(query: str, page=1, page_size=20, top_k=50):
     if not url:
         return [], 0
     try:
-        resp = requests.post(url, json={"q": query, "top_k": top_k}, timeout=30)
+        resp = requests.post(url, json={"q": query, "top_k": top_k}, timeout=(2, 8))
         resp.raise_for_status()
         data = resp.json().get("data") or {}
         items = data.get("items") or []

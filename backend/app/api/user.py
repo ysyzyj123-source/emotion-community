@@ -1,5 +1,9 @@
 """用户路由：个人中心相关。"""
-from flask import Blueprint, jsonify
+from flask import Blueprint, jsonify, request
+from sqlalchemy.exc import IntegrityError
+from .. import db
+from ..models import Post, Reply, Collect
+from ..models.incentive import Inbox
 from flask_jwt_extended import jwt_required
 
 from ..models import User, PointRecord
@@ -50,3 +54,103 @@ def point_records():
         "create_time": r.create_time.strftime("%Y-%m-%d %H:%M") if r.create_time else None,
     } for r in records]
     return _ok({"items": items})
+
+
+@user_bp.put("/profile")
+@jwt_required()
+def rename():
+    from .auth import _nickname_width
+    role,uid = current_identity()
+    if role != "student":
+        return jsonify(code=1,msg="仅学生可修改昵称"),403
+    value = (request.get_json() or {}).get("nickname")
+    if not isinstance(value,str) or not 2 <= _nickname_width(value.strip()) <= 12:
+        return jsonify(code=1,msg="昵称宽度应为 2 至 12 个字符，汉字占两个字符"),400
+    user = db.session.get(User,uid)
+    user.nickname = value.strip()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify(code=1,msg="昵称已被使用"),409
+    return _ok({"name":user.nickname})
+
+
+@user_bp.route("/collect/<int:post_id>",methods=["PUT","DELETE"])
+@jwt_required()
+def collect(post_id):
+    role,uid = current_identity()
+    if role != "student":
+        return jsonify(code=1,msg="仅学生可收藏"),403
+    post = Post.query.filter_by(id=post_id).with_for_update().first()
+    active = request.method == "PUT"
+    if not post or (active and post.status != 1):
+        return jsonify(code=1,msg="帖子不可用"),404
+    entry = Collect.query.filter_by(user_id=uid,post_id=post_id).with_for_update().first()
+    if active and not entry:
+        db.session.add(Collect(user_id=uid,post_id=post_id))
+    elif not active and entry:
+        db.session.delete(entry)
+    db.session.commit()
+    return _ok({"collected":active})
+
+
+@user_bp.get("/activity/<kind>")
+@jwt_required()
+def activity(kind):
+    role,uid = current_identity()
+    if role != "student":
+        return jsonify(code=1,msg="仅学生可访问"),403
+    query = Post.query.filter(Post.status==1)
+    if kind == "posts":
+        query = query.filter_by(user_id=uid).order_by(Post.id.desc())
+    elif kind == "collections":
+        query = query.join(Collect,Collect.post_id==Post.id).filter(Collect.user_id==uid).order_by(Collect.id.desc())
+    elif kind == "replies":
+        query = db.session.query(Post,Reply).join(Reply,Reply.post_id==Post.id).filter(
+            Post.status==1,Reply.user_id==uid).order_by(Reply.id.desc())
+    elif kind == "messages":
+        query = Inbox.query.filter_by(user_id=uid).order_by(Inbox.id.desc())
+    else:
+        return jsonify(code=1,msg="未知栏目"),404
+    page = max(1,request.args.get("page",1,type=int))
+    total = query.count()
+    items = []
+    rows = query.offset((page-1)*20).limit(20).all()
+    if kind=="messages":
+        visible = {p.id for p in Post.query.filter(Post.status==1,Post.id.in_([r.post_id for r in rows]))}
+    for row in rows:
+        if kind == "messages":
+            items.append(dict(id=row.id,post_id=row.post_id if row.post_id in visible else None,
+                              title=row.content,read=row.is_read,time=row.created.isoformat()+"Z"))
+        else:
+            post,reply = row if kind=="replies" else (row,None)
+            items.append(dict(id=reply.id if reply else post.id,post_id=post.id,
+                              title=post.title or post.content[:30],content=(reply or post).content[:150],
+                              adopted=bool(reply and reply.adopted),time=(reply or post).create_time.isoformat()+"Z"))
+    return _ok({"items":items,"pages":(total+19)//20,"total":total})
+
+
+@user_bp.get("/unread")
+@jwt_required()
+def unread():
+    role,uid = current_identity()
+    count = Inbox.query.filter_by(user_id=uid,is_read=False).count() if role=="student" else 0
+    return _ok({"count":count})
+
+
+@user_bp.put("/messages/read")
+@jwt_required()
+def mark_read():
+    role,uid = current_identity()
+    if role!="student":
+        return jsonify(code=1,msg="仅学生可操作"),403
+    data = request.get_json() or {}
+    query = Inbox.query.filter_by(user_id=uid,is_read=False)
+    if data.get("all") is not True:
+        if type(data.get("id")) is not int:
+            return jsonify(code=1,msg="请选择消息"),400
+        query = query.filter_by(id=data["id"])
+    count = query.update({"is_read":True},synchronize_session=False)
+    db.session.commit()
+    return _ok({"changed":count})

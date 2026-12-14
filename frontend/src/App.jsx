@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+import { getUnread } from './api/user'
 import { Outlet, useNavigate, Link } from 'react-router-dom'
 import { getAuth, clearAuth } from './store/auth'
 
@@ -7,6 +9,25 @@ export default function App() {
   const navigate = useNavigate()
   const auth = getAuth()
   const role = auth?.role
+
+  const [unread, setUnread] = useState(0)
+  const [displayName, setDisplayName] = useState(auth?.name)
+  useEffect(() => {
+    if (role !== 'student') return
+    let active = true
+    const refresh = () => {
+      setDisplayName(getAuth()?.name)
+      getUnread().then(r => { if(active) setUnread(r.data.count) }).catch(()=>{})
+    }
+    refresh()
+    const timer = setInterval(refresh, 30000)
+    window.addEventListener('profile-update', refresh)
+    return () => {
+      active = false
+      clearInterval(timer)
+      window.removeEventListener('profile-update', refresh)
+    }
+  }, [role, auth?.userId])
 
   const handleLogout = () => {
     clearAuth()
@@ -28,10 +49,11 @@ export default function App() {
           {navItems.map((n) => (
             <Link key={n.to} to={n.to} style={{ color: 'inherit', textDecoration: 'none' }}>{n.label}</Link>
           ))}
+          {role === 'student' && <Link to="/profile?tab=messages" style={{color:'inherit'}}>消息{unread > 0 ? ' ('+unread+')' : ''}</Link>}
         </nav>
         {auth && (
           <span className="app-user">
-            <Link to="/profile" style={{ color: 'inherit' }}>{auth.name}（{ROLE_NAME[role]}）</Link>
+            <Link to="/profile" style={{ color: 'inherit' }}>{role === 'student' ? displayName : auth.name}（{ROLE_NAME[role]}）</Link>
             <button onClick={handleLogout}>退出</button>
           </span>
         )}

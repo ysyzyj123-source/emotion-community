@@ -76,7 +76,7 @@ def create_post():
         sentiment_label=senti.get("final_sentiment") or senti.get("sentiment"),
         sentiment_conf=senti.get("sentiment_confidence"),
         emergency=senti.get("emergency"),
-        emergency_level=senti.get("emergency_level"),
+        emergency_level={"正常": 0, "关注": 1, "紧急": 2}.get(senti.get("emergency")),
         emergency_conf=senti.get("emergency_confidence"),
         category_label=topic.get("final_category") or topic.get("topic_label"),
         model_version=senti.get("model_version"),
@@ -123,15 +123,8 @@ def create_post():
         llm_evidence=json.dumps(senti.get("llm_evidence"), ensure_ascii=False) if senti.get("llm_evidence") else None,
     ))
 
-    # 高危 -> 生成预警记录
-    warning_created = False
-    if senti.get("emergency") in ("关注", "紧急"):
-        db.session.add(WarningRecord(
-            post_id=post.id,
-            emergency=senti.get("emergency"),
-            status="pending",
-        ))
-        warning_created = True
+    from ..services.review import queue_review
+    warning_created = queue_review(post.id, content, senti)
 
     # 发帖积分：发布者 +5
     add_points(uid, "post", f"发布帖子 #{post.id}")
@@ -160,6 +153,8 @@ def create_post():
         "emergency": post.emergency,
         "category": topic.get("final_category") or topic.get("category"),
         "topic_label": topic.get("final_category") or topic.get("topic_label"),
+        "secondary_candidates": topic.get("secondary_candidates", []),
+        "intent_hints": topic.get("intent_hints", []),
         "tags": post.tags,
         "emotion_value": round(post.emotion_value, 2) if post.emotion_value is not None else 0.0,
         "warning": warning_created,
@@ -256,10 +251,14 @@ def get_post(post_id):
     senti = SentimentResult.query.filter_by(
         target_id=post.id, target_type="post").first()
     topi = TopicResult.query.filter_by(post_id=post.id).first()
-    warning = WarningRecord.query.filter_by(post_id=post.id).first()
+    warning = WarningRecord.query.filter_by(post_id=post.id, reply_id=None, review_reason=None).first()
 
     author = User.query.get(post.user_id)
+    from ..models import Collect
+    role, uid = current_identity()
     return _ok({
+        "is_mine": role == "student" and post.user_id == uid,
+        "collected": role == "student" and Collect.query.filter_by(post_id=post_id,user_id=uid).first() is not None,
         "post_id": post.id,
         "title": post.title,
         "content": post.content,
@@ -284,16 +283,18 @@ def _dynamic_sentiment(post_id):
     from ..models import PostSentimentState
     state = PostSentimentState.query.filter_by(post_id=post_id).first()
     if state:
-        delta = state.current_valence - state.initial_valence
+        from ..services.dynamic_sentiment import live_discussion, MODEL_VERSION
+        mean, current, count = live_discussion(db.session.get(Post, post_id), state.initial_valence)
+        delta = current - state.initial_valence
         trend = "improved" if delta >= 0.15 else ("worsened" if delta <= -0.15 else "stable")
         return {
             "initial_valence": state.initial_valence,
-            "comment_valence": state.comment_valence,
-            "current_valence": state.current_valence,
-            "comment_count": state.comment_count,
+            "comment_valence": round(mean, 4),
+            "current_valence": round(current, 4),
+            "comment_count": count,
             "delta": round(delta, 4),
             "trend": trend,
-            "model_version": state.model_version,
+            "model_version": MODEL_VERSION,
         }
     return None
 

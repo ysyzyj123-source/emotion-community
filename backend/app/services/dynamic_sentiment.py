@@ -1,25 +1,16 @@
-"""动态社区情感值（Dynamic Sentiment v1）。
-
-公式：
-    CurrentSentiment = 0.70 × InitialValence + 0.30 × WeightedCommentValence
-    WeightedCommentValence = Σ(valence × interaction × decay) / Σ(interaction × decay)
-
-    TimeDecay_i = exp(-LAMBDA × hours)
-    interaction_weight = 1.0 + min(like*0.05, 0.30) + (0.20 if 楼主回复)
-"""
+"""讨论氛围 V2。评论的总影响随有效权重饱和，随时间衰减。"""
 import math
 from datetime import datetime
 
 from .. import db
 from ..models import Post, Reply, PostSentimentState
 
-ALPHA = 0.70       # 原帖初始情绪权重
 LAMBDA = 0.03      # 时间衰减系数（小时）
 LIKE_CAP = 0.30    # 点赞权重上限增量
 LIKE_RATE = 0.05   # 每点赞增量
 OWNER_REPLY_BONUS = 0.20  # 楼主回复该评论的权重加成
 MAX_WEIGHT = 1.50  # 互动权重上限
-MODEL_VERSION = "dynamic_sentiment_v1"
+MODEL_VERSION = "dynamic_sentiment_v2"
 
 
 def time_decay(created_at, now=None, lam=LAMBDA):
@@ -31,13 +22,13 @@ def time_decay(created_at, now=None, lam=LAMBDA):
     return math.exp(-lam * hours)
 
 
-def interaction_weight(comment):
+def interaction_weight(comment, owner_replied=False):
     """互动权重：基础1.0 + 点赞加成 + 楼主回复加成。"""
     w = 1.0
     likes = comment.like_count or 0
     w += min(likes * LIKE_RATE, LIKE_CAP)
-    # 楼主回复了该评论：该评论有子回复(parent_id=comment.id) 或类似逻辑简化处理
-    # 第一版简化：若评论被楼主回复（存在 parent_id 指向它的子回复且作者=楼主）则 +0.20
+    if owner_replied:
+        w += OWNER_REPLY_BONUS
     return min(w, MAX_WEIGHT)
 
 
@@ -49,20 +40,22 @@ def _comment_valence(comment):
     return max(-1.0, min(1.0, (comment.sunshine or 0.0) - (comment.aggression or 0.0)))
 
 
-def compute_comment_valence(post_id, now=None):
-    """计算帖子的加权评论情感值（归一化，防止被大量评论冲爆）。"""
-    comments = Reply.query.filter_by(post_id=post_id, parent_id=None).all()
-    if not comments:
-        return 0.0, 0
-    weighted_sum = 0.0
-    weight_sum = 0.0
+def discussion(initial, comments, owner_id, now):
+    responded = {c.parent_id for c in comments if c.user_id == owner_id and c.parent_id}
+    weighted = total = 0.0
     for c in comments:
-        w = interaction_weight(c) * time_decay(c.create_time, now)
-        weighted_sum += _comment_valence(c) * w
-        weight_sum += w
-    if weight_sum <= 0:
-        return 0.0, len(comments)
-    return weighted_sum / weight_sum, len(comments)
+        w = interaction_weight(c, c.id in responded and c.user_id != owner_id) * time_decay(c.create_time, now)
+        weighted += _comment_valence(c) * w
+        total += w
+    mean = weighted / total if total else 0.0
+    beta = -0.6 * math.expm1(-total / 5)
+    return mean, (1 - beta) * initial + beta * mean
+
+
+def live_discussion(post, initial, now=None):
+    comments = Reply.query.filter_by(post_id=post.id).all()
+    mean, current = discussion(initial, comments, post.user_id, now or datetime.utcnow())
+    return mean, current, len(comments)
 
 
 def update_post_dynamic_sentiment(post_id, now=None):
@@ -72,15 +65,7 @@ def update_post_dynamic_sentiment(post_id, now=None):
         return None
 
     initial_valence = _initial_valence(post)
-    comment_valence, comment_count = compute_comment_valence(post_id, now)
-
-    if comment_count == 0:
-        # 无评论时：current=initial, delta=0, 趋势stable（避免"没人评论情绪却变了"的误解）
-        current_valence = initial_valence
-    else:
-        current_valence = ALPHA * initial_valence + (1 - ALPHA) * comment_valence
-    current_valence = max(-1.0, min(1.0, current_valence))
-
+    comment_valence, current_valence, comment_count = live_discussion(post, initial_valence, now)
     state = PostSentimentState.query.filter_by(post_id=post_id).first()
     if not state:
         state = PostSentimentState(post_id=post_id)

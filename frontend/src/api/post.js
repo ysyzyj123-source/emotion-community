@@ -19,3 +19,7 @@ export function getPost(id) {
 export function listCategories() {
   return request.get('/post/categories')
 }
+
+export function searchPosts(params) {
+  return request.get('/search/posts', {params, timeout: 35000})
+}

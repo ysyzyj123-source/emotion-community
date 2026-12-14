@@ -27,11 +27,7 @@ import pymysql
 INDEX_DIR = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "data", "search"))
 MODEL_NAME = "shibing624/text2vec-base-chinese"
 
-# ===== 融合权重 =====
-W_SEMANTIC = 0.55
-W_BM25 = 0.35
-W_FRESH = 0.10
-
+# 评分权重由 ranking.py 统一管理。
 BM25_TOP_K = 50
 VECTOR_TOP_K = 50
 FINAL_TOP_K = 20
@@ -167,60 +163,31 @@ class SearchEngine:
         print(f"[Search] 加载索引：{len(self.docs)} 帖")
 
     # ---------- 搜索 ----------
-    def search(self, query, top_k=FINAL_TOP_K):
+    def search(self, query, top_k=FINAL_TOP_K, mode=None):
         if not query or self.index is None or not self.docs:
             return []
         import faiss
+        mode = mode or os.getenv("SEARCH_RANKER", "hybrid")
+        if mode not in ("hybrid", "rrf", "vector"):
+            raise ValueError("unknown SEARCH_RANKER")
         # 语义召回
         qv = self._encode([query]).astype("float32")
-        sem_scores, sem_idx = self.index.search(qv, min(VECTOR_TOP_K, len(self.docs)))
+        sem_scores, sem_idx = self.index.search(qv, min(max(VECTOR_TOP_K, top_k), len(self.docs)))
         sem_hits = {int(idx): float(score) for idx, score in zip(sem_idx[0], sem_scores[0]) if idx >= 0}
 
-        # BM25 召回
-        q_tokens = self._tokenize(query)
-        bm25_scores = self.bm25.get_scores(q_tokens)
-        top_bm25 = np.argsort(bm25_scores)[::-1][:BM25_TOP_K]
-        bm25_hits = {int(i): float(bm25_scores[i]) for i in top_bm25 if bm25_scores[i] > 0}
+        bm25_hits = {}
+        if mode != "vector":
+            q_tokens = self._tokenize(query)
+            bm25_scores = self.bm25.get_scores(q_tokens)
+            top_bm25 = np.argsort(bm25_scores)[::-1][:BM25_TOP_K]
+            bm25_hits = {int(i): float(bm25_scores[i]) for i in top_bm25 if bm25_scores[i] > 0}
 
-        # union
-        candidates = set(sem_hits.keys()) | set(bm25_hits.keys())
-        if not candidates:
-            return []
-
-        # 归一化：semantic 用原始 cosine（normalize 后内积，clamp [0,1]），
-        # 不用 min-max——min-max 会把 union 内相对最高的不相关噪声放大到 1.0
-        # bm25 用候选内 min-max（BM25 分数无界，需相对归一）
-        bm25_vals = [bm25_hits.get(i, 0.0) for i in candidates]
-        bm25_min, bm25_max = min(bm25_vals), max(bm25_vals)
-
-        def _norm(v, lo, hi):
-            if hi <= lo:
-                return 1.0 if hi > 0 else 0.0
-            return (v - lo) / (hi - lo)
-
-        results = []
-        for i in candidates:
-            d = self.docs[i]
-            sem_norm = max(0.0, sem_hits.get(i, 0.0))  # 原始 cosine ∈ [0,1]
-            bm25_norm = _norm(bm25_hits.get(i, 0.0), bm25_min, bm25_max)
-            age_days = max(0.0, (time.time() - d["created_ts"]) / 86400.0)
-            fresh = 1.0 / (1.0 + age_days * 0.1)
-            final = W_SEMANTIC * sem_norm + W_BM25 * bm25_norm + W_FRESH * fresh
-            results.append({
-                "post_id": d["post_id"],
-                "title": d["title"],
-                "category": d["category"],
-                "content": d["content"],
-                "snippet": self._make_snippet(d["title"] + " " + d["content"], query),
-                "created_at": d["created_at"],
-                "comment_count": d["comment_count"],
-                "semantic_score": round(sem_norm, 4),
-                "bm25_score": round(bm25_norm, 4),
-                "freshness": round(fresh, 4),
-                "score": round(final, 4),
-            })
-        results.sort(key=lambda x: x["score"], reverse=True)
-        return results[:top_k]
+        if __package__:
+            from .ranking import rank_hits
+        else:
+            from ranking import rank_hits
+        return rank_hits(self.docs, sem_hits, bm25_hits, mode, query, top_k,
+                         self._make_snippet, time.time())
 
     @staticmethod
     def _make_snippet(text, query, width=60):

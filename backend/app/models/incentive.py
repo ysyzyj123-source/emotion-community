@@ -47,3 +47,29 @@ class Notice(db.Model):
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     content = db.Column(db.String(500))
     create_time = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class ReplyLike(db.Model):
+    """保留取消状态，重复点赞不产生新奖励。"""
+    __tablename__ = "reply_like"
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), primary_key=True)
+    reply_id = db.Column(db.Integer, db.ForeignKey("reply.id", ondelete="CASCADE"), primary_key=True)
+    active = db.Column(db.Boolean, nullable=False, default=True)
+
+
+class Inbox(db.Model):
+    __tablename__ = "inbox"
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    post_id = db.Column(db.Integer, db.ForeignKey("post.id"), nullable=False)
+    content = db.Column(db.String(160), nullable=False)
+    is_read = db.Column(db.Boolean, nullable=False, default=False)
+    created = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    __table_args__ = (db.Index("ix_inbox_owner", "user_id", "is_read", "id"),)
+
+
+class RewardClaim(db.Model):
+    """仅保留已结算行为的摘要，删除原回复也不会释放重复奖励。"""
+    __tablename__ = "reward_claim"
+    claim_key = db.Column(db.String(64), primary_key=True)
+    created = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)

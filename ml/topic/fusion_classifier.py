@@ -111,6 +111,21 @@ def _lda_valid(lda_cat, lda_info):
 
 
 def fusion(text):
+    scores = _semantic_scores(text)
+    result = _route(text, scores)
+    result["secondary_candidates"] = [
+        {"category": cat, "probability": round(prob, 4)}
+        for cat, prob in sorted(scores.items(), key=lambda item: -item[1])
+        if cat != result["final_category"] and prob >= .15
+    ][:2]
+    rules = (("寻找伙伴", ("搭子", "一起去", "组队")), ("物品交易", ("出闲置", "转卖", "收一个")),
+             ("寻求安慰", ("陪我聊", "求安慰", "想找人说说")), ("寻求建议", ("怎么办", "求建议", "该怎么")),
+             ("经验分享", ("分享一下", "经验贴", "避坑指南")), ("信息咨询", ("请问", "在哪里", "几点")))
+    result["intent_hints"] = [name for name, words in rules if any(w in text for w in words)]
+    return result
+
+
+def _route(text, sem_scores):
     """Fusion v3：Strong Rule 优先 + Human LR Semantic 默认 + LDA 辅助证据 + DeepSeek 边界复核。"""
     # ---- Rule ----
     biz = detect_business(text)
@@ -119,7 +134,6 @@ def fusion(text):
     rule_strength = "strong" if rule_score >= 0.6 else ("weak" if rule_score > 0 else "none")
 
     # ---- Semantic (LR) ----
-    sem_scores = _semantic_scores(text)
     order = sorted(sem_scores.items(), key=lambda x: -x[1])
     sem_cat, sem_score = order[0]
     sem_top2, sem_top2_score = order[1]

@@ -22,7 +22,7 @@ class ReplyBert(BertPreTrainedModel):
         self.post_init()
 
     def forward(self, input_ids, attention_mask=None, token_type_ids=None,
-                aggression_labels=None, sunshine_labels=None):
+                aggression_labels=None, sunshine_labels=None, sample_weight=None):
         outputs = self.bert(input_ids, attention_mask=attention_mask,
                             token_type_ids=token_type_ids)
         pooled = outputs[1]  # [CLS]
@@ -33,8 +33,9 @@ class ReplyBert(BertPreTrainedModel):
 
         loss = None
         if aggression_labels is not None and sunshine_labels is not None:
-            loss_ag = nn.MSELoss()(aggression, aggression_labels.float())
-            loss_sun = nn.MSELoss()(sunshine, sunshine_labels.float())
-            loss = loss_ag + loss_sun
+            errors = ((aggression - aggression_labels.float()).square()
+                      + (sunshine - sunshine_labels.float()).square())
+            # 使用全训练集均值归一化后的权重，纯模板批次也会被降权。
+            loss = errors.mean() if sample_weight is None else (errors * sample_weight.float()).mean()
             return {"loss": loss, "aggression": aggression, "sunshine": sunshine}
         return {"aggression": aggression, "sunshine": sunshine}

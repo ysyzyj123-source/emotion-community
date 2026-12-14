@@ -26,7 +26,7 @@ class MultiTaskBert(BertPreTrainedModel):
 
     def forward(self, input_ids, attention_mask=None, token_type_ids=None,
                 labels=None, emergency_labels=None, valence_labels=None,
-                emergency_loss_mask=None,
+                emergency_loss_mask=None, valence_loss_mask=None,
                 w_sent=1.0, w_emg=1.0, w_val=0.5):
         outputs = self.bert(input_ids, attention_mask=attention_mask,
                             token_type_ids=token_type_ids)
@@ -54,7 +54,12 @@ class MultiTaskBert(BertPreTrainedModel):
                     loss_e = torch.tensor(0.0, device=emergency_logits.device)
             else:
                 loss_e = nn.CrossEntropyLoss(weight=emg_weights)(emergency_logits, emergency_labels)
-            loss_v = nn.MSELoss()(valence, valence_labels.float())
+            errors = (valence - valence_labels.float()).square()
+            if valence_loss_mask is None:
+                loss_v = errors.mean()
+            else:
+                valid = valence_loss_mask.float()
+                loss_v = (errors * valid).sum() / valid.sum().clamp_min(1)
             # 多任务加权（权重可配置）
             loss = w_sent * loss_s + w_emg * loss_e + w_val * loss_v
             return {"loss": loss, "sentiment_logits": sentiment_logits,

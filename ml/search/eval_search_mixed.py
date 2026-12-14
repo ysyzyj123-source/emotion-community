@@ -1,13 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Search v1 Mixed 验收：Semantic(31) + Exact(25) 查询，BM25/Vector/Hybrid 对比。
+"""Search v2 Mixed 验收：Semantic(31) + Exact(25) 查询，BM25/Vector/Hybrid 对比。
 
 指标：Precision@5、Recall@10、NDCG@5，按 Query Type(Semantic/Exact/Overall) 分组。
 Exact 查询为关键词/实体密集表述，ground truth 指向现有 corpus 对应 topic 帖。
 """
-import os, sys, io, json, math
-sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
-sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
-from search_engine import SearchEngine
+import os, json, math
+
 
 EVAL = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "data", "search", "eval"))
 
@@ -60,14 +58,13 @@ def ndcg_at_k(ranked, rel, k):
     return dcg / idcg if idcg > 0 else 0.0
 
 def run(engine, q, method, k):
-    if method == "hybrid":
-        return [it["post_id"] for it in engine.search(q, top_k=k)]
+    if method in ("hybrid", "rrf"):
+        return [it["post_id"] for it in engine.search(q, top_k=k, mode=method)]
     if method == "bm25":
         return [it["post_id"] for it in engine.search_bm25_only(q, top_k=k)]
     return [it["post_id"] for it in engine.search_vector_only(q, top_k=k)]
 
-def main():
-    posts, sem = load()
+def build_queries(posts, sem):
     # topic -> post_ids
     topic_ids = {}
     for p in posts:
@@ -82,16 +79,33 @@ def main():
         if rel:
             queries.append({"text": text, "type": "exact", "rel": rel})
 
+    return queries
+
+
+def main():
+    if __package__:
+        from .search_engine import SearchEngine
+    else:
+        from search_engine import SearchEngine
+    posts, sem = load()
+    queries = build_queries(posts, sem)
     engine = SearchEngine()
     engine.build_from_docs(posts)
     print(f"corpus {len(posts)} 帖，查询 {len(queries)}（semantic {sum(1 for q in queries if q['type']=='semantic')} / exact {sum(1 for q in queries if q['type']=='exact')}）\n")
 
-    METHODS = ["bm25", "vector", "hybrid"]
+    body = evaluate(queries, lambda q,m: run(engine,q,m,10))
+    print(body)
+    with open(os.path.join(EVAL, "mixed_eval_v2_result.txt"), "w", encoding="utf-8") as f:
+        f.write(body)
+
+
+def evaluate(queries, retrieve):
+    METHODS = ["bm25", "vector", "hybrid", "rrf"]
     def stats(qlist):
         out = {m: {"p5": 0.0, "r10": 0.0, "nd": 0.0, "n": 0} for m in METHODS}
         for q in qlist:
             for m in METHODS:
-                ranked = run(engine, q["text"], m, 10)
+                ranked = retrieve(q["text"],m)
                 s = out[m]
                 s["p5"] += p_at_k(ranked, q["rel"], 5)
                 s["r10"] += recall_at_k(ranked, q["rel"], 10)
@@ -111,13 +125,7 @@ def main():
         lines.append("-" * 36)
         for m in METHODS:
             lines.append(f"{m:<8} {res[m]['p5']:.4f} {res[m]['r10']:.4f} {res[m]['nd']:.4f}")
-    body = "\n".join(lines)
-    print(body)
-
-    with open(os.path.join(EVAL, "mixed_eval_result.txt"), "w", encoding="utf-8") as f:
-        f.write("Search v1 Mixed 验收（Semantic + Exact），BM25/Vector/Hybrid\n")
-        f.write(body)
-    print("\nwritten: mixed_eval_result.txt")
+    return "\n".join(lines)
 
 if __name__ == "__main__":
     main()

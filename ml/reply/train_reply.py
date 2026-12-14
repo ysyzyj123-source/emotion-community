@@ -21,6 +21,13 @@ DATA_DIR = os.path.join(BASE, "data", "reply")
 OUT_DIR = os.path.join(BASE, "data", "models", "reply_bert")
 MODEL_NAME = "bert-base-chinese"
 MAX_LEN = 128
+V2 = os.getenv("REPLY_CANDIDATE") == "v2"
+AUGMENT = V2 and os.getenv("REPLY_AUGMENT") == "1"
+CANDIDATE = "reply_bert_v2_augmented" if AUGMENT else "reply_bert_v2_candidate"
+if V2:
+    DATA_DIR = os.path.join(BASE, "data", "upgrade")
+    OUT_DIR = os.path.join(BASE, "data", "models", CANDIDATE)
+    MODEL_NAME = os.getenv("REPLY_BASE", MODEL_NAME)
 
 
 def load_jsonl(path):
@@ -34,14 +41,18 @@ def load_jsonl(path):
 
 
 def make_dataset(rows, tokenizer):
-    ds = Dataset.from_list(rows)
-    ds = ds.map(lambda x: tokenizer(x["text"], truncation=True,
-                                    padding="max_length", max_length=MAX_LEN), batched=True)
+    from augmentation import training_weights
+    weights = training_weights(rows)
+    ds = Dataset.from_list([dict(row, sample_weight=w) for row,w in zip(rows,weights)])
+    def encode(batch):
+        args = (batch["context"], batch["text"]) if V2 else (batch["text"],)
+        return tokenizer(*args, truncation=True, padding="max_length", max_length=MAX_LEN)
+    ds = ds.map(encode, batched=True)
     ds = ds.map(lambda x: {
         "aggression_labels": x["aggression"],
         "sunshine_labels": x["sunshine"],
     })
-    ds.set_format("torch", columns=["input_ids", "attention_mask",
+    ds.set_format("torch", columns=["input_ids", "attention_mask", "token_type_ids", "sample_weight",
                                     "aggression_labels", "sunshine_labels"])
     return ds
 
@@ -51,8 +62,15 @@ def main():
     config = BertConfig.from_pretrained(MODEL_NAME)
     model = ReplyBert.from_pretrained(MODEL_NAME, config=config)
 
-    train_rows = load_jsonl(os.path.join(DATA_DIR, "reply_train.jsonl"))
+    filename = "reply_augmented.jsonl" if AUGMENT else "reply_train.jsonl"
+    train_rows = load_jsonl(os.path.join(DATA_DIR, filename))
     val_rows = load_jsonl(os.path.join(DATA_DIR, "reply_val.jsonl"))
+    if V2:
+        test_rows = load_jsonl(os.path.join(DATA_DIR, "reply_test.jsonl"))
+        import sys
+        sys.path.insert(0, BASE)
+        from prepare_upgrade import check_reply
+        check_reply([train_rows, val_rows, test_rows])
     train = make_dataset(train_rows, tokenizer)
     val = make_dataset(val_rows, tokenizer)
 
@@ -70,6 +88,7 @@ def main():
         eval_strategy="epoch",
         save_strategy="epoch",
         load_best_model_at_end=True,
+        label_names=["aggression_labels", "sunshine_labels"],
         metric_for_best_model="eval_loss",
         logging_steps=50,
         report_to=[],
@@ -87,7 +106,18 @@ def main():
         if isinstance(v, float):
             print(f"  {k}: {v:.4f}")
 
-    model.save_pretrained(OUT_DIR)
+    if V2:
+        from sklearn.metrics import classification_report, mean_absolute_error
+        pred = trainer.predict(make_dataset(test_rows, tokenizer)).predictions
+        ag, support = pred
+        labels = ["攻击" if a >= .65 else "友善" if s >= .7 else "中性" for a,s in zip(ag,support)]
+        metrics = classification_report([r["label"] for r in test_rows], labels, output_dict=True, zero_division=0)
+        metrics["training_split"] = filename
+        for field, values in (("aggression",ag),("sunshine",support)):
+            metrics[field+"_mae"] = float(mean_absolute_error([r[field] for r in test_rows], values))
+        with open(os.path.join(OUT_DIR, "test_metrics.json"), "w", encoding="utf8") as fp:
+            json.dump(metrics, fp, ensure_ascii=False, indent=2)
+    trainer.save_model(OUT_DIR)
     tokenizer.save_pretrained(OUT_DIR)
     print(f"回复友善度模型已保存到 {OUT_DIR}")
 

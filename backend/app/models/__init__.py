@@ -2,7 +2,7 @@
 from .user import User, Teacher, Admin
 from .post import Category, Post, Reply, Collect, PostSentimentState
 from .analysis import SentimentResult, TopicResult, RiskRecheckRecord, ModelFeedback
-from .incentive import PointRecord, Report, Feedback, Notice
+from .incentive import PointRecord, Report, Feedback, Notice, Inbox, ReplyLike, RewardClaim
 from .warning import WarningRecord
 
 __all__ = [
@@ -10,5 +10,5 @@ __all__ = [
     "Category", "Post", "Reply", "Collect", "PostSentimentState",
     "SentimentResult", "TopicResult", "RiskRecheckRecord", "ModelFeedback",
     "PointRecord", "Report", "Feedback", "Notice",
-    "WarningRecord",
+    "WarningRecord", "Inbox", "ReplyLike", "RewardClaim",
 ]
