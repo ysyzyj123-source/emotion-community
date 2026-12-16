@@ -143,6 +143,12 @@ HIGH_RISK_ALL = [
 ]
 
 # 网络梗/情绪化表达词（含这些绝不判中性，避免误伤真实情绪）
+# 困扰表达可与客观日程共存。出现这些信号时交由模型，避免中性捷径丢失上下文。
+DISTRESS_SIGNAL = _re.compile(
+    r"压抑|绝望|崩溃|反复内耗|提不起(?:劲|兴趣)|压力.{0,4}(?:越来越大|太大|扛不住)"
+    r"|影响.{0,4}(?:睡眠|吃饭|上课|日常生活)|睡不着|吃不下|自伤冲动"
+    r"|(?:求助|陪我|找个人).{0,10}(?:马上|立刻|现在)|不想一个人待着"
+)
 SLANG_EMOTION = [
     "麻了", "栓Q", "起飞", "破防", "emo", "绷不住了", "yyds", "绝了",
     "笑死", "谁懂", "家人们", "泪目", "上头", "裂开", "摆烂", "躺平",
@@ -195,6 +201,8 @@ def clean_and_detect(text):
         return text, True
     if is_repetitive_spam(text):
         return text, True
+    if DISTRESS_SIGNAL.search(text):
+        return text, False
     if is_academic_neutral(text):
         return text, True
     # 客观陈述/推荐/分享（无情绪词且无高危词）-> 中性
@@ -234,7 +242,7 @@ def risk_priority(probs):
 
 def infer(text, allow_llm=False):
     # ---- 预处理：纯符号/无意义文本 -> 直接判中性（避免误报预警）----
-    cleaned, is_noisy = clean_and_detect(text)
+    cleaned, is_noisy = clean_and_detect(normalize_affection(text))
     if is_noisy:
         return {
             "sentiment": "中性",
@@ -369,9 +377,9 @@ def calibrate_valence(text, sentiment, emergency, raw_valence):
 
 # 高危自伤关键词（作为风险证据标记 risk_keyword_hit，不直接覆盖 urgent）
 if __package__:
-    from .risk_policy import HIGH_RISK_WORDS, keyword_hit
+    from .risk_policy import HIGH_RISK_WORDS, keyword_hit, normalize_affection
 else:
-    from risk_policy import HIGH_RISK_WORDS, keyword_hit
+    from risk_policy import HIGH_RISK_WORDS, keyword_hit, normalize_affection
 
 # 情感置信度兜底：最高概率 < 0.60 -> 中性（给 sentiment / DeepSeek 复核用）
 SENT_CONF_THRESHOLD = 0.60

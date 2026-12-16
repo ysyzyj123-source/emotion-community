@@ -10,6 +10,7 @@ BERT 主判断 + 高精度情绪证据规则做交叉验证（不是置信度二
 """
 import os
 import json
+import re
 import requests as _req
 from flask import current_app
 
@@ -17,9 +18,9 @@ from flask import current_app
 
 # 负向证据（强）：出现这些词 → 强烈负向（学业失败/恋爱冲突/生活负面/失物/求助焦急）
 NEGATIVE_EVIDENCE = {
-    "academic_failure": ["没考上", "没上岸", "被刷", "挂科", "没过", "落榜", "落选", "论文被打回", "没通过", "失败", "补考", "考砸"],
+    "academic_failure": ["没考上", "没上岸", "被刷", "挂科", "没过", "落榜", "落选", "论文被打回", "没通过", "失败", "考砸"],
     "relationship_conflict": ["分手", "冷战", "吵架", "被拒绝", "不理我", "冷暴力", "被甩", "闹矛盾"],
-    "daily_negative": ["感冒了", "难受", "累死了", "睡不着", "室友太吵", "不舒服", "很烦", "很压抑", "很低落"],
+    "daily_negative": ["感冒了", "难受", "累死了", "睡不着", "室友太吵", "不舒服", "很烦", "有点烦", "很压抑", "很低落"],
     "lost_item": ["丢了", "丢失", "找不到", "遗失", "不见了"],
     "urgent_help": ["帮帮我", "急", "很慌", "特别着急", "好无助", "救救"],
     "hopeless": ["没希望", "活不下去", "绝望", "撑不下去", "一无是处"],
@@ -102,6 +103,23 @@ def _deepseek_recheck(text, bert_sent, bert_conf, bert_valence, rule_sent, rule_
 
 
 def sentiment_fusion(text, bert_result):
+    result = _fuse_sentiment(text, bert_result)
+    valence = result["final_valence"]
+    if result["final_sentiment"] == "中性":
+        result["final_valence"] = 0.0
+    elif abs(valence) <= 0.03:
+        if result["decision_source"] == "rule_fallback":
+            result["final_valence"] = -0.12 if result["final_sentiment"] == "负向" else 0.12
+        else:
+            result.update(final_sentiment="中性", final_valence=0.0)
+    if (result.get("emergency") == "正常"
+            and re.search(r"笑死(?:我)?了|笑出声", text)
+            and re.search(r"(?:明天|下次|等会儿)?还(?:想|要|会)(?:继续|一起)?(?:开黑|双排|打游戏|组队)", text)):
+        result.update(final_sentiment="中性", final_valence=0.0, decision_source="playful_context")
+    return result
+
+
+def _fuse_sentiment(text, bert_result):
     """情感决策融合入口。bert_result 为 5051 返回。
     返回增强后的结果（含 final_sentiment/final_valence/conflict/decision_source）。"""
     bert_sent = bert_result.get("sentiment")

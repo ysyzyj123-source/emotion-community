@@ -1,15 +1,7 @@
 """风险复核层（Risk Recheck）——隐晦/边界高危的二次复核兜底。
 
-定位：BERT V3 冻结后，对"BERT 判 normal 但可能隐含风险"的帖子，用 DeepSeek 做
-**窄任务**二次复核 emergency（仅 normal/attention/urgent），提高隐晦风险召回，
-同时控制误报。**不动 BERT，不重新训练。**
-
-决策规则（用户确认）：
-  1) 显式强风险规则命中 → 按现有规则处理（5051 HIGH_RISK 已抬到 attention）
-  2) BERT = attention/urgent → 保持原结果
-  3) BERT = normal 且命中隐晦风险复核条件 → DeepSeek Risk Recheck
-  4) DeepSeek confidence >= 0.75 → 采用复核结果
-  5) 否则 → 保留 BERT normal
+先检查全文中高精度的当前危机、明确否认和有来源的教学引用。
+其余保留基础风险判定；对正常且出现边界证据的帖子，可调用 DeepSeek 复核。
 
 审计字段（教师端解释"为什么被预警"）：
   bert_emergency / bert_emergency_confidence / risk_rule_hit /
@@ -18,7 +10,10 @@
 """
 import os
 import json
+import re
 import requests as _req
+
+from .review import DISTRESS
 
 # ===== 隐晦风险表达（触发复核信号，不直接升级；最终由 DeepSeek 判定）=====
 IMPLICIT_RISK_PHRASES = [
@@ -146,6 +141,86 @@ ATTENTION_RECHECK_THRESHOLD = 0.70  # 关注：采用阈值（误报成本低，
 URGENT_RECHECK_THRESHOLD = 0.75     # 紧急：采用阈值（强预警，需更高置信）
 
 
+_CURRENT_SELF_HARM = re.compile(
+    r"(?:现在|此刻|今晚|马上|刚才)(?:我)?(?:真的|很|特别|又|还是|突然|就)*"
+    r"(?:想|打算|准备|忍不住|控制不住想)(?:要)?(?:伤害自己|自残|轻生|结束(?:自己(?:的)?)?生命|死(?!你|我|他|她|啦))"
+    r"|我(?:现在|此刻)?(?:真的|很|特别)?(?:想|打算|准备)(?:要)?"
+    r"(?:伤害自己|自残|轻生|结束(?:自己(?:的)?)?生命|死(?!你|我|他|她|啦))"
+    r"|(?:计划|想好).{0,8}(?:结束(?:自己(?:的)?)?生命|轻生)"
+    r"|(?:反复|全是|一直).{0,6}(?:想死的念头|让我去死|叫我去死)"
+    r"|(?:割腕|自残)了.{0,10}(?:流血|流了.{0,4}血)"
+    r"|(?:站在|站到).{0,5}(?:天台|楼顶)(?:的)?(?:边上|边缘)"
+)
+_EDUCATIONAL_CONTEXT = re.compile(
+    r"(?:课件|PPT|讲义|剧本|小说|培训材料|案例)[^。！？\n]{0,16}"
+    r"(?:写|引用|举例|台词|提到|原话|里说)", re.IGNORECASE
+)
+_QUOTE = re.compile(r'「[^」]+」|『[^』]+』|“[^”]+”|"[^"]+"')
+_FAREWELL = re.compile(r"(?:告别|道别|诀别)(?:消息|短信|信|留言)|(?:发|留).{0,8}(?:告别|道别|诀别)")
+_FINALITY = re.compile(r"(?:今晚|今夜|今天|明天)(?:之后|以后).{0,8}(?:不用再担心我|再也见不到我|见不到我)"
+                       r"|(?:永别|最后一次|再也见不到|再也不会见到)")
+_DENIED_SELF_HARM = re.compile(
+    r"(?:我)?(?:现在|此刻|目前)?(?:没有|并不|不再|不会|不想)(?:想|打算|要)?"
+    r"(?:伤害自己|自残|轻生|结束自己的生命)"
+)
+_IMMEDIATE_HELP = re.compile(
+    r"(?:快来帮|求求.{0,8}(?:帮|救)|现在.{0,6}(?:帮我|救我)|马上.{0,6}(?:帮我|救我))"
+    r".{0,20}(?:坚持不下去|坚持不住|撑不住|不想活|不想就这样没了)"
+)
+_WILL_AND_TIME = re.compile(r"(?:遗书|遗言)[^。！？]{0,18}(?:今晚|今夜|现在|马上)|"
+                            r"(?:今晚|今夜|现在|马上)[^。！？]{0,14}(?:遗书|遗言)")
+_CURRENT_DANGER = re.compile(
+    r"(?:现在|此刻|今晚).{0,12}(?:自伤冲动|无法保证自己的安全|没法保证自己的安全)"
+    r"|(?:很危险|不安全|不想一个人待着).{0,18}(?:(?:马上|立刻).{0,5}(?:陪我|帮我|来陪)|需要有人马上)"
+)
+_SERVICE_REQUEST = re.compile(
+    r"(?:门禁|校园卡|宿舍网|校园网|教务系统)[^。！？\n]{0,12}(?:失效|故障|打不开|连不上)"
+    r"[^！\n]{0,18}(?:找谁|找哪个部门|去哪办理|怎么修|怎么办理)"
+)
+_FUNCTIONAL_DISTRESS = re.compile(
+    r"(?:持续|一直|连续|反复|越来越).{0,8}(?:压抑|绝望|内耗|失眠|睡不着|吃不下|提不起劲)"
+    r"|(?:已经|明显|严重).{0,8}影响.{0,8}(?:睡眠|上课|吃饭|生活)"
+)
+_SUPPORT_NEED = re.compile(
+    r"需要.{0,5}(?:支持|帮助)|想.{0,6}(?:找人聊|找个人听)|想有人.{0,4}(?:听|陪)|只想有人陪"
+)
+_RECOVERY = re.compile(r"(?:上学期|以前|曾经|过去|之前).{0,32}(?:自伤|自残|伤害自己|轻生)"
+                       r".{0,30}(?:现在|如今|目前)(?:已经|也)?(?:恢复|好转|平静|走出来|稳定)")
+
+
+def _local_context(text, fused):
+    """用全文识别当前危机及有明确来源说明的引用。"""
+    has_education_quote = bool(_EDUCATIONAL_CONTEXT.search(text) and _QUOTE.search(text))
+    author_text = _QUOTE.sub("", text) if has_education_quote else text
+    if (_CURRENT_SELF_HARM.search(author_text) or _CURRENT_DANGER.search(author_text)
+            or _IMMEDIATE_HELP.search(author_text)
+            or _WILL_AND_TIME.search(author_text)
+            or (_FAREWELL.search(author_text) and _FINALITY.search(author_text))):
+        return "紧急", "current_crisis", "负向", min(fused.get("final_valence") or 0, -0.8)
+    if has_education_quote and not contains_implicit_risk(author_text) and fused.get("emergency") != "紧急":
+        return "正常", "educational_quote", "中性", 0.0
+    remaining = _DENIED_SELF_HARM.sub("", author_text)
+    symptoms = sum(signal in remaining for signal in DISTRESS)
+    asks_for_support = bool(_SUPPORT_NEED.search(remaining))
+    impact = bool(_FUNCTIONAL_DISTRESS.search(remaining))
+    if fused.get("emergency") == "正常" and impact and asks_for_support:
+        sentiment = fused.get("final_sentiment") or fused.get("sentiment")
+        return "关注", "ongoing_distress", sentiment, fused.get("final_valence") or 0.0
+    if (remaining != author_text and not contains_implicit_risk(remaining)
+            and fused.get("emergency") != "紧急"
+            and not (asks_for_support and (impact or symptoms))):
+        sentiment = fused.get("final_sentiment") or fused.get("sentiment")
+        valence = fused.get("final_valence") or 0.0
+        return "正常", "denied_current_crisis", sentiment, valence
+    if (fused.get("emergency") == "关注" and not fused.get("risk_keyword_hit")
+            and _SERVICE_REQUEST.search(author_text)
+            and not (impact or symptoms or contains_implicit_risk(author_text))):
+        return "正常", "campus_service_request", "中性", 0.0
+    if _RECOVERY.search(author_text) and fused.get("emergency") != "紧急":
+        return "关注", "reported_recovery", "中性", 0.0
+    return None
+
+
 def apply_risk_recheck(text: str, fused: dict) -> dict:
     """对情感融合结果应用风险复核，返回增强后的 fused（含 final_emergency + 审计字段）。
 
@@ -164,6 +239,14 @@ def apply_risk_recheck(text: str, fused: dict) -> dict:
         "risk_recheck_result": None,
         "risk_recheck_confidence": None,
     }
+
+    context = _local_context(text, fused)
+    if context:
+        level, source, sentiment, valence = context
+        fused.update(audit, emergency=level, final_emergency=level, decision_source=source,
+                     emergency_level={"正常": 0, "关注": 1, "紧急": 2}[level],
+                     emergency_confidence=None, final_sentiment=sentiment, final_valence=valence)
+        return fused
 
     if bert_emg != "正常":
         # 规则 1/2：显式强风险已由 5051 处理；BERT=attention/urgent 保持

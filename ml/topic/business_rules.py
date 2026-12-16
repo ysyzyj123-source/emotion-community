@@ -44,4 +44,15 @@ def detect_business(text: str) -> dict:
             score = min(1.0, 0.5 + 0.1 * len(matched))  # 命中越多样本分越高
             if score > best["score"]:
                 best = {"category": cat, "score": round(score, 2), "matched_rules": matched}
+    if best["category"]:
+        return best
+    for category, pattern in (
+        ("心理", r"心理(?:委员|健康|咨询|培训)|(?:自伤|自残|伤害自己|轻生).{0,32}(?:恢复|好转|走出来)"),
+        ("学业", r"挂科|补考|挂了[一两三几]门|课程(?:作业|考试)"),
+        ("生活", r"(?:室友|舍友).{0,26}(?:道别|告别).{0,26}刷门禁"
+                 r"|(?:校园|宿舍|食堂|操场).{0,8}(?:散步|走走|晒太阳|小猫|流浪猫)"),
+    ):
+        match = re.search(pattern, text)
+        if match:
+            return {"category": category, "score": 0.6, "matched_rules": [match.group()]}
     return best

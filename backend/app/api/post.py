@@ -46,7 +46,8 @@ def create_post():
     if len(title) > 50:
         return _fail("标题最长 50 字")
 
-    # 智能分析（Fusion 只看正文，不看 tag）
+    post_text = f"{title}\n{content}"
+    # 正文用于情感评分，风险复核与分流也读取标题。
     senti = analyze_sentiment(content)
     # 情感决策融合：BERT 主判断 + 证据规则交叉验证 + 强冲突触发复核，修正 final_sentiment/final_valence
     try:
@@ -58,10 +59,12 @@ def create_post():
     # 覆盖 senti["emergency"] 为 final_emergency（用于存储与预警）
     try:
         from ..services.risk_recheck import apply_risk_recheck
-        senti = apply_risk_recheck(content, senti)
+        senti = apply_risk_recheck(post_text, senti)
     except Exception:
         pass
-    topic = analyze_topic(content)
+    topic = analyze_topic(post_text)
+    if senti.get("emergency") == "紧急" and senti.get("decision_source") == "current_crisis":
+        topic = dict(topic, final_category="心理", decision_source="current_crisis", uncertain=False)
     category_id = _category_id_by_name(topic.get("final_category") or topic.get("category", "生活"))
     if category_id is None:
         category_id = _category_id_by_name("生活")
@@ -126,7 +129,7 @@ def create_post():
     ))
 
     from ..services.review import queue_review
-    warning_created = queue_review(post.id, content, senti)
+    warning_created = queue_review(post.id, post_text, senti)
 
     # 发帖积分：发布者 +5
     gained = add_points(uid, "post", f"发布帖子 #{post.id}")
