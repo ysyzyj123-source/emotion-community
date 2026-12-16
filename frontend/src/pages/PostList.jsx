@@ -6,6 +6,7 @@ const CAT_LABEL = { 正向: '#2e8b57', 负向: '#e74c3c', 中性: '#888' }
 const EMERGENCY_LABEL = { 紧急: '#d33', 关注: '#e6a23c', 正常: '#999' }
 
 export default function PostList() {
+  const [waiting,setWaiting]=useState(false)
   const [cats, setCats] = useState([])
   const [activeCat, setActiveCat] = useState(0) // 0=全部
   const [posts, setPosts] = useState([])
@@ -28,7 +29,7 @@ export default function PostList() {
     setFailed(false)
     setPosts([])
     setMode('')
-    const params = { page, category_id: activeCat || undefined }
+    const params = { page, waiting:waiting?1:undefined, category_id: activeCat || undefined }
     const task = query ? searchPosts({...params, q:query, page_size:20}) : listPosts({...params, per_page:20})
     task.then(({data}) => {
       if (!active) return
@@ -38,7 +39,7 @@ export default function PostList() {
     }).catch(() => { if (active) setFailed(true) })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [activeCat, query, page, retry])
+  }, [activeCat, query, page, retry, waiting])
 
   return (
     <div>
@@ -49,6 +50,7 @@ export default function PostList() {
         <button type="submit">搜索</button>
         {query && <button type="button" onClick={()=>{setQuery('');setDraft('');setPage(1)}}>清除</button>}
       </form>
+      <label><input type="checkbox" checked={waiting} onChange={e=>{setWaiting(e.target.checked);setPage(1)}}/> 只看等待他人回应的帖子</label>
       {mode && <p role="status">“{query}” · {mode === 'keyword' ? '关键词匹配' : '智能搜索 · 最多展示前 100 条'}</p>}
       <div style={{ marginBottom: 16, display: 'flex', flexWrap:'wrap', alignItems: 'center', gap: 8 }}>
         <button
@@ -73,6 +75,7 @@ export default function PostList() {
         <div key={p.post_id} style={{ border: '1px solid #eee', padding: 14, marginBottom: 12, borderRadius: 6 }}>
           <Link to={`/post/${p.post_id}`} style={{ textDecoration: 'none', color: '#333' }}>
             <h3 style={{ margin: '0 0 8px' }}>{p.title || p.content.slice(0,30)}</h3>
+            <small>{p.supporters?p.supporters+" 人参与 · "+p.responses+" 条他人回复":"等待回应"}</small>
           </Link>
           <p style={{ color: '#666', margin: '0 0 8px' }}>{p.content}</p>
           <div style={{ display: 'flex', gap: 12, fontSize: 13, color: '#888', flexWrap: 'wrap' }}>

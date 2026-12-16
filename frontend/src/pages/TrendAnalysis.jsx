@@ -83,8 +83,10 @@ export default function TrendAnalysis() {
 
       <div style={{ display: 'flex', gap: 16, marginBottom: 20, flexWrap: 'wrap' }}>
         <Card label={`近${days}天帖子`} value={summary.posts || 0} color="#4a90d9" />
-        <Card label="Attention" value={summary.attention || 0} color="#e6a23c" />
-        <Card label="Urgent" value={summary.urgent || 0} color="#d33" />
+        <Card label="回复分析数" value={summary.replies || 0} color="#417c88" />
+        <Card label="人工处理预警数" value={summary.reviewed || 0} color="#417c88" />
+        <Card label="关注（含回复）" value={summary.attention || 0} color="#e6a23c" />
+        <Card label="紧急（含回复）" value={summary.urgent || 0} color="#d33" />
         <Card label="高风险比例" value={summary.high_risk_rate != null ? `${(summary.high_risk_rate * 100).toFixed(1)}%` : '-'} color="#d33" />
         <div style={{ padding: '12px 16px', border: '1px solid #eee', borderRadius: 8 }}>
           <div style={{ fontSize: 13, color: '#888' }}>热点主题</div>

@@ -27,7 +27,9 @@ LEVEL_STEP = 20  # 每 20 分升一级
 
 def add_points(user_id: int, action: str, remark: str = "") -> int:
     """给用户加分并记录。返回变动值（0 表示该 action 无积分或不生效）。"""
-    points = RULES.get(action, 0)
+    from ..models import PointRule
+    rule = db.session.get(PointRule, action)
+    points = rule.points if rule else RULES.get(action, 0)
     if points <= 0:
         return 0
 

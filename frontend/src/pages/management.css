@@ -1,0 +1,11 @@
+.management{max-width:960px;margin:auto;color:#213e49;overflow-wrap:anywhere}
+.management article,.management nav{padding:16px 0;border-bottom:1px solid #d9e6e4}
+.management button,.management input,.management select,.password-change input,.password-change button{padding:8px 12px;margin:5px 6px 5px 0;border:1px solid #bad4d0;background:white;border-radius:8px;color:#205b57}
+.management button{cursor:pointer}
+.management button[aria-pressed=true],.management button:hover{background:#21645c;color:white}
+.management button:disabled{opacity:.5;cursor:default}
+.management small{color:#526d73}
+.management output{display:block;color:#8a4718}
+.management form{display:inline-block}
+.management p,.management blockquote{white-space:pre-wrap}
+.management blockquote{margin:10px 0;background:#eff6f5;padding:14px}

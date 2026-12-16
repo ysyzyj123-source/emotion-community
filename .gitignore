@@ -56,3 +56,6 @@ ml/data/search/bm25_corpus.json
 Thumbs.db
 .idea/
 .vscode/
+
+# Local database dumps contain private community content
+/backups/

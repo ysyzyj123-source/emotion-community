@@ -1,98 +1,72 @@
-import { useEffect, useState } from 'react'
-import {
-  getAdminStats, getPointsConfig, listAdminUsers, listAuditPosts,
-  updateAdminUserStatus, updateAuditPostStatus,
-} from '../api/admin'
+import {useEffect,useState} from 'react'
+import request from '../api/request'
+import './management.css'
 
-const tabButton = (active) => ({
-  padding: '8px 16px', border: '1px solid #d9d9d9', borderRadius: 6,
-  background: active ? '#4a90d9' : '#fff', color: active ? '#fff' : '#333', cursor: 'pointer',
-})
+const tabs = {reports:'举报',users:'学生',posts:'帖子',replies:'回复',categories:'板块',points:'积分',logs:'操作日志'}
+const urls = {users:'users',posts:'posts/audit',points:'config/points'}
+const labels = {reports:['待处理','已处理'],users:['停用','启用'],categories:['停用','启用'],posts:['隐藏','显示'],replies:['隐藏','显示']}
 
-export default function AdminPanel() {
-  const [tab, setTab] = useState('users')
-  const [users, setUsers] = useState([])
-  const [posts, setPosts] = useState([])
-  const [rules, setRules] = useState([])
-  const [levelStep, setLevelStep] = useState(0)
-  const [stats, setStats] = useState({})
-  const [message, setMessage] = useState('')
-
-  const load = async () => {
-    try {
-      const [userRes, postRes, ruleRes, statRes] = await Promise.all([
-        listAdminUsers({ page_size: 100 }), listAuditPosts({ page_size: 100 }),
-        getPointsConfig(), getAdminStats(),
-      ])
-      setUsers(userRes.data.items || [])
-      setPosts(postRes.data.items || [])
-      setRules(ruleRes.data.rules || [])
-      setLevelStep(ruleRes.data.level_step || 0)
-      setStats(statRes.data || {})
-    } catch (err) {
-      setMessage(err?.response?.data?.msg || '管理数据加载失败')
-    }
+export default function AdminPanel(){
+  const [tab,select]=useState('reports')
+  const [page,go]=useState(1)
+  const [keyword,search]=useState('')
+  const [status,filter]=useState('')
+  const [data,set]=useState({})
+  const [stats,board]=useState({})
+  const [message,show]=useState('')
+  const [revision,reload]=useState(0)
+  const [busy,lock]=useState(false)
+  useEffect(()=>{
+    let live=true
+    set({})
+    Promise.all([request.get('/admin/'+(urls[tab]||'manage/'+tab),{params:{page,keyword,status}}),
+      request.get('/admin/stats/board')]).then(([list,summary])=>{
+      if(!live)return
+      if(page>1&&!list.data.items?.length){go(page-1);return}
+      set(list.data)
+      board(summary.data)
+    }).catch(e=>{if(live)show(e.response?.data?.msg||'加载失败，请重试')})
+    return ()=>{live=false}
+  },[tab,page,keyword,status,revision])
+  async function change(row,body){
+    if(busy)return
+    const path = ['users','posts'].includes(tab)?tab+'/'+row.id+'/status':'manage/'+tab+'/'+(row.action||row.id)
+    lock(true)
+    try{
+      await request.put('/admin/'+path,body)
+      show('已保存')
+      reload(x=>x+1)
+    }catch(e){show(e.response?.data?.msg||'保存失败')}
+    finally{lock(false)}
   }
-  useEffect(() => { load() }, [])
-
-  const toggleUser = async (user) => {
-    try {
-      await updateAdminUserStatus(user.id, user.status === 1 ? 0 : 1)
-      await load()
-      setMessage(`用户“${user.nickname}”状态已更新`)
-    } catch (err) { setMessage(err?.response?.data?.msg || '用户状态更新失败') }
-  }
-  const togglePost = async (post) => {
-    try {
-      await updateAuditPostStatus(post.id, post.status === 1 ? 0 : 1)
-      await load()
-      setMessage(`帖子“${post.title}”状态已更新`)
-    } catch (err) { setMessage(err?.response?.data?.msg || '帖子状态更新失败') }
-  }
-
-  const Stat = ({ label, value }) => (
-    <div style={{ padding: 14, minWidth: 130, border: '1px solid #eee', borderRadius: 8 }}>
-      <b style={{ fontSize: 24, color: '#4a90d9' }}>{value || 0}</b><div style={{ color: '#777' }}>{label}</div>
-    </div>
-  )
-
-  return <div>
-    <h2>系统管理</h2>
-    <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 20 }}>
-      <Stat label="学生总数" value={stats.users?.total} />
-      <Stat label="禁用学生" value={stats.users?.disabled} />
-      <Stat label="帖子总数" value={stats.posts?.total} />
-      <Stat label="已下架帖子" value={stats.posts?.hidden} />
-      <Stat label="待处理预警" value={stats.warnings?.pending} />
-    </div>
-    <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-      <button style={tabButton(tab === 'users')} onClick={() => setTab('users')}>用户管理</button>
-      <button style={tabButton(tab === 'posts')} onClick={() => setTab('posts')}>帖子审核</button>
-      <button style={tabButton(tab === 'points')} onClick={() => setTab('points')}>积分规则</button>
-    </div>
-    {message && <p style={{ color: '#2e8b57' }}>{message}</p>}
-    {tab === 'users' && <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-      <thead><tr><th>昵称</th><th>学号</th><th>积分/等级</th><th>注册时间</th><th>状态</th><th>操作</th></tr></thead>
-      <tbody>{users.map((user) => <tr key={user.id}>
-        <td>{user.nickname}</td><td>{user.student_no || '-'}</td><td>{user.points} / Lv.{user.level}</td>
-        <td>{user.create_time || '-'}</td><td>{user.status === 1 ? '正常' : '已禁用'}</td>
-        <td><button onClick={() => toggleUser(user)}>{user.status === 1 ? '禁用' : '启用'}</button></td>
-      </tr>)}</tbody>
-    </table>}
-    {tab === 'posts' && <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-      <thead><tr><th>标题/摘要</th><th>作者</th><th>板块</th><th>AI 判断</th><th>状态</th><th>操作</th></tr></thead>
-      <tbody>{posts.map((post) => <tr key={post.id}>
-        <td><b>{post.title}</b><div style={{ color: '#777', maxWidth: 420 }}>{post.content}</div></td>
-        <td>{post.author}</td><td>{post.category}</td><td>{post.sentiment || '-'} / {post.emergency || '-'}</td>
-        <td>{post.status === 1 ? '展示中' : '已下架'}</td>
-        <td><button onClick={() => togglePost(post)}>{post.status === 1 ? '下架' : '恢复'}</button></td>
-      </tr>)}</tbody>
-    </table>}
-    {tab === 'points' && <div>
-      <p>每累计 {levelStep} 分提升一级。当前规则由后端统一管理。</p>
-      <table style={{ width: 520, borderCollapse: 'collapse' }}><thead><tr><th>行为</th><th>积分</th></tr></thead>
-        <tbody>{rules.map((rule) => <tr key={rule.action}><td>{rule.label}</td><td>+{rule.points}</td></tr>)}</tbody>
-      </table>
-    </div>}
-  </div>
+  const rows=data.rules||data.items
+  return <section className="management">
+    <h2>社区管理</h2>
+    <p>学生 {stats.users?.total}　正常帖子 {stats.posts?.active}　待处理预警 {stats.warnings?.pending}　待处理举报 {stats.reports_pending}</p>
+    <nav>{Object.entries(tabs).map(([key,name])=><button key={key} aria-pressed={tab===key}
+      onClick={()=>{select(key);go(1);search('');filter('');show('')}}>{name}</button>)}</nav>
+    {tab!=='points'?<div><input aria-label="关键词" placeholder="搜索当前列表" value={keyword}
+      onChange={e=>{search(e.target.value);go(1)}}/>
+      {labels[tab]&&<select aria-label="状态" value={status} onChange={e=>{filter(e.target.value);go(1)}}>
+        <option value="">全部状态</option>{labels[tab].map((v,i)=><option key={i} value={i}>{v}</option>)}</select>}</div>
+      :<p>每 {data.level_step} 分升一级，调整仅影响后续奖励。</p>}
+    <output>{message}</output>
+    {!rows?'加载中…':!rows.length?'暂无记录':rows.map(r=><article key={(r.id||r.action)+'-'+revision+'-'+tab}>
+      <strong>{r.id&&'#'+r.id+' '}{r.nickname||r.title||r.label}</strong>
+      <small> {r.create_time} {labels[tab]?.[r.status]} {r.resolution==='hide'?'已隐藏':r.resolution==='dismiss'?'已驳回':''}</small>
+      {tab==='users'&&<p>{r.student_no} · Lv.{r.level} · {r.points} 分</p>}
+      {tab==='posts'&&<p>{r.author} · {r.category} · {r.emergency}</p>}
+      {r.content&&<p>{r.content}</p>}
+      {r.evidence&&<blockquote>{r.evidence}</blockquote>}
+      {tab==='reports'&&!r.status&&<><button disabled={busy} onClick={()=>change(r,{decision:'dismiss'})}>驳回</button>
+        <button disabled={busy} onClick={()=>confirm('隐藏被举报内容并结案？')&&change(r,{decision:'hide'})}>隐藏并结案</button></>}
+      {labels[tab]&&tab!=='reports'&&<button disabled={busy} onClick={()=>change(r,{status:1-r.status})}>{labels[tab][1-r.status]}</button>}
+      {['categories','points'].includes(tab)&&<form onSubmit={e=>{e.preventDefault();change(r,{status:r.status,[r.action?'points':'sort']:Number(e.target.valueInput.value)})}}>
+        <label>{r.action?'奖励':'排序'} <input type="number" required min="0" max={r.action?100:9999} name="valueInput" defaultValue={r.points??r.sort}/></label>
+        <button disabled={busy}>保存</button></form>}
+    </article>)}
+    {data.total>0&&<footer><button disabled={page===1} onClick={()=>go(page-1)}>上一页</button>
+      {page} / {Math.ceil(data.total/20)} · 共 {data.total} 条
+      <button disabled={page*20>=data.total} onClick={()=>go(page+1)}>下一页</button></footer>}
+  </section>
 }

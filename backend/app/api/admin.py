@@ -6,7 +6,7 @@ from flask_jwt_extended import jwt_required
 from sqlalchemy import or_
 
 from .. import db
-from ..models import User, Post, Category, WarningRecord, Report, Feedback
+from ..models import Reply, AdminLog, PointRule, User, Post, Category, WarningRecord, Report, Feedback
 from ..services.ml_service import reindex_search_async
 from ..services.point_service import RULES, LEVEL_STEP
 from ..utils.auth_util import current_identity
@@ -67,7 +67,10 @@ def update_user_status(user_id):
     user = db.session.get(User, user_id)
     if not user:
         return _fail("用户不存在", 404)
+    if user.status != status:
+        user.session_version = (user.session_version or 0) + 1
     user.status = status
+    log(f"user {user_id} status={status}")
     db.session.commit()
     return _ok({"user_id": user.id, "status": user.status}, "用户状态已更新")
 
@@ -77,7 +80,7 @@ def audit_posts():
     page, page_size = _pagination()
     keyword = (request.args.get("keyword") or "").strip()
     status = request.args.get("status", type=int)
-    query = Post.query
+    query = Post.query.filter(Post.status != 2)
     if keyword:
         query = query.filter(or_(Post.title.contains(keyword), Post.content.contains(keyword)))
     if status in (0, 1):
@@ -91,7 +94,7 @@ def audit_posts():
     return _ok({"items": [{
         "id": post.id,
         "title": post.title,
-        "content": post.content[:120],
+        "content": post.content,
         "author": users.get(post.user_id, "未知"),
         "category": categories.get(post.category_id, post.category_label or "未知"),
         "sentiment": post.sentiment_label,
@@ -109,7 +112,10 @@ def update_post_status(post_id):
     post = db.session.get(Post, post_id)
     if not post:
         return _fail("帖子不存在", 404)
+    if post.status == 2:
+        return _fail("作者已删除", 409)
     post.status = status
+    log(f"post {post_id} status={status}")
     db.session.commit()
     url = current_app.config.get("ML_SEARCH_REINDEX_URL")
     threading.Thread(target=reindex_search_async, args=(url,), daemon=True).start()
@@ -118,13 +124,14 @@ def update_post_status(post_id):
 
 @admin_bp.get("/config/points")
 def get_points_config():
+    rules = dict(RULES, **{r.action:r.points for r in PointRule.query.all() if r.action in RULES})
     labels = {
         "post": "发布帖子", "reply": "有效回复", "adopted": "回复被采纳",
         "reply_liked": "回复获赞", "post_replied": "帖子收到回复",
     }
     return _ok({"rules": [{"action": key, "label": labels[key], "points": value}
-                           for key, value in RULES.items()], "level_step": LEVEL_STEP,
-                "editable": False})
+                           for key, value in rules.items()], "level_step": LEVEL_STEP,
+                "editable": True})
 
 
 @admin_bp.get("/stats/board")
@@ -140,3 +147,113 @@ def stats_board():
         "reports_pending": Report.query.filter_by(status=0).count(),
         "feedback_pending": Feedback.query.filter_by(status=0).count(),
     })
+
+
+def log(action):
+    db.session.add(AdminLog(admin_id=current_identity()[1], action=action))
+
+
+@admin_bp.get("/manage/<kind>")
+def manage(kind):
+    page, size = _pagination()
+    keyword = request.args.get("keyword", "").strip()
+    state = request.args.get("status", type=int)
+    if kind == "reports":
+        query = Report.query
+        field = Report.reason
+        row = lambda r: dict(id=r.id, title=f"{r.target_type} #{r.target_id}",
+                             content=r.reason, status=r.status, resolution=r.resolution)
+    elif kind == "replies":
+        query = Reply.query
+        field = Reply.content
+        row = lambda r: dict(id=r.id, title=f"帖子 #{r.post_id}", content=r.content,
+                             status=int(not r.hidden))
+    elif kind == "categories":
+        query = Category.query
+        field = Category.name
+        row = lambda r: dict(id=r.id, title=r.name, sort=r.sort, status=r.status)
+    elif kind == "logs":
+        query = AdminLog.query
+        field = AdminLog.action
+        row = lambda r: dict(id=r.id, title=f"管理员 #{r.admin_id}", content=r.action,
+                             create_time=str(r.created))
+    else:
+        return _fail("未知列表", 404)
+    model = query.column_descriptions[0]["entity"]
+    if keyword:
+        query = query.filter(field.contains(keyword))
+    if state in (0, 1) and model != AdminLog:
+        if model == Reply:
+            query = query.filter(Reply.hidden.isnot(True) if state else Reply.hidden.is_(True))
+        else:
+            query = query.filter(model.status == state)
+    records = query.order_by(model.id.desc()).offset((page-1)*size).limit(size).all()
+    items = [row(r) for r in records]
+    if model == Report:
+        for target, cls in (("post", Post), ("reply", Reply)):
+            ids = {r.target_id for r in records if r.target_type == target}
+            contents = {r.id:r.content for r in cls.query.filter(cls.id.in_(ids))}
+            for item, report in zip(items, records):
+                if report.target_type == target:
+                    item["evidence"] = contents.get(report.target_id, "内容已删除")
+    return _ok(dict(items=items, total=query.count(), page=page, page_size=size))
+
+
+@admin_bp.put("/manage/<kind>/<key>")
+def change(kind, key):
+    data = request.get_json() or {}
+    state = data.get("status")
+    refresh = False
+    if kind == "points":
+        value = data.get("points")
+        if key not in RULES or type(value) != int or not 0 <= value <= 100:
+            return _fail("积分范围为 0–100")
+        db.session.merge(PointRule(action=key, points=value))
+        log(f"points {key}={value}")
+    else:
+        if not key.isdecimal() or len(key)>10:
+            return _fail("编号无效")
+        if kind == "reports":
+            report = Report.query.filter_by(id=int(key)).with_for_update().first()
+            decision = data.get("decision")
+            if not report or report.status:
+                return _fail("举报不存在或已处理", 409)
+            if decision not in ("dismiss", "hide"):
+                return _fail("处理方式无效")
+            report.status = 1
+            report.resolution = decision
+            log(f"report {key} {decision}")
+            if decision == "dismiss":
+                db.session.commit()
+                return _ok()
+            kind = {"post":"posts", "reply":"replies"}.get(report.target_type)
+            key, state = report.target_id, 0
+        cls = {"categories":Category, "posts":Post, "replies":Reply}.get(kind)
+        if not cls or type(state) != int or state not in (0,1):
+            return _fail("状态无效")
+        obj = cls.query.filter_by(id=int(key)).with_for_update().first()
+        if not obj or (cls == Post and obj.status == 2):
+            return _fail("内容已删除", 404)
+        if cls == Reply:
+            from ..services.dynamic_sentiment import update_post_dynamic_sentiment
+            obj.hidden = not state
+            db.session.flush()
+            update_post_dynamic_sentiment(obj.post_id, commit=False)
+        else:
+            if cls == Category:
+                order = data.get("sort", obj.sort or 0)
+                if type(order) != int or not 0 <= order <= 9999 or (not state and (obj.name=="生活" or obj.is_fallback)):
+                    return _fail("请保留兜底板块，排序范围为 0–9999")
+                obj.sort = order
+                log(f"category {key} sort={order}")
+            obj.status = state
+            refresh = cls == Post
+        log(f"{kind} {key} status={state}")
+    db.session.commit()
+    if kind == "categories":
+        from ..services.community import categories
+        categories(True)
+    if refresh:
+        threading.Thread(target=reindex_search_async,
+                         args=(current_app.config.get("ML_SEARCH_REINDEX_URL"),), daemon=True).start()
+    return _ok()

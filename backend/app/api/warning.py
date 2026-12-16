@@ -395,7 +395,7 @@ def trend_risk():
         func.date(SentimentResult.create_time).label("day"),
         SentimentResult.emergency,
         func.count().label("cnt")
-    ).filter(SentimentResult.target_type == "post",
+    ).filter(SentimentResult.target_type.in_(("post","reply")),
              SentimentResult.create_time >= since)\
      .group_by("day", SentimentResult.emergency).all()
     # 组织为 [{date, normal, attention, urgent}]
@@ -469,11 +469,15 @@ def trend_summary():
     # 帖子情感（全部发帖）
     sent_rows = db.session.query(
         SentimentResult.emergency, func.count()
-    ).filter(SentimentResult.target_type == "post",
+    ).filter(SentimentResult.target_type.in_(("post","reply")),
              SentimentResult.create_time >= since)\
      .group_by(SentimentResult.emergency).all()
     emg_map = {e: c for e, c in sent_rows}
-    posts = sum(emg_map.values())
+    total = sum(emg_map.values())
+    replies = SentimentResult.query.filter(SentimentResult.target_type=="reply",
+                                           SentimentResult.create_time>=since).count()
+    reviewed = WarningRecord.query.filter(WarningRecord.handled_at>=since).count()
+    posts = total - replies
     attention = emg_map.get("关注", 0)
     urgent = emg_map.get("紧急", 0)
     high_risk = attention + urgent
@@ -496,10 +500,10 @@ def trend_summary():
     top_risk_topic = hr_rows[0][0] if hr_rows else None
     return _ok({
         "days": days,
-        "posts": posts,
+        "posts": posts, "replies": replies, "reviewed": reviewed,
         "attention": attention,
         "urgent": urgent,
-        "high_risk_rate": round(high_risk / posts, 4) if posts else 0.0,
+        "high_risk_rate": round(high_risk / total, 4) if total else 0.0,
         "top_topic": top_topic,
         "top_risk_topic": top_risk_topic,
     })

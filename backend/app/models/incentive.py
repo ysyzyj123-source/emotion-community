@@ -18,6 +18,7 @@ class PointRecord(db.Model):
 class Report(db.Model):
     """举报。"""
     __tablename__ = "report"
+    resolution = db.Column(db.String(16))
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)

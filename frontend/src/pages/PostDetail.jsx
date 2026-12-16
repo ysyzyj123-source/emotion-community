@@ -1,3 +1,4 @@
+import request from '../api/request'
 import { useEffect, useRef, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { collectPost, reactToReply } from '../api/user'
@@ -160,7 +161,22 @@ export default function PostDetail() {
     }
   }
 
+  async function report(event,target_type,target_id){
+    event.stopPropagation()
+    const reason=prompt('请说明举报原因（最多 255 字）')
+    if(!reason?.trim())return
+    try{
+      await request.post('/user/reports',{target_type,target_id:Number(target_id),reason})
+      alert('举报已提交，等待管理员审核')
+    }catch(e){alert(e.response?.data?.msg||'提交失败')}
+  }
+  async function withdraw(){
+    if(!confirm('删除后帖子和讨论将不再公开，审核记录保留。确定删除？'))return
+    try{await request.delete('/post/'+id);location.assign('/')}
+    catch(e){alert(e.response?.data?.msg||'删除失败')}
+  }
   const actions = r => <span className="reply-actions">
+    {auth?.role==='student'&&!r.is_mine&&<button onClick={e=>report(e,'reply',r.reply_id)}>举报</button>}
     {r.adopted && <strong>✓ 楼主采纳</strong>}
     {r.result === '友善' && <span>友善回应</span>}
     {auth?.role === 'student' && !r.is_mine
@@ -221,6 +237,8 @@ export default function PostDetail() {
     <div style={{ paddingBottom: 220 }}>
       <p><Link to="/">← 返回列表</Link></p>
       <h2>{post.title}</h2>
+      {auth?.role==='student'&&(post.is_mine?<button onClick={withdraw}>删除帖子</button>:
+        <button onClick={e=>report(e,'post',id)}>举报帖子</button>)}
       {auth?.role === 'student' && <button className="collect-action" disabled={busy}
         aria-pressed={post.collected} onClick={()=>interact(()=>collectPost(id,!post.collected))}>
         {post.collected ? '★ 已收藏' : '☆ 收藏帖子'}</button>}

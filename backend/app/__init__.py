@@ -33,10 +33,21 @@ def create_app(config_class=Config):
     # 初始化扩展
     db.init_app(app)
     jwt.init_app(app)
+
+    @jwt.token_in_blocklist_loader
+    def revoked(header, claims):
+        role, _, uid = str(claims.get("sub", "")).partition(":")
+        if role != "student":
+            return False
+        from .models import User
+        student = db.session.get(User, int(uid)) if uid.isdecimal() else None
+        return (not student or student.status != 1 or
+                claims.get("version", 0) != (student.session_version or 0))
+
     cors.init_app(app, resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}})
 
     # 全局 Redis 客户端
-    app.redis = Redis(
+    app.redis = Redis(socket_timeout=0.2, socket_connect_timeout=0.2,
         host=app.config["REDIS_HOST"],
         port=app.config["REDIS_PORT"],
         db=app.config["REDIS_DB"],

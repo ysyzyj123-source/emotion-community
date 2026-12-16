@@ -73,7 +73,7 @@ class SearchEngine:
         cur = conn.cursor(pymysql.cursors.DictCursor)
         sql = """
             SELECT p.id, p.title, p.content, p.category_label, p.create_time,
-                   (SELECT COUNT(*) FROM reply r WHERE r.post_id = p.id) AS comment_count
+                   (SELECT COUNT(*) FROM reply r WHERE r.post_id = p.id AND COALESCE(r.hidden,0)=0 AND r.user_id<>p.user_id) AS comment_count
             FROM post p
             WHERE p.status = 1
             ORDER BY p.id

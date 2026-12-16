@@ -251,6 +251,99 @@ class EngineeringTests(unittest.TestCase):
         self.assertIn("handled_by", sql)
         self.assertIn("status VARCHAR(20)", sql)
 
+    def test_change_password_and_login(self):
+        from werkzeug.security import generate_password_hash
+        user = User.query.one()
+        user.password = generate_password_hash("before123")
+        db.session.commit()
+        headers = self.headers("student")
+        for old,code in (("wrong",400),("before123",200)):
+            result = self.client.put("/api/user/password",headers=headers,
+                                     json=dict(old=old,new="after123"))
+            self.assertEqual(result.status_code,code)
+        self.assertEqual(self.client.get("/api/user/profile",headers=headers).status_code,401)
+        res = self.client.post("/api/auth/login",json=dict(role="student",account="测试",password="after123"))
+        new_headers = {"Authorization":"Bearer "+res.json["data"]["token"]}
+        self.assertEqual(self.client.get("/api/user/profile",headers=new_headers).status_code,200)
+
+    def test_trend_includes_reply_analysis(self):
+        from datetime import datetime
+        db.session.add_all([SentimentResult(target_type="post",target_id=1,emergency="正常"),
+                            SentimentResult(target_type="reply",target_id=2,emergency="紧急"),
+                            WarningRecord(post_id=1,reply_id=2,handled_at=datetime.utcnow())])
+        db.session.commit()
+        def trend(kind):
+            return self.client.get("/api/warning/trend/"+kind,headers=self.headers("teacher")).json["data"]
+        summary = trend("summary")
+        self.assertEqual((summary["posts"],summary["replies"],summary["reviewed"]),(1,1,1))
+        self.assertEqual(summary["high_risk_rate"],.5)
+        self.assertEqual(trend("risk")["items"][0]["urgent"],1)
+
+    def test_cache_failure_and_category_guard(self):
+        from redis.exceptions import RedisError
+        from app.services.community import categories
+        with (patch.dict(self.app.config, TESTING=False),
+              patch.object(self.app.redis,"get",side_effect=RedisError),
+              patch.object(self.app.redis,"setex",side_effect=RedisError)):
+            self.assertEqual(categories()[0]["name"],"生活")
+        path = "/api/admin/manage/categories/1"
+        self.assertEqual(self.client.put(path,headers=self.headers("admin"),json={"status":0}).status_code,400)
+        self.assertEqual(self.client.put(path,headers=self.headers("admin"),json={"status":1,"sort":5}).status_code,200)
+        self.assertEqual(Category.query.one().sort,5)
+
+    def test_report_visibility_and_waiting(self):
+        from app.models import Reply, AdminLog
+        db.session.add_all([User(id=2,nickname="秘密账号",password="unused"),
+                            Post(id=1,user_id=1,category_id=1,title="话题",content="原文"),
+                            Reply(id=1,user_id=2,post_id=1,content="回复内容")])
+        db.session.commit()
+        student, admin = self.headers("student"), self.headers("admin")
+        def get(path):
+            return self.client.get("/api/"+path,headers=student).json["data"]
+        self.assertNotEqual(get("reply/post/1")["items"][0]["author_nickname"],"秘密账号")
+        self.assertEqual(get("post/list?waiting=1")["total"],0)
+        body = dict(target_type="reply",target_id=1,reason="测试举报")
+        for code in (200,409):
+            self.assertEqual(self.client.post("/api/user/reports",json=body,headers=student).status_code,code)
+        path = "/api/admin/manage/reports"
+        self.assertEqual(self.client.get(path,headers=student).status_code,403)
+        self.assertEqual(self.client.get(path,headers=admin).json["data"]["items"][0]["evidence"],"回复内容")
+        for code in (200,409):
+            self.assertEqual(self.client.put(path+"/1",headers=admin,json={"decision":"hide"}).status_code,code)
+        self.assertEqual(get("reply/post/1")["items"],[])
+        self.assertEqual(get("post/list?waiting=1")["total"],1)
+        self.assertEqual(self.client.put("/api/admin/manage/replies/1",headers=admin,json={"status":1}).status_code,200)
+        self.assertEqual(get("post/list")["items"][0]["supporters"],1)
+        self.assertEqual(AdminLog.query.count(),3)
+
+    def test_reactivation_keeps_old_token_revoked(self):
+        student = self.headers("student")
+        for state in (0,1):
+            self.client.put("/api/admin/users/1/status",headers=self.headers("admin"),json={"status":state})
+            self.assertEqual(self.client.get("/api/user/profile",headers=student).status_code,401)
+
+    def test_rule_change(self):
+        from app.services.point_service import add_points
+        path = "/api/admin/manage/points/post"
+        for points,code in ((-1,400),(9,200),(0,200)):
+            self.assertEqual(self.client.put(path,headers=self.headers("admin"),json={"points":points}).status_code,code)
+            if code==200:
+                self.assertEqual(add_points(1,"post"),points)
+
+    def test_withdraw_and_anonymity(self):
+        from app.services.community import alias
+        self.assertNotEqual(alias(1,1),alias(2,1))
+        db.session.add(Post(id=1,user_id=1,category_id=1,title="标题",content="原文"))
+        db.session.commit()
+        student = self.headers("student")
+        path = "/api/post/1"
+        self.assertEqual(self.client.get(path,headers=student).json["data"]["author_nickname"],alias(1,1))
+        with patch("threading.Thread"):
+            self.assertEqual(self.client.delete(path,headers=student).status_code,200)
+        self.assertEqual(self.client.get(path,headers=student).status_code,404)
+        self.assertEqual(self.client.put("/api/admin/posts/1/status",headers=self.headers("admin"),json={"status":1}).status_code,409)
+
+
 
 class RefreshTests(unittest.TestCase):
     def test_refresh_without_flask_context(self):

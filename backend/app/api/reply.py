@@ -52,7 +52,7 @@ def create_reply(post_id):
     parent_id = data.get("parent_id")
     if parent_id:
         parent = Reply.query.get(parent_id)
-        if not parent or parent.post_id != post_id:
+        if not parent or parent.hidden or parent.post_id != post_id:
             return _fail("父回复不存在", http=404)
 
     from ..services.review import queue_review
@@ -73,7 +73,7 @@ def create_reply(post_id):
     post = Post.query.filter_by(id=post_id,status=1).populate_existing().with_for_update().first()
     if not post:
         return _fail("帖子不存在或已下架",http=404)
-    if parent_id and not Reply.query.filter_by(id=parent_id,post_id=post_id).with_for_update().first():
+    if parent_id and not Reply.query.filter_by(id=parent_id,post_id=post_id).filter(Reply.hidden.isnot(True)).with_for_update().first():
         return _fail("原回复已删除",http=404)
 
     # 回复友善度结果
@@ -189,11 +189,12 @@ def list_replies(post_id):
     post = db.session.get(Post, post_id)
     if not post or post.status != 1:
         return _fail("帖子不存在或已下架", http=404)
-    replies = Reply.query.filter_by(post_id=post_id).order_by(Reply.adopted.desc(),Reply.create_time.asc()).all()
+    replies = Reply.query.filter_by(post_id=post_id).filter(Reply.hidden.isnot(True)).order_by(Reply.adopted.desc(),Reply.create_time.asc()).all()
     liked = {r.reply_id for r in ReplyLike.query.join(Reply, Reply.id==ReplyLike.reply_id)
              .filter(ReplyLike.user_id==uid,ReplyLike.active.is_(True),Reply.post_id==post_id)} if role=="student" else set()
-    can_adopt = role=="student" and post.user_id==uid and not any(r.adopted for r in replies)
-    authors = {u.id:u.nickname for u in User.query.filter(User.id.in_({r.user_id for r in replies}))}
+    can_adopt = role=="student" and post.user_id==uid and not Reply.query.filter_by(post_id=post_id,adopted=True).first()
+    from ..services.community import alias
+    authors = {r.user_id:alias(post_id,r.user_id) for r in replies}
 
     def _item(r, reply_to=None):
         return {
@@ -256,7 +257,7 @@ def interact(reply_id):
         return _fail("仅学生可操作", http=403)
     pid = db.session.query(Reply.post_id).filter_by(id=reply_id).scalar()
     post = Post.query.filter_by(id=pid, status=1).with_for_update().first()
-    reply = Reply.query.filter_by(id=reply_id).with_for_update().first()
+    reply = Reply.query.filter_by(id=reply_id).filter(Reply.hidden.isnot(True)).with_for_update().first()
     if not post or not reply:
         return _fail("帖子或回复不可用", http=404)
     if uid == reply.user_id:

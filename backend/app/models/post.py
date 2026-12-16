@@ -34,13 +34,14 @@ class Post(db.Model):
     risk_keyword_hit = db.Column(db.Boolean, default=False)  # 命中高危词(证据标记)
     tags = db.Column(db.String(255))  # 作者填的 tag（可多个，如"#吃瓜 #八楼409"，空格/逗号分隔）
     emotion_value = db.Column(db.Float, default=0.0)  # 帖子整体情感值(-10~+10)，初始=贴主发帖分值，随评论加减
-    status = db.Column(db.Integer, default=1)  # 1=正常 0=下架
+    status = db.Column(db.Integer, default=1)  # 1=正常 0=下架 2=作者删除
     create_time = db.Column(db.DateTime, default=datetime.utcnow)
 
 
 class Reply(db.Model):
     """回复。"""
     __tablename__ = "reply"
+    hidden = db.Column(db.Boolean, default=False)
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     post_id = db.Column(db.Integer, db.ForeignKey("post.id"), nullable=False)

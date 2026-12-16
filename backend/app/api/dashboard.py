@@ -104,7 +104,8 @@ def post_stats():
         return _fail("仅心理辅导老师或管理员可查看", http=403)
 
     return _ok({
-        "posts": Post.query.count(),
-        "replies": Reply.query.count(),
+        "posts": Post.query.filter_by(status=1).count(),
+        "replies": Reply.query.join(Post,Post.id==Reply.post_id).filter(
+            Post.status==1,Reply.hidden.isnot(True)).count(),
         "users": User.query.count(),
     })

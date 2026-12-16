@@ -1,3 +1,6 @@
+import request from '../api/request'
+import {clearAuth} from '../store/auth'
+import './management.css'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getProfile, getPointRecords, getActivity, markRead, renameProfile } from '../api/user'
@@ -61,6 +64,20 @@ export default function Profile() {
   return <section className="student-profile">
     <header>
       <h2>{profile?.name || '个人中心'}</h2>
+      <details className="password-change"><summary>修改密码</summary>
+        <form onSubmit={async e=>{
+          e.preventDefault()
+          try{
+            await request.put('/user/password',Object.fromEntries(new FormData(e.currentTarget)))
+            clearAuth()
+            location.assign('/login')
+          }catch(err){alert(err.response?.data?.msg||'修改失败')}
+        }}>
+          <input type="password" name="old" required autoComplete="current-password" placeholder="原密码"/>
+          <input type="password" name="new" required minLength={8} maxLength={128} autoComplete="new-password" placeholder="新密码（8–128 位）"/>
+          <button>保存并重新登录所有设备</button>
+        </form>
+      </details>
       {profile && <>
         <span>Lv.{profile.level}　{profile.points} 积分</span>
         <button onClick={()=>{setEditing(!editing);setNickname(profile.name)}}>{editing?'取消':'修改昵称'}</button>

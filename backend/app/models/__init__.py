@@ -12,3 +12,18 @@ __all__ = [
     "PointRecord", "Report", "Feedback", "Notice",
     "WarningRecord", "Inbox", "ReplyLike", "RewardClaim",
 ]
+
+from datetime import datetime
+from .. import db
+
+
+class PointRule(db.Model):
+    action = db.Column(db.String(32), primary_key=True)
+    points = db.Column(db.Integer, nullable=False)
+
+
+class AdminLog(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    admin_id = db.Column(db.Integer, nullable=False)
+    action = db.Column(db.String(128), nullable=False)
+    created = db.Column(db.DateTime, default=datetime.utcnow)

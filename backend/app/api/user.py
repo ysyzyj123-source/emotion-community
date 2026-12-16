@@ -108,7 +108,7 @@ def activity(kind):
         query = query.join(Collect,Collect.post_id==Post.id).filter(Collect.user_id==uid).order_by(Collect.id.desc())
     elif kind == "replies":
         query = db.session.query(Post,Reply).join(Reply,Reply.post_id==Post.id).filter(
-            Post.status==1,Reply.user_id==uid).order_by(Reply.id.desc())
+            Post.status==1,Reply.hidden.isnot(True),Reply.user_id==uid).order_by(Reply.id.desc())
     elif kind == "messages":
         query = Inbox.query.filter_by(user_id=uid).order_by(Inbox.id.desc())
     else:
@@ -154,3 +154,48 @@ def mark_read():
     count = query.update({"is_read":True},synchronize_session=False)
     db.session.commit()
     return _ok({"changed":count})
+
+
+@user_bp.post("/reports")
+@jwt_required()
+def submit_report():
+    from ..models import Report
+    role, uid = current_identity()
+    if role != "student":
+        return jsonify(code=1,msg="仅学生可举报"),403
+    data = request.get_json() or {}
+    kind, target, reason = (data.get(k) for k in ("target_type","target_id","reason"))
+    if (kind not in ("post","reply") or type(target) != int or
+            not isinstance(reason,str) or not 1 <= len(reason.strip()) <= 255):
+        return jsonify(code=1,msg="请填写 1–255 字的举报原因"),400
+    obj = (Post.query.filter_by(id=target,status=1) if kind=="post" else
+           Reply.query.join(Post,Post.id==Reply.post_id).filter(
+               Reply.id==target,Reply.hidden.isnot(True),Post.status==1)).with_for_update().first()
+    if not obj or obj.user_id==uid:
+        return jsonify(code=1,msg="无法举报该内容"),400
+    values = dict(user_id=uid,target_type=kind,target_id=target,status=0)
+    if Report.query.filter_by(**values).with_for_update().first():
+        return jsonify(code=1,msg="已在审核中"),409
+    db.session.add(Report(reason=reason.strip(),**values))
+    db.session.commit()
+    return _ok(msg="举报已提交")
+
+
+@user_bp.put("/password")
+@jwt_required()
+def change_password():
+    from werkzeug.security import check_password_hash, generate_password_hash
+    role, uid = current_identity()
+    if role!="student":
+        return jsonify(code=1,msg="仅学生可操作"),403
+    data = request.get_json() or {}
+    old, new = data.get("old"), data.get("new")
+    student = User.query.filter_by(id=uid).populate_existing().with_for_update().one()
+    if not isinstance(old,str) or not check_password_hash(student.password,old):
+        return jsonify(code=1,msg="原密码错误"),400
+    if not isinstance(new,str) or not 8 <= len(new) <= 128 or new==old:
+        return jsonify(code=1,msg="请使用不同的 8–128 位新密码"),400
+    student.password = generate_password_hash(new)
+    student.session_version = (student.session_version or 0)+1
+    db.session.commit()
+    return _ok()

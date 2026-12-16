@@ -6,6 +6,7 @@ from .. import db
 class User(db.Model):
     """普通学生（匿名主体）。"""
     __tablename__ = "user"
+    session_version = db.Column(db.Integer, default=0)
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     student_no = db.Column(db.String(32), unique=True, nullable=True)  # 学号（可选）

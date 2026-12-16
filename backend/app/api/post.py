@@ -1,3 +1,4 @@
+from ..services.community import alias, categories, waiting, support
 """帖子路由：发帖（触发智能流水线）、浏览、详情。"""
 import json
 from flask import Blueprint, request, jsonify, current_app
@@ -22,7 +23,7 @@ def _fail(msg, code=1, http=400):
 
 
 def _category_id_by_name(name):
-    cat = Category.query.filter_by(name=name).first()
+    cat = Category.query.filter_by(name=name,status=1).first()
     return cat.id if cat else None
 
 
@@ -64,6 +65,7 @@ def create_post():
     category_id = _category_id_by_name(topic.get("final_category") or topic.get("category", "生活"))
     if category_id is None:
         category_id = _category_id_by_name("生活")
+        topic = dict(topic,final_category="生活")
     if category_id is None:
         return _fail("板块数据未初始化，请先执行 database/init_data.sql", http=503)
 
@@ -127,7 +129,7 @@ def create_post():
     warning_created = queue_review(post.id, content, senti)
 
     # 发帖积分：发布者 +5
-    add_points(uid, "post", f"发布帖子 #{post.id}")
+    gained = add_points(uid, "post", f"发布帖子 #{post.id}")
 
     db.session.commit()
 
@@ -158,7 +160,7 @@ def create_post():
         "tags": post.tags,
         "emotion_value": round(post.emotion_value, 2) if post.emotion_value is not None else 0.0,
         "warning": warning_created,
-        "points_gained": 5,
+        "points_gained": gained,
     }, "发布成功", http=201)
 
 
@@ -172,12 +174,16 @@ def list_posts():
     per_page = min(per_page, 50)
 
     query = Post.query.filter(Post.status == 1)
+    if request.args.get("waiting")=="1":
+        query = waiting(query)
     if category_id:
         query = query.filter(Post.category_id == category_id)
-    query = query.order_by(Post.create_time.desc())
+    query = query.order_by(Post.create_time.desc(),Post.id.desc())
 
     pagination = query.paginate(page=page, per_page=per_page, error_out=False)
+    counts = support(pagination.items)
     items = [{
+        **counts.get(p.id, dict(responses=0, supporters=0)),
         "post_id": p.id,
         "title": p.title,
         "content": p.content[:80],  # 列表只展示摘要
@@ -207,7 +213,12 @@ def search_posts():
     if not q:
         return _fail("请输入搜索关键词")
 
-    posts = Post.query.filter(Post.status == 1).order_by(Post.create_time.desc()).all()
+    from sqlalchemy import or_, func
+    if len(q)>100:
+        return _fail("关键词最长 100 字")
+    posts = Post.query.filter(Post.status==1,or_(*(
+        func.lower(col).contains(q,autoescape=True) for col in (Post.title,Post.tags,Post.content)
+    ))).order_by(Post.create_time.desc(),Post.id.desc()).all()
     tag_hits, title_hits, content_hits = [], [], []
     for p in posts:
         tags = (p.tags or "").lower()
@@ -222,14 +233,13 @@ def search_posts():
 
     from ..models.user import User
     def _item(p, matched_on):
-        author = User.query.get(p.user_id)
         return {
             "post_id": p.id,
             "title": p.title,
             "tags": p.tags,
             "content": p.content[:80],
             "category": p.category_label,
-            "author_nickname": author.nickname if author else "匿名",
+            "author_nickname": alias(p.id, p.user_id),
             "create_time": p.create_time.strftime("%Y-%m-%d %H:%M") if p.create_time else None,
             "matched_on": matched_on,  # tag/title/content
         }
@@ -253,7 +263,6 @@ def get_post(post_id):
     topi = TopicResult.query.filter_by(post_id=post.id).first()
     warning = WarningRecord.query.filter_by(post_id=post.id, reply_id=None, review_reason=None).first()
 
-    author = User.query.get(post.user_id)
     from ..models import Collect
     role, uid = current_identity()
     return _ok({
@@ -264,7 +273,7 @@ def get_post(post_id):
         "content": post.content,
         "category_id": post.category_id,
         "category": Category.query.get(post.category_id).name if post.category_id else None,
-        "author_nickname": author.nickname if author else "匿名",
+        "author_nickname": alias(post.id, post.user_id),
         "sentiment": post.sentiment_label,
         "emergency": post.emergency,
         "topic_label": topi.topic_label if topi else None,
@@ -272,8 +281,8 @@ def get_post(post_id):
         "emotion_value": round(post.emotion_value, 2) if post.emotion_value is not None else 0.0,
         # 动态社区情感（原帖初始 + 评论加权 + 变化趋势）
         "dynamic_sentiment": _dynamic_sentiment(post.id),
-        "is_warning": warning is not None,
-        "warning_emergency": warning.emergency if warning else None,
+        "is_warning": role=="teacher" and warning is not None,
+        "warning_emergency": warning.emergency if role=="teacher" and warning else None,
         "create_time": post.create_time.strftime("%Y-%m-%d %H:%M") if post.create_time else None,
     })
 
@@ -303,5 +312,22 @@ def _dynamic_sentiment(post_id):
 @jwt_required()
 def list_categories():
     """板块列表。"""
-    cats = Category.query.filter_by(status=1).order_by(Category.sort).all()
-    return _ok([{"id": c.id, "name": c.name, "description": c.description} for c in cats])
+    return _ok(categories())
+
+
+@post_bp.delete("/<int:post_id>")
+@jwt_required()
+def withdraw(post_id):
+    import threading
+    from ..services.ml_service import reindex_search_async
+    role, uid = current_identity()
+    if role != "student":
+        return _fail("仅作者可删除", http=403)
+    post = Post.query.filter_by(id=post_id,user_id=uid,status=1).with_for_update().first()
+    if not post:
+        return _fail("帖子不存在或无权删除", http=404)
+    post.status = 2
+    db.session.commit()
+    threading.Thread(target=reindex_search_async,
+                     args=(current_app.config.get("ML_SEARCH_REINDEX_URL"),),daemon=True).start()
+    return _ok()

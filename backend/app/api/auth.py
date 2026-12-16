@@ -101,7 +101,7 @@ def login():
     identity = f"{role}:{user.id}"
     token = create_access_token(
         identity=identity,
-        additional_claims={"role": role, "name": display_name},
+        additional_claims={"role": role, "name": display_name, "version": getattr(user, "session_version", 0) or 0},
     )
     return _ok({
         "token": token,

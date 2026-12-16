@@ -53,12 +53,12 @@ def discussion(initial, comments, owner_id, now):
 
 
 def live_discussion(post, initial, now=None):
-    comments = Reply.query.filter_by(post_id=post.id).all()
+    comments = Reply.query.filter_by(post_id=post.id).filter(Reply.hidden.isnot(True)).all()
     mean, current = discussion(initial, comments, post.user_id, now or datetime.utcnow())
     return mean, current, len(comments)
 
 
-def update_post_dynamic_sentiment(post_id, now=None):
+def update_post_dynamic_sentiment(post_id, now=None, commit=True):
     """全量重算帖子的动态情感并更新 post_sentiment_state。"""
     post = Post.query.get(post_id)
     if not post:
@@ -75,7 +75,8 @@ def update_post_dynamic_sentiment(post_id, now=None):
     state.current_valence = round(current_valence, 4)
     state.comment_count = comment_count
     state.model_version = MODEL_VERSION
-    db.session.commit()
+    if commit:
+        db.session.commit()
     return state
 
 

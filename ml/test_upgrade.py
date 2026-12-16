@@ -108,5 +108,21 @@ class UpgradeTests(unittest.TestCase):
         self.assertEqual(out["emergency_confidence"],.7)
 
 
+class MaintenanceTests(unittest.TestCase):
+    def test_topic_batch_deduplication(self):
+        from topic.update_lda import batch
+        source = MagicMock()
+        source.read_text.return_value = '{"text":"测试"}\n{"text":"测 试"}'
+        seen=set()
+        self.assertEqual(list(batch([source],seen)),["测试"])
+        self.assertEqual(list(batch([source],seen)),[])
+
+    def test_calibration_keeps_ties(self):
+        from calibrate import choose
+        split=([0,1,2],[[1,0,0],[0,1,0],[0,0,1]])
+        self.assertEqual(choose(split,split,True)["policy"],(.4,.5))
+        self.assertEqual(choose(split,split,False)["policy"],(0,0))
+
+
 if __name__ == "__main__":
     unittest.main()
