@@ -20,9 +20,12 @@ try {
   if (!$WithoutModels) {
     Test-ProjectRuntime $ModelPython 'import torch,gensim,jieba,faiss,rank_bm25,sentence_transformers,pymysql,flask'
   }
-  $npm = (Get-Command npm.cmd).Source
+  $node = (Get-Command node.exe).Source
   if (!(Test-Path -LiteralPath "$root\frontend\node_modules\vite")) {throw 'Run npm ci in frontend'}
-  if ($CheckOnly) {return}
+  if ($CheckOnly) {
+    Write-Output 'Runtime checks passed'
+    return
+  }
   $ports = @(5000,5173)
   if (!$WithoutModels) { $ports += 5051..5054 }
   foreach ($port in $ports) {
@@ -40,7 +43,20 @@ try {
     }
   }
   Start-CommunityProcess backend $BackendPython '-u -m flask --app run run --no-reload --port 5000' "$root\backend"
-  Start-CommunityProcess frontend $npm 'run dev -- --strictPort --port 5173' "$root\frontend"
+  Start-CommunityProcess frontend $node 'node_modules/vite/bin/vite.js --host 127.0.0.1 --strictPort --port 5173' "$root\frontend"
+  $deadline = [DateTime]::UtcNow.AddSeconds(45)
+  while ([DateTime]::UtcNow -lt $deadline) {
+    try {
+      $health = Invoke-RestMethod -Uri 'http://127.0.0.1:5173/api/health' -TimeoutSec 2
+      if ($health.status -eq 'ok') {
+        Write-Output 'Web, API and MySQL ready at http://127.0.0.1:5173'
+        return
+      }
+    } catch {
+      Start-Sleep -Milliseconds 500
+    }
+  }
+  throw "Web/API readiness check timed out. See $logs"
 } finally {
   Pop-Location
 }

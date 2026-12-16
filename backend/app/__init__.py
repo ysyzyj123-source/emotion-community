@@ -77,4 +77,15 @@ def create_app(config_class=Config):
         with app.app_context():
             db.create_all()
 
+    @app.get("/api/health")
+    def health():
+        from sqlalchemy import text
+        from sqlalchemy.exc import SQLAlchemyError
+
+        try:
+            db.session.execute(text("SELECT 1"))
+        except SQLAlchemyError:
+            return {"status": "unavailable"}, 503
+        return {"status": "ok"}
+
     return app

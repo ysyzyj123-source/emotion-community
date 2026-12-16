@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getUnread } from './api/user'
-import { Outlet, useNavigate, Link } from 'react-router-dom'
+import { Outlet, useNavigate, Link, NavLink } from 'react-router-dom'
 import { getAuth, clearAuth } from './store/auth'
 
 const ROLE_NAME = { student: '学生', teacher: '老师', admin: '管理员' }
@@ -45,9 +45,9 @@ export default function App() {
     <div className="app">
       <header className="app-header">
         <Link to="/" style={{ textDecoration: 'none', color: 'inherit' }} className="app-title">Empathia · 大学生情感互助系统</Link>
-        <nav style={{ display: 'flex', gap: 16 }}>
+        <nav className="app-nav" aria-label="主导航">
           {navItems.map((n) => (
-            <Link key={n.to} to={n.to} style={{ color: 'inherit', textDecoration: 'none' }}>{n.label}</Link>
+            <NavLink key={n.to} to={n.to} end>{n.label}</NavLink>
           ))}
           {role === 'student' && <Link to="/profile?tab=messages" style={{color:'inherit'}}>消息{unread > 0 ? ' ('+unread+')' : ''}</Link>}
         </nav>
