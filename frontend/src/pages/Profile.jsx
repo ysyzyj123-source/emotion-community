@@ -6,7 +6,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { getProfile, getPointRecords, getActivity, markRead, renameProfile } from '../api/user'
 import { getAuth, saveAuth } from '../store/auth'
 
-const tabs = {posts:'我的帖子', replies:'我的回复', collections:'收藏', messages:'消息', points:'积分明细'}
+const tabs = {posts:'我的帖子', replies:'我的回复', collections:'收藏', messages:'消息', points:'积分明细', following:'我关注的进展'}
 const notify = () => window.dispatchEvent(new Event('profile-update'))
 
 export default function Profile() {
@@ -64,6 +64,7 @@ export default function Profile() {
   return <section className="student-profile">
     <header>
       <h2>{profile?.name || '个人中心'}</h2>
+      <Link to="/wellbeing">心灵空间</Link>
       <details className="password-change"><summary>修改密码</summary>
         <form onSubmit={async e=>{
           e.preventDefault()
@@ -101,11 +102,25 @@ export default function Profile() {
       : <article key={r.id}>
           {r.adopted && <strong>已采纳　</strong>}
           {tab==='messages' && !r.read && <button onClick={()=>read(r.id)}>标为已读</button>}
-          {r.post_id ? <Link to={`/post/${r.post_id}${tab === 'messages'
+          {r.kind === 'future_letter' ? <Link to="/wellbeing?tab=letters" onClick={()=>{if(!r.read)read(r.id)}}>{r.title}</Link> : r.post_id ? <Link to={`/post/${r.post_id}${tab === 'messages'
             ? r.kind === 'progress' ? '#progress' : r.reply_id ? `#reply-${r.reply_id}` : ''
-            : tab === 'replies' ? `#reply-${r.id}` : ''}`} onClick={()=>{if(tab==='messages' && !r.read) read(r.id)}}>{r.title}</Link>
+            : tab === 'replies' ? `#reply-${r.id}` : tab === 'following' ? '#progress' : ''}`} onClick={()=>{if(tab==='messages' && !r.read) read(r.id)}}>{r.title}</Link>
             : <span>{r.title} · 帖子已不可用</span>}
+          {tab === 'following' && <>
+            <p>{r.seeking_support === true ? '还想听建议' : r.seeking_support === false ? '告一段落' : '普通讨论'}</p>
+            <button disabled={saving} onClick={async () => {
+              setSaving(true)
+              setError('')
+              try {
+                await request.delete(`/post/${r.post_id}/follow`)
+                if (page > 1 && result.items.length === 1) setParams({ tab, page: String(page - 1) })
+                else setRefresh(n => n + 1)
+              } catch { setError('取消关注失败，请重试') }
+              finally { setSaving(false) }
+            }}>取消关注</button>
+          </>}
           {r.content && <p>{r.content}</p>}
+          {tab === 'following' && !r.content && <p>暂无公开进展</p>}
           <small>{new Date(r.time).toLocaleString()}{tab==='messages' && (r.read?' · 已读':' · 未读')}</small>
         </article>)}
     {result?.pages>1 && <footer>

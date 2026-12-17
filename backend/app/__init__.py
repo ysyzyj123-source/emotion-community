@@ -63,6 +63,7 @@ def create_app(config_class=Config):
     from .api.admin import admin_bp
     from .api.dashboard import dashboard_bp
     from .api.search import search_bp
+    from .api.wellbeing import wellbeing_bp
 
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(user_bp, url_prefix="/api/user")
@@ -72,6 +73,7 @@ def create_app(config_class=Config):
     app.register_blueprint(admin_bp, url_prefix="/api/admin")
     app.register_blueprint(dashboard_bp, url_prefix="/api/dashboard")
     app.register_blueprint(search_bp, url_prefix="/api/search")
+    app.register_blueprint(wellbeing_bp, url_prefix="/api/wellbeing")
 
     if app.config["AUTO_CREATE_TABLES"]:
         with app.app_context():

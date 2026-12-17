@@ -1,0 +1,26 @@
+.wellbeing { max-width: 980px; margin:auto; }
+.wellbeing header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:22px; border-radius:14px; background:#ebf5f3; }
+.wellbeing h2,.wellbeing h3,.wellbeing h4 { margin:0 0 12px; }
+.wellbeing header p { margin:0; }
+.wellbeing header span,.wellbeing small { color:#56736f; }
+.wellbeing nav,.well-row,.weather-picker { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:14px 0; }
+.wellbeing button,.hug-actions button { border:1px solid var(--border); border-radius:8px; background:white; color:var(--accent); padding:8px 12px; cursor:pointer; }
+.wellbeing button[aria-pressed=true],.hug-actions button[aria-pressed=true] { color:white; background:var(--accent); border-color:var(--accent); }
+.wellbeing button:disabled,.hug-actions button:disabled { opacity:.55; cursor:default; }
+.well-grid { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:14px; }
+.well-card { padding:20px; margin:0 0 14px; border:1px solid var(--border); border-radius:12px; min-width:0; }
+.calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; text-align:center; }
+.calendar-grid button { min-width:0; padding:6px 2px; display:grid; gap:4px; min-height:54px; }
+.calendar-grid button[aria-pressed=true] small { color:white; }
+.well-bar { display:grid; grid-template-columns:90px minmax(0,1fr) 45px; align-items:center; gap:8px; margin:14px 0; }
+.well-bar meter { width:100%; }
+.well-trend { display:flex; flex-wrap:wrap; gap:6px; }
+.well-trend div { padding:8px; background:#f2f7f6;border-radius:8px;display:grid;gap:4px; }
+.wellbeing form { display:grid; gap:12px; }
+.wellbeing input:not([type=checkbox]),.wellbeing textarea,.wellbeing select { border:1px solid var(--border); border-radius:8px; padding:10px;font:inherit;max-width:100%; }
+.wellbeing textarea { width:100%; resize:vertical; }
+.wellbeing article { border-top:1px solid var(--border); padding:16px 0; overflow-wrap:anywhere; }
+.well-text { white-space:pre-wrap; overflow-wrap:anywhere; }
+.well-error { color:#b33b38; }
+.hug-actions { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:12px 0; }
+@media(max-width:700px){.well-grid {grid-template-columns:1fr;} .well-card{padding:12px;} }

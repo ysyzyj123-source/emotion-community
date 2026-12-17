@@ -94,7 +94,13 @@ class EngineeringTests(unittest.TestCase):
         self.assertEqual(data("GET", path)["progress_text"], "现在准备继续调整")
         notifications = [r for r in data("GET", messages)["items"] if r["kind"] == "progress"]
         self.assertEqual(len(notifications), 1)
+        following = "/api/user/activity/following"
+        entries = data("GET", following)["items"]
+        self.assertEqual([row["post_id"] for row in entries], [first.id])
+        self.assertEqual(entries[0]["content"], data("GET", path)["progress_text"])
+        self.assertEqual(data("GET", following, owner)["total"], 0)
         data("DELETE", path + "/follow")
+        self.assertEqual(data("GET", following)["total"], 0)
         data("PUT", path + "/progress", owner, {"text": "已解决", "seeking_support": False})
         self.assertEqual(data("GET", seeking)["total"], 0)
         self.assertFalse(data("GET", path)["following"])

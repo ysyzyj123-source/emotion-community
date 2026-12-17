@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { createPost } from '../api/post'
+import { getAuth } from '../store/auth'
 
 const writingPrompts = [
   ['我只想说说', '最近发生了一件事，我想说说自己的感受。事情是这样的：'],
@@ -11,6 +12,11 @@ const writingPrompts = [
 export default function CreatePost() {
   const contentRef = useRef(null)
   const posting = useRef(false)
+  const key = `empathia:post-draft:${getAuth()?.userId}`
+  const [draft] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(key)) || {} } catch { return {} }
+  })
+  const [draftUnavailable, setDraftUnavailable] = useState(false)
 
   function insertPrompt(prompt) {
     setContent(current => current.trim() ? `${current}\n\n${prompt}` : prompt)
@@ -18,9 +24,9 @@ export default function CreatePost() {
   }
 
   const navigate = useNavigate()
-  const [seeking, setSeeking] = useState(false)
-  const [title, setTitle] = useState('')
-  const [content, setContent] = useState('')
+  const [seeking, setSeeking] = useState(draft.seeking ?? false)
+  const [title, setTitle] = useState(draft.title ?? '')
+  const [content, setContent] = useState(draft.content ?? '')
   const [error, setError] = useState('')
   const [result, setResult] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -30,6 +36,13 @@ export default function CreatePost() {
     const timer = setTimeout(() => navigate('/'), 1500)
     return () => clearTimeout(timer)
   }, [navigate, result])
+
+  useEffect(() => {
+    try {
+      if (result || (!title && !content && !seeking)) localStorage.removeItem(key)
+      else localStorage.setItem(key, JSON.stringify({ title, content, seeking }))
+    } catch { setDraftUnavailable(true) }
+  }, [key, title, content, seeking, result])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -43,6 +56,7 @@ export default function CreatePost() {
     setLoading(true)
     try {
       const res = await createPost({ title, content, seeking_support: seeking })
+      try { localStorage.removeItem(key) } catch {}
       setResult(res.data)
     } catch (err) {
       posting.current = false
@@ -88,6 +102,10 @@ export default function CreatePost() {
           <input type="checkbox" checked={seeking} disabled={loading} onChange={e => setSeeking(e.target.checked)} />
           希望收到建议或回应
         </label>
+        <p>发布后，社区用户可看到标题、正文和该帖中的匿名昵称。触发预警时，教师可在工作台查看相关内容并跟进。</p>
+        <p>{draftUnavailable ? '本机草稿暂不可用，请在离开前复制正文。' : '草稿保存在此浏览器的当前账号下，共用电脑可手动清除。'}</p>
+        <button type="button" disabled={loading || !(title || content || seeking)}
+          onClick={() => { setTitle(''); setContent(''); setSeeking(false); setError('') }}>清除草稿</button>
         {error && <p style={{ color: '#e74c3c' }}>{error}</p>}
         <button type="submit" disabled={loading} style={{ padding: '8px 20px' }}>
           {result ? '已发布' : loading ? '发布中...' : '发布'}

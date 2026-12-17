@@ -280,7 +280,7 @@ CREATE TABLE IF NOT EXISTS reply_like (
 CREATE TABLE IF NOT EXISTS inbox (
     id INTEGER NOT NULL AUTO_INCREMENT,
     user_id INTEGER NOT NULL,
-    post_id INTEGER NOT NULL,
+    post_id INTEGER,
     content VARCHAR(160) NOT NULL,
     kind VARCHAR(16),
     reply_id INTEGER,
@@ -341,4 +341,45 @@ CREATE TABLE IF NOT EXISTS post_return (
     post_id INTEGER NOT NULL PRIMARY KEY,
     first_at DATETIME NOT NULL,
     FOREIGN KEY (post_id) REFERENCES post(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS mood_day (
+	user_id INTEGER NOT NULL,
+	day DATE NOT NULL,
+	weather VARCHAR(16),
+	diary TEXT,
+	ai_label VARCHAR(16),
+	PRIMARY KEY (user_id, day),
+	FOREIGN KEY(user_id) REFERENCES user (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS future_letter (
+	id INTEGER NOT NULL AUTO_INCREMENT,
+	user_id INTEGER NOT NULL,
+	open_day DATE NOT NULL,
+	title VARCHAR(100) NOT NULL,
+	content TEXT NOT NULL,
+	notified BOOL NOT NULL,
+	created DATETIME NOT NULL,
+	PRIMARY KEY (id),
+	FOREIGN KEY(user_id) REFERENCES user (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS anonymous_hug (
+	user_id INTEGER NOT NULL,
+	post_id INTEGER NOT NULL,
+	kind VARCHAR(16),
+	PRIMARY KEY (user_id, post_id),
+	FOREIGN KEY(user_id) REFERENCES user (id),
+	FOREIGN KEY(post_id) REFERENCES post (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS warm_favorite (
+	user_id INTEGER NOT NULL,
+	reply_id INTEGER NOT NULL,
+	folder VARCHAR(32) NOT NULL,
+	created DATETIME NOT NULL,
+	PRIMARY KEY (user_id, reply_id),
+	FOREIGN KEY(user_id) REFERENCES user (id),
+	FOREIGN KEY(reply_id) REFERENCES reply (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

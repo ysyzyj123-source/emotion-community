@@ -2,7 +2,7 @@
 from flask import Blueprint, jsonify, request
 from sqlalchemy.exc import IntegrityError
 from .. import db
-from ..models import Post, Reply, Collect
+from ..models import Post, Reply, Collect, PostFollow
 from ..models.incentive import Inbox
 from flask_jwt_extended import jwt_required
 
@@ -108,10 +108,16 @@ def activity(kind):
         query = query.filter_by(user_id=uid).order_by(Post.id.desc())
     elif kind == "collections":
         query = query.join(Collect,Collect.post_id==Post.id).filter(Collect.user_id==uid).order_by(Collect.id.desc())
+    elif kind == "following":
+        query = query.join(PostFollow, PostFollow.post_id == Post.id).filter(
+            PostFollow.user_id == uid
+        ).order_by(db.func.coalesce(Post.progress_at, Post.create_time).desc(), Post.id.desc())
     elif kind == "replies":
         query = db.session.query(Post,Reply).join(Reply,Reply.post_id==Post.id).filter(
             Post.status==1,Reply.hidden.isnot(True),Reply.user_id==uid).order_by(Reply.id.desc())
     elif kind == "messages":
+        from .wellbeing import deliver_due_letters
+        deliver_due_letters(uid)
         query = Inbox.query.filter_by(user_id=uid).order_by(Inbox.id.desc())
     else:
         return jsonify(code=1,msg="未知栏目"),404
@@ -126,6 +132,11 @@ def activity(kind):
             items.append(dict(id=row.id,post_id=row.post_id if row.post_id in visible else None,
                               title=row.content,read=row.is_read,time=row.created.isoformat()+"Z",kind=row.kind,reply_id=row.reply_id))
         else:
+            if kind == "following":
+                items.append(dict(id=row.id, post_id=row.id, title=row.title,
+                                  content=row.progress_text, seeking_support=row.seeking_support,
+                                  time=(row.progress_at or row.create_time).isoformat()+"Z"))
+                continue
             post,reply = row if kind=="replies" else (row,None)
             items.append(dict(id=reply.id if reply else post.id,post_id=post.id,
                               title=post.title or post.content[:30],content=(reply or post).content[:150],
@@ -137,6 +148,9 @@ def activity(kind):
 @jwt_required()
 def unread():
     role,uid = current_identity()
+    if role == "student":
+        from .wellbeing import deliver_due_letters
+        deliver_due_letters(uid)
     count = Inbox.query.filter_by(user_id=uid,is_read=False).count() if role=="student" else 0
     return _ok({"count":count})
 

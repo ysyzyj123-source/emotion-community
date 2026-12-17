@@ -6,6 +6,7 @@ import { getPost } from '../api/post'
 import { listReplies, createReply, deleteReply, pinReply } from '../api/reply'
 import { getAuth } from '../store/auth'
 import { ReplyIdentity } from './Rewards'
+import HugActions from './HugActions'
 
 // 长文本展开（>50字，自动换行）
 function LongText({ text, maxLen = 50 }) {
@@ -120,6 +121,7 @@ export default function PostDetail() {
   const textareaRef = useRef(null)
 
   const [busy, setBusy] = useState(false)
+  const [warmIds, setWarmIds] = useState(null)
   const sequence = useRef(0)
   const load = async () => {
     const seq = ++sequence.current
@@ -139,6 +141,14 @@ export default function PostDetail() {
 
   // 删除评论：本人 或 老师/管理员 可见删除按钮
   const auth = getAuth()
+  useEffect(() => {
+    let active = true
+    setWarmIds(null)
+    if (auth?.role === 'student') request.get('/wellbeing/favorites').then(r => {
+      if (active) setWarmIds(new Set(r.data.items.map(x => x.reply_id)))
+    }).catch(() => {})
+    return () => { active = false }
+  }, [id, auth?.role])
   const canDelete = (r) => r.is_mine || auth?.role === 'teacher' || auth?.role === 'admin'
 
   const handleDelete = async (replyId) => {
@@ -222,6 +232,11 @@ export default function PostDetail() {
   }
   const actions = r => <span className="reply-actions">
     {auth?.role==='student'&&!r.is_mine&&<button onClick={e=>report(e,'reply',r.reply_id)}>举报</button>}
+    {auth?.role === 'student' && warmIds && <button disabled={busy} aria-pressed={warmIds.has(r.reply_id)} onClick={()=>interact(async()=>{
+      const path='/wellbeing/favorites/'+r.reply_id
+      if(warmIds.has(r.reply_id)) { await request.delete(path);setWarmIds(prev=>{const next=new Set(prev);next.delete(r.reply_id);return next}) }
+      else { await request.put(path,{});setWarmIds(prev=>new Set([...prev,r.reply_id])) }
+    })}>{warmIds.has(r.reply_id)?'已温暖收藏':'温暖收藏'}</button>}
     {r.adopted && <strong>楼主标记为有帮助</strong>}
     {r.pinned && <strong>楼主置顶</strong>}
     {r.can_pin && <button disabled={busy} aria-pressed={r.pinned}
@@ -296,6 +311,7 @@ export default function PostDetail() {
         作者：{post.author_nickname}　{post.create_time}　板块：{post.category}
       </p>
       <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.8 }}>{post.content}</p>
+      {auth?.role === 'student' && <HugActions key={id} postId={id} own={post.is_mine}/>}
       <section id="progress" aria-label="求助进展" style={{ scrollMarginTop: 80, margin: '16px 0',
         padding: 12, border: '1px solid #dbe8e4', borderRadius: 8 }}>
         {post.seeking_support !== null && <strong>{post.seeking_support ? '还想听建议' : '告一段落'}</strong>}

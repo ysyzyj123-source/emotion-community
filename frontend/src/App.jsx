@@ -39,7 +39,7 @@ export default function App() {
       ? [{ to: '/warning', label: '预警工作台' }, { to: '/trend', label: '趋势分析' }, { to: '/dashboard', label: '数据看板' }]
     : role === 'admin'
       ? [{ to: '/admin', label: '系统管理' }, { to: '/dashboard', label: '数据看板' }]
-      : [{ to: '/', label: '社区' }, { to: '/rewards/points', label: '积分商城' }, { to: '/rewards/help', label: '互助称号' }, { to: '/profile', label: '我的' }]
+      : [{ to: '/', label: '社区' }, { to: '/wellbeing', label: '心灵空间' }, { to: '/rewards/points', label: '积分商城' }, { to: '/rewards/help', label: '互助称号' }, { to: '/profile', label: '我的' }]
 
   return (
     <div className="app">

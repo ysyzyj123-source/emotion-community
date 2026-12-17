@@ -33,6 +33,8 @@ def upgrade_plan(connection):
         if table.name not in existing:
             continue
         columns = {c["name"]: c for c in inspector.get_columns(table.name)}
+        if table.name == "inbox" and not columns["post_id"]["nullable"]:
+            statements.append("ALTER TABLE inbox MODIFY COLUMN post_id INTEGER NULL")
         if table.name == "warning":
             for old, new in (("handler", "handled_by"), ("handle_time", "handled_at"),
                              ("handle_note", "handle_remark")):

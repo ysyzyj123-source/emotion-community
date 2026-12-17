@@ -1,0 +1,109 @@
+"""Private wellbeing regression: SQLite, no network or production data."""
+from datetime import date, timedelta
+from unittest import TestCase
+from unittest.mock import patch
+from flask_jwt_extended import create_access_token
+from app import create_app, db
+from app.models import User, Category, Post, Reply, WarningRecord, PointRecord, Inbox
+from app.models.wellbeing import FutureLetter, MoodDay
+from test_engineering import TestConfig
+from app.api.wellbeing import today
+
+
+class WellbeingTests(TestCase):
+    def setUp(self):
+        self.app = create_app(TestConfig)
+        self.ctx = self.app.app_context()
+        self.ctx.push()
+        db.session.add_all([User(nickname="owner", password="unused"), User(nickname="guest", password="unused"), Category(name="生活")])
+        db.session.commit()
+        db.session.add(Post(user_id=1, category_id=1, title="公开", content="正文"))
+        db.session.commit()
+        db.session.add(Reply(post_id=1, user_id=1, content="温暖回复"))
+        db.session.commit()
+        self.client = self.app.test_client()
+
+    def tearDown(self):
+        db.session.remove()
+        db.drop_all()
+        db.engine.dispose()
+        self.ctx.pop()
+
+    def call(self, method, path, data=None, uid=1, role="student", status=200):
+        token = create_access_token(identity=f"{role}:{uid}")
+        res = self.client.open("/api/"+path, method=method, json=data, headers={"Authorization": "Bearer "+token})
+        self.assertEqual(res.status_code,status,res.json)
+        return res.json.get("data")
+
+    def test_mood_privacy_and_correction(self):
+        d=today().isoformat()
+        path="wellbeing/moods/"+d
+        self.call("PUT",path,{"weather":"rain"})
+        with patch("app.api.wellbeing.analyze_sentiment",return_value={"sentiment":"负向","emergency":"紧急"}) as ai:
+            self.call("PUT",path,{"diary":"私人文字","analyze":True})
+            ai.assert_called_once_with("私人文字")
+        self.call("PUT",path,{"weather":"sunny"})
+        row=self.call("GET","wellbeing/moods")["items"][0]
+        self.assertEqual((row["weather"],row["ai_label"],row["diary"]),("sunny","负向","私人文字"))
+        self.assertEqual(self.call("GET","wellbeing/moods",uid=2)["items"],[])
+        self.call("GET","wellbeing/moods",role="teacher",status=403)
+        self.call("GET","wellbeing/moods",role="admin",status=403)
+        self.call("PUT",path,{"weather":"bad"},status=400)
+        self.call("DELETE",path)
+        self.assertEqual(self.call("GET","wellbeing/moods")["items"][0]["weather"],"sunny")
+        self.call("PUT",path,{"weather":None})
+        self.call("DELETE",path)
+        self.assertEqual(MoodDay.query.count(),0)
+        self.assertEqual(WarningRecord.query.count(),0)
+        self.assertEqual(PointRecord.query.count(),0)
+
+    def test_letters_sealed_and_delivered_once(self):
+        future=today()+timedelta(days=1)
+        letter=self.call("POST","wellbeing/letters",{"title":"秘密","content":"信件正文","open_day":future.isoformat()})["id"]
+        item=self.call("GET","wellbeing/letters")["items"][0]
+        self.assertIsNone(item["content"]); self.assertIsNone(item["title"])
+        self.assertEqual(self.call("GET","wellbeing/letters",uid=2)["items"],[])
+        self.call("DELETE",f"wellbeing/letters/{letter}",uid=2,status=404)
+        with patch("app.api.wellbeing.today",return_value=future):
+            for _ in range(2):
+                self.assertEqual(self.call("GET","user/unread")["count"],1)
+            self.assertEqual(self.call("GET","wellbeing/letters")["items"][0]["content"],"信件正文")
+            row=self.call("GET","user/activity/messages")["items"][0]
+            self.assertEqual(row["kind"],"future_letter")
+            self.assertIsNone(row["post_id"])
+            self.call("PUT","user/messages/read",{"id":row["id"]})
+            self.assertEqual(self.call("GET","user/unread")["count"],0)
+        self.call("DELETE",f"wellbeing/letters/{letter}")
+        self.assertEqual(FutureLetter.query.count(),0)
+
+    def test_hugs_anonymous_idempotent_no_points(self):
+        path="wellbeing/hugs/1"
+        self.call("PUT",path,{"kind":"hug"},status=403)
+        for kind in ("hug","hug","listen"):
+            result=self.call("PUT",path,{"kind":kind},uid=2)
+        self.assertEqual(result["counts"]["listen"],1)
+        self.assertEqual(result["counts"]["hug"],0)
+        owner=self.call("GET",path)
+        self.assertIsNone(owner["mine"])
+        self.assertEqual(set(owner),{"mine","counts"})
+        self.call("DELETE",path,uid=2)
+        self.call("PUT",path,{"kind":"company"},uid=2)
+        self.assertEqual(Inbox.query.filter_by(kind="hug").count(),1)
+        self.assertEqual(PointRecord.query.count(),0)
+
+    def test_warm_favorites_private_and_visibility(self):
+        path="wellbeing/favorites/1"
+        for folder in ("鼓励","陪伴"):
+            self.call("PUT",path,{"folder":folder},uid=2)
+        self.assertEqual(self.call("GET","wellbeing/favorites")["items"],[])
+        items=self.call("GET","wellbeing/favorites",uid=2)["items"]
+        self.assertEqual(len(items),1)
+        self.assertEqual(items[0]["folder"],"陪伴")
+        db.session.get(Reply,1).hidden=True
+        db.session.commit()
+        item=self.call("GET","wellbeing/favorites",uid=2)["items"][0]
+        self.assertIsNone(item["content"]);self.assertIsNone(item["post_id"])
+        self.call("PUT",path,{},status=404)
+        self.call("DELETE",path,uid=2)
+        self.assertEqual(self.call("GET","wellbeing/favorites",uid=2)["items"],[])
+        self.assertEqual(PointRecord.query.count(),0)
