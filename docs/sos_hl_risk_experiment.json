@@ -1,0 +1,178 @@
+{
+  "source": "https://github.com/HongzhiQ/SupervisedVsLLM-EfficacyEval",
+  "source_labels": {
+    "0": "低自杀风险",
+    "1": "高自杀风险"
+  },
+  "interpretation": "Public high risk and Empathia urgent are distinct endpoints. External records and candidate weights remain local.",
+  "adopted": false,
+  "binary_only": {
+    "audit": {
+      "val": {
+        "sha256": "3c0de914ee0cb6e9a539f681cd3f06024f7834f293d8df7174b3d5d01396853b",
+        "0": 125,
+        "1": 124,
+        "excluded": 1
+      },
+      "train": {
+        "sha256": "2a45b2a54f44d5e017c591e77952d62594b727c3cc803cf6aa0f175c65a3f878",
+        "0": 521,
+        "excluded": 3,
+        "1": 475
+      }
+    },
+    "encoder": "v3_multidomain",
+    "threshold": 0.5,
+    "evaluation": {
+      "official_validation": {
+        "candidate": {
+          "accuracy": 0.6626506024096386,
+          "macro_f1": 0.6623837809917356,
+          "precision_high": 0.6694915254237288,
+          "recall_high": 0.6370967741935484,
+          "confusion": [
+            [
+              86,
+              39
+            ],
+            [
+              45,
+              79
+            ]
+          ],
+          "roc_auc": 0.74
+        },
+        "current_urgent_signal": {
+          "accuracy": 0.42971887550200805,
+          "macro_f1": 0.38801578510108004,
+          "precision_high": 0.35,
+          "recall_high": 0.1693548387096774,
+          "confusion": [
+            [
+              86,
+              39
+            ],
+            [
+              103,
+              21
+            ]
+          ]
+        }
+      },
+      "campus_gold_urgent": {
+        "candidate": {
+          "accuracy": 0.3550488599348534,
+          "macro_f1": 0.2987309644670051,
+          "precision_high": 0.05945945945945946,
+          "recall_high": 0.3142857142857143,
+          "confusion": [
+            [
+              98,
+              174
+            ],
+            [
+              24,
+              11
+            ]
+          ],
+          "roc_auc": 0.35556722689075626
+        },
+        "current_urgent_signal": {
+          "accuracy": 0.9706840390879479,
+          "macro_f1": 0.9180920760086562,
+          "precision_high": 1.0,
+          "recall_high": 0.7428571428571429,
+          "confusion": [
+            [
+              272,
+              0
+            ],
+            [
+              9,
+              26
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "mixed_comparison": {
+    "campus_training_count": 3382,
+    "external_training_count": 996,
+    "external_sample_weight": 0.2,
+    "comparison": {
+      "campus_only": {
+        "campus_gold": {
+          "accuracy": 0.9283387622149837,
+          "macro_f1": 0.7688885847248836,
+          "precision_high": 0.8823529411764706,
+          "recall_high": 0.42857142857142855,
+          "confusion": [
+            [
+              270,
+              2
+            ],
+            [
+              20,
+              15
+            ]
+          ],
+          "roc_auc": 0.8840336134453781
+        },
+        "official_validation": {
+          "accuracy": 0.4578313253012048,
+          "macro_f1": 0.4219956325119934,
+          "precision_high": 0.4126984126984127,
+          "recall_high": 0.20967741935483872,
+          "confusion": [
+            [
+              88,
+              37
+            ],
+            [
+              98,
+              26
+            ]
+          ],
+          "roc_auc": 0.4419354838709677
+        }
+      },
+      "campus_plus_external": {
+        "campus_gold": {
+          "accuracy": 0.6579804560260586,
+          "macro_f1": 0.5648916784774246,
+          "precision_high": 0.23076923076923078,
+          "recall_high": 0.8571428571428571,
+          "confusion": [
+            [
+              172,
+              100
+            ],
+            [
+              5,
+              30
+            ]
+          ],
+          "roc_auc": 0.8150210084033613
+        },
+        "official_validation": {
+          "accuracy": 0.5903614457831325,
+          "macro_f1": 0.5494891443167306,
+          "precision_high": 0.555,
+          "recall_high": 0.8951612903225806,
+          "confusion": [
+            [
+              36,
+              89
+            ],
+            [
+              13,
+              111
+            ]
+          ],
+          "roc_auc": 0.7015483870967743
+        }
+      }
+    }
+  }
+}
