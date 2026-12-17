@@ -29,3 +29,4 @@ class AdminLog(db.Model):
     created = db.Column(db.DateTime, default=datetime.utcnow)
 
 from .wellbeing import MoodDay, FutureLetter, AnonymousHug, WarmFavorite
+from .support import SupportCase, SupportMessage, ConsultationSlot, ConsultationBooking, TeacherResponse, TeacherPresence

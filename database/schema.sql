@@ -383,3 +383,76 @@ CREATE TABLE IF NOT EXISTS warm_favorite (
 	FOREIGN KEY(user_id) REFERENCES user (id),
 	FOREIGN KEY(reply_id) REFERENCES reply (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS support_case (
+	id INTEGER NOT NULL AUTO_INCREMENT,
+	student_id INTEGER NOT NULL,
+	teacher_id INTEGER NOT NULL,
+	warning_id INTEGER,
+	origin VARCHAR(16) NOT NULL,
+	status VARCHAR(16) NOT NULL,
+	introduction TEXT NOT NULL,
+	teacher_note TEXT,
+	student_unread BOOL NOT NULL,
+	teacher_unread BOOL NOT NULL,
+	rating INTEGER,
+	feedback TEXT,
+	created DATETIME NOT NULL,
+	updated DATETIME NOT NULL,
+	PRIMARY KEY (id),
+	FOREIGN KEY(student_id) REFERENCES user (id),
+	FOREIGN KEY(teacher_id) REFERENCES teacher (id),
+	UNIQUE (warning_id),
+	FOREIGN KEY(warning_id) REFERENCES warning (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS support_message (
+	id INTEGER NOT NULL AUTO_INCREMENT,
+	case_id INTEGER NOT NULL,
+	sender_role VARCHAR(16) NOT NULL,
+	content TEXT NOT NULL,
+	created DATETIME NOT NULL,
+	PRIMARY KEY (id),
+	FOREIGN KEY(case_id) REFERENCES support_case (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS consultation_slot (
+	id INTEGER NOT NULL AUTO_INCREMENT,
+	teacher_id INTEGER NOT NULL,
+	starts_at DATETIME NOT NULL,
+	mode VARCHAR(120) NOT NULL,
+	enabled BOOL NOT NULL,
+	PRIMARY KEY (id),
+	CONSTRAINT uq_teacher_slot_start UNIQUE (teacher_id, starts_at),
+	FOREIGN KEY(teacher_id) REFERENCES teacher (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS consultation_booking (
+	id INTEGER NOT NULL AUTO_INCREMENT,
+	slot_id INTEGER NOT NULL,
+	student_id INTEGER NOT NULL,
+	status VARCHAR(16) NOT NULL,
+	reason TEXT NOT NULL,
+	created DATETIME NOT NULL,
+	PRIMARY KEY (id),
+	FOREIGN KEY(slot_id) REFERENCES consultation_slot (id),
+	FOREIGN KEY(student_id) REFERENCES user (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS teacher_response (
+	id INTEGER NOT NULL AUTO_INCREMENT,
+	post_id INTEGER NOT NULL,
+	teacher_id INTEGER NOT NULL,
+	content TEXT NOT NULL,
+	created DATETIME NOT NULL,
+	PRIMARY KEY (id),
+	FOREIGN KEY(post_id) REFERENCES post (id),
+	FOREIGN KEY(teacher_id) REFERENCES teacher (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS teacher_presence (
+	teacher_id INTEGER NOT NULL,
+	seen_at DATETIME NOT NULL,
+	PRIMARY KEY (teacher_id),
+	FOREIGN KEY(teacher_id) REFERENCES teacher (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

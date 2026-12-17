@@ -1,0 +1,30 @@
+.support-page { max-width:1050px; margin:auto; }
+.support-header { background:#ebf5f3; border-radius:14px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:20px; }
+.support-header h2,.support-card h3 {margin:0 0 12px;}
+.support-header p {margin:0;}
+.support-tabs,.support-actions {display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;}
+.support-page button,.teacher-responses button,.invite-action button {border:1px solid var(--border);border-radius:8px;color:var(--accent);background:#fff;padding:8px 12px;cursor:pointer;}
+.support-page button[aria-pressed=true] {background:var(--accent);color:white;}
+.support-page button:disabled,.teacher-responses button:disabled {opacity:.5;cursor:default;}
+.support-card {padding:18px;border:1px solid var(--border);border-radius:12px;margin-bottom:14px;min-width:0;}
+.support-layout {display:grid;grid-template-columns:minmax(200px,1fr) minmax(0,2fr);gap:14px;align-items:start;}
+.support-page form,.teacher-responses form {display:grid;gap:10px;margin:12px 0;}
+.support-page input,.support-page select,.support-page textarea,.teacher-responses textarea {max-width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;font:inherit;}
+.support-page textarea,.teacher-responses textarea {width:100%;resize:vertical;}
+.support-list-item {display:grid;gap:5px;width:100%;text-align:left;margin:8px 0;overflow-wrap:anywhere;}
+.support-list-item small {font-size:12px;}
+.support-text {white-space:pre-wrap;overflow-wrap:anywhere;}
+.support-chat {max-height:440px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:#f3f8f7;border-radius:10px;margin:12px 0;}
+.support-chat article {background:white;padding:10px;border-radius:10px;max-width:85%;align-self:flex-start;}
+.support-chat article.mine {background:#d7eee9;align-self:flex-end;}
+.support-chat p {margin:4px 0;}
+.support-chat small,.support-card small {color:#566c68;}
+.support-slot {border-top:1px solid var(--border);padding:12px 0;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;}
+.support-feedback {border-top:1px solid var(--border);margin-top:12px;}
+.support-error {color:#b43e38;}
+.support-privacy {padding:12px;border:1px solid var(--border);border-radius:10px;color:#455e59;}
+.teacher-responses {border:1px solid #cbded9;border-radius:10px;padding:14px;margin:15px 0;background:#f5faf9;}
+.teacher-responses h3 {margin:0 0 10px;}
+.teacher-responses article {padding:10px;border-top:1px solid var(--border);}
+.teacher-responses .teacher-badge {color:#21645c;font-weight:bold;}
+@media(max-width:700px){.support-layout{grid-template-columns:1fr;}.support-card{padding:12px;}}

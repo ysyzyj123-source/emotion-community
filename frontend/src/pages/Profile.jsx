@@ -64,7 +64,7 @@ export default function Profile() {
   return <section className="student-profile">
     <header>
       <h2>{profile?.name || '个人中心'}</h2>
-      <Link to="/wellbeing">心灵空间</Link>
+      <Link to="/wellbeing">心灵空间</Link> <Link to="/support">教师支持</Link>
       <details className="password-change"><summary>修改密码</summary>
         <form onSubmit={async e=>{
           e.preventDefault()
@@ -102,7 +102,7 @@ export default function Profile() {
       : <article key={r.id}>
           {r.adopted && <strong>已采纳　</strong>}
           {tab==='messages' && !r.read && <button onClick={()=>read(r.id)}>标为已读</button>}
-          {r.kind === 'future_letter' ? <Link to="/wellbeing?tab=letters" onClick={()=>{if(!r.read)read(r.id)}}>{r.title}</Link> : r.post_id ? <Link to={`/post/${r.post_id}${tab === 'messages'
+          {['support','support_booking'].includes(r.kind) ? <Link to={r.kind==='support_booking'?'/support?tab=appointments':'/support'} onClick={()=>{if(!r.read)read(r.id)}}>{r.title}</Link> : r.kind === 'future_letter' ? <Link to="/wellbeing?tab=letters" onClick={()=>{if(!r.read)read(r.id)}}>{r.title}</Link> : r.post_id ? <Link to={`/post/${r.post_id}${tab === 'messages'
             ? r.kind === 'progress' ? '#progress' : r.reply_id ? `#reply-${r.reply_id}` : ''
             : tab === 'replies' ? `#reply-${r.id}` : tab === 'following' ? '#progress' : ''}`} onClick={()=>{if(tab==='messages' && !r.read) read(r.id)}}>{r.title}</Link>
             : <span>{r.title} · 帖子已不可用</span>}

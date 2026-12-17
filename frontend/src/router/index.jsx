@@ -7,6 +7,7 @@ import PostDetail from '../pages/PostDetail'
 import CreatePost from '../pages/CreatePost'
 import Profile from '../pages/Profile'
 import Wellbeing from '../pages/Wellbeing'
+import SupportCenter from '../pages/SupportCenter'
 import Rewards from '../pages/Rewards'
 import WarningBoard from '../pages/WarningBoard'
 import TrendAnalysis from '../pages/TrendAnalysis'
@@ -35,6 +36,7 @@ const router = createBrowserRouter([
       { path: 'post/:id', element: <PostDetail /> },
       { path: 'post/new', element: <RequireAuth roles={['student']}><CreatePost /></RequireAuth> },
       { path: 'profile', element: <Profile /> },
+      { path: 'support', element: <RequireAuth roles={['student','teacher']}><SupportCenter /></RequireAuth> },
       { path: 'wellbeing', element: <RequireAuth roles={['student']}><Wellbeing /></RequireAuth> },
       { path: 'rewards/points', element: <RequireAuth roles={['student']}><Rewards key="points" currency="points" /></RequireAuth> },
       { path: 'rewards/help', element: <RequireAuth roles={['student']}><Rewards key="help" currency="help" /></RequireAuth> },

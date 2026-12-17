@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { listPosts, listCategories, searchPosts } from '../api/post'
+import {getAuth} from '../store/auth'
 
 const CAT_LABEL = { 正向: '#2e8b57', 负向: '#e74c3c', 中性: '#888' }
 const EMERGENCY_LABEL = { 紧急: '#d33', 关注: '#e6a23c', 正常: '#999' }
@@ -69,7 +70,7 @@ export default function PostList() {
             style={{ padding: '6px 14px', fontWeight: activeCat === c.id ? 700 : 400 }}
           >{c.name}</button>
         ))}
-        <Link to="/post/new" style={{ marginLeft: 'auto', padding: '6px 14px', background: '#4a90d9', color: '#fff', textDecoration: 'none', borderRadius: 4 }}>发帖</Link>
+        {getAuth()?.role === 'student' && <Link to="/post/new" style={{ marginLeft: 'auto', padding: '6px 14px', background: '#4a90d9', color: '#fff', textDecoration: 'none', borderRadius: 4 }}>发帖</Link>}
       </div>
 
       {loading && <p>加载中...</p>}

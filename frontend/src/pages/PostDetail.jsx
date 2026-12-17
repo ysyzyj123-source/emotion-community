@@ -7,6 +7,7 @@ import { listReplies, createReply, deleteReply, pinReply } from '../api/reply'
 import { getAuth } from '../store/auth'
 import { ReplyIdentity } from './Rewards'
 import HugActions from './HugActions'
+import TeacherResponses from './TeacherResponses'
 
 // 长文本展开（>50字，自动换行）
 function LongText({ text, maxLen = 50 }) {
@@ -392,6 +393,7 @@ export default function PostDetail() {
       <hr style={{ margin: '24px 0' }} />
 
       {missingReply && <p role="status">这条回复已删除或不可见。</p>}
+      <TeacherResponses key={id} postId={id} role={auth?.role}/>
       <h3>回复（{replies.reduce((n,r)=>n+1+r.children.length,0)}）</h3>
       {replies.length === 0 && <p style={{ color: '#999' }}>还没有回复，来做第一个回应的人吧</p>}
       {(() => {

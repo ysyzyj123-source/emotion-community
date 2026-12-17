@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getUnread } from './api/user'
+import request from './api/request'
 import { Outlet, useNavigate, Link, NavLink } from 'react-router-dom'
 import { getAuth, clearAuth } from './store/auth'
 
@@ -11,6 +12,7 @@ export default function App() {
   const role = auth?.role
 
   const [unread, setUnread] = useState(0)
+  const [supportCount, setSupportCount] = useState(0)
   const [displayName, setDisplayName] = useState(auth?.name)
   useEffect(() => {
     if (role !== 'student') return
@@ -29,6 +31,15 @@ export default function App() {
     }
   }, [role, auth?.userId])
 
+  useEffect(() => {
+    if (!['student','teacher'].includes(role)) return
+    let active=true
+    const refresh=()=>request.get('/support/summary').then(r=>{if(active)setSupportCount(r.data.count)}).catch(()=>{})
+    refresh()
+    const timer=setInterval(refresh,30000)
+    window.addEventListener('support-update',refresh)
+    return ()=>{active=false;clearInterval(timer);window.removeEventListener('support-update',refresh)}
+  },[role,auth?.userId])
   const handleLogout = () => {
     clearAuth()
     navigate('/login')
@@ -36,10 +47,10 @@ export default function App() {
 
   // 根据角色显示的导航项
   const navItems = role === 'teacher'
-      ? [{ to: '/warning', label: '预警工作台' }, { to: '/trend', label: '趋势分析' }, { to: '/dashboard', label: '数据看板' }]
+      ? [{ to: '/warning', label: '预警工作台' }, { to: '/support', label: '师生关怀'+(supportCount?' ('+supportCount+')':'') }, { to: '/', label: '社区' }, { to: '/trend', label: '趋势分析' }, { to: '/dashboard', label: '数据看板' }]
     : role === 'admin'
       ? [{ to: '/admin', label: '系统管理' }, { to: '/dashboard', label: '数据看板' }]
-      : [{ to: '/', label: '社区' }, { to: '/wellbeing', label: '心灵空间' }, { to: '/rewards/points', label: '积分商城' }, { to: '/rewards/help', label: '互助称号' }, { to: '/profile', label: '我的' }]
+      : [{ to: '/', label: '社区' }, { to: '/wellbeing', label: '心灵空间' }, { to: '/support', label: '教师支持'+(supportCount?' ('+supportCount+')':'') }, { to: '/rewards/points', label: '积分商城' }, { to: '/rewards/help', label: '互助称号' }, { to: '/profile', label: '我的' }]
 
   return (
     <div className="app">

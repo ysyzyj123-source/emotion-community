@@ -1,4 +1,7 @@
 import { useEffect, useState, useRef } from 'react'
+import {Link} from 'react-router-dom'
+import request from '../api/request'
+import {getAuth} from '../store/auth'
 import { listWarnings, warningStats, getWarning, updateWarningStatus, submitFeedback } from '../api/warning'
 
 const STATUS_TEXT = { pending: '待处理', following: '跟进中', resolved: '已处理' }
@@ -16,6 +19,8 @@ export default function WarningBoard() {
   const [status, setStatus] = useState('pending')
   const [remark, setRemark] = useState('')
   const [msg, setMsg] = useState('')
+  const [inviteText,setInviteText]=useState('你好，如果你愿意，我可以听听你的感受。是否愿意与我私下沟通？')
+  const [inviting,setInviting]=useState(false)
 
   // AI 反馈 state
   const [fb, setFb] = useState({
@@ -209,6 +214,19 @@ export default function WarningBoard() {
             <summary>跟进历史（{selected.history.length}）</summary>
             {selected.history.map((h,i)=><p key={i}>{new Date(h.time).toLocaleString()} · 教师 #{h.teacher_id} · {STATUS_TEXT[h.status]} · {h.outcome || '未判断'}<br/>{h.remark || '无备注'}</p>)}
           </details>}
+          <section className="invite-action" style={{margin:'16px 0',padding:12,border:'1px solid #d9e6e4',borderRadius:8}}>
+            <h4>主动关怀邀请</h4>
+            <p>先保存本人对该预警的人工复核结果（关注或紧急，状态为跟进中），再重新打开详情发送邀请。邀请不替代紧急预警处置。</p>
+            {selected.handling?.status==='following' && ['关注','紧急'].includes(selected.review_outcome) && Number(selected.handling?.handled_by)===Number(getAuth()?.userId) && <>
+              <textarea rows={3} maxLength={1000} value={inviteText} onChange={e=>setInviteText(e.target.value)} aria-label="关怀邀请内容" style={{width:'100%'}}/>
+              <button disabled={inviting||!inviteText.trim()} onClick={async()=>{
+                setInviting(true)
+                try{await request.post('/support/invitations/'+selected.warning_id,{introduction:inviteText});setMsg('关怀邀请已发送，等待学生自主选择。');window.dispatchEvent(new Event('support-update'))}
+                catch(e){setMsg(e.response?.data?.msg||'发送失败')}finally{setInviting(false)}
+              }}>发送关怀邀请</button>
+            </>}
+            <Link to="/support" style={{marginLeft:10}}>前往师生关怀工作台</Link>
+          </section>
           {/* 处理 */}
           <div style={{ borderTop: '1px solid #eee', paddingTop: 12, marginTop: 12 }}>
             <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
