@@ -1,10 +1,11 @@
 import request from '../api/request'
 import { useEffect, useRef, useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useLocation } from 'react-router-dom'
 import { collectPost, reactToReply } from '../api/user'
 import { getPost } from '../api/post'
-import { listReplies, createReply, deleteReply } from '../api/reply'
+import { listReplies, createReply, deleteReply, pinReply } from '../api/reply'
 import { getAuth } from '../store/auth'
+import { ReplyIdentity } from './Rewards'
 
 // 长文本展开（>50字，自动换行）
 function LongText({ text, maxLen = 50 }) {
@@ -25,18 +26,22 @@ function LongText({ text, maxLen = 50 }) {
 }
 
 // 主楼（顶层评论）+ 主楼下的回复（两层，不递归）
-function ReplyItem({ reply, actions, postId, onReplyTarget, targetId, canDelete, handleDelete }) {
+function ReplyItem({ reply, actions, onReplyTarget, targetId, canDelete, handleDelete, highlighted, anchorReply }) {
   const [visible, setVisible] = useState(3) // 默认显示3条，展开分10条一档
   const children = reply.children || []
+  const highlightedChild = children.findIndex(child => child.reply_id === anchorReply)
+  const shown = Math.max(visible, highlightedChild + 1)
 
   return (
-    <div style={{ border: '1px solid #eee', padding: 10, marginBottom: 8, borderRadius: 4 }}>
+    <div id={`reply-${reply.reply_id}`} style={{ border: '1px solid #eee', padding: 10, marginBottom: 8,
+      borderRadius: 4, scrollMarginTop: 80, outline: highlighted === reply.reply_id ? '2px solid #4a90d9' : undefined }}>
       {/* 主楼评论 */}
       <p
+        className={[reply.appearance?.bubble?.id, reply.appearance?.font?.id].filter(Boolean).join(' ')}
         onClick={() => onReplyTarget(reply.reply_id, reply.content)}
         style={{
           margin: '0 0 4px', cursor: 'pointer',
-          background: targetId === reply.reply_id ? '#f0f7ff' : 'transparent',
+          background: targetId === reply.reply_id ? '#f0f7ff' : undefined,
           padding: '2px 6px', borderRadius: 4,
           whiteSpace: 'pre-wrap', wordBreak: 'break-all',
         }}
@@ -45,7 +50,7 @@ function ReplyItem({ reply, actions, postId, onReplyTarget, targetId, canDelete,
       </p>
       <span style={{ fontSize: 12, color: '#999' }}>
         {reply.is_mine && <span style={{ color: '#2e8b57', fontWeight: 600, marginRight: 4 }}>[我]</span>}
-        {reply.author_nickname}　{reply.create_time}
+        <ReplyIdentity appearance={reply.appearance} name={reply.author_nickname} />　{reply.create_time}
         {actions(reply)}
         {canDelete(reply) && (
           <span onClick={(e) => { e.stopPropagation(); handleDelete(reply.reply_id) }}
@@ -56,17 +61,19 @@ function ReplyItem({ reply, actions, postId, onReplyTarget, targetId, canDelete,
       {/* 主楼下的回复（平铺，不递归；默认3条，展开每次最多10条，再多余继续折叠） */}
       {children.length > 0 && (
         <div style={{ marginTop: 8, paddingLeft: 12, borderLeft: '2px solid #eee' }}>
-          {children.slice(0, visible).map((c) => (
-            <div key={c.reply_id} style={{ padding: '4px 0' }}>
+          {children.slice(0, shown).map((c) => (
+            <div key={c.reply_id} id={`reply-${c.reply_id}`} style={{ padding: '4px 0', scrollMarginTop: 80,
+              outline: highlighted === c.reply_id ? '2px solid #4a90d9' : undefined }}>
               <p
+                className={[c.appearance?.bubble?.id, c.appearance?.font?.id].filter(Boolean).join(' ')}
                 onClick={() => onReplyTarget(c.reply_id, c.content)}
-                style={{ margin: '0 0 2px', cursor: 'pointer', background: targetId === c.reply_id ? '#f0f7ff' : 'transparent', padding: '2px 6px', borderRadius: 4, whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}
+                style={{ margin: '0 0 2px', cursor: 'pointer', background: targetId === c.reply_id ? '#f0f7ff' : undefined, padding: '2px 6px', borderRadius: 4, whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}
               >
                 <LongText text={c.content} />
               </p>
               <span style={{ fontSize: 12, color: '#999' }}>
                 {c.is_mine && <span style={{ color: '#2e8b57', fontWeight: 600, marginRight: 4 }}>[我]</span>}
-                {c.author_nickname}　
+                <ReplyIdentity appearance={c.appearance} name={c.author_nickname} />　
                 {c.reply_to_nickname && <span style={{ color: '#3c8dff' }}>回复@{c.reply_to_nickname}</span>}　{c.create_time}
                 {actions(c)}
                 {canDelete(c) && (
@@ -76,9 +83,9 @@ function ReplyItem({ reply, actions, postId, onReplyTarget, targetId, canDelete,
               </span>
             </div>
           ))}
-          {visible < children.length && (
-            <span onClick={() => setVisible(v => v + 10)} style={{ color: '#3c8dff', cursor: 'pointer', fontSize: 12 }}>
-              展开{Math.min(10, children.length - visible)}条回复 ▾
+          {shown < children.length && (
+            <span onClick={() => setVisible(shown + 10)} style={{ color: '#3c8dff', cursor: 'pointer', fontSize: 12 }}>
+              展开{Math.min(10, children.length - shown)}条回复 ▾
             </span>
           )}
           {visible >= children.length && children.length > 3 && (
@@ -92,8 +99,16 @@ function ReplyItem({ reply, actions, postId, onReplyTarget, targetId, canDelete,
   )
 }
 
+const threadPinned = r => r.pinned || r.children?.some(child => child.pinned)
+
 export default function PostDetail() {
   const { id } = useParams()
+  const { hash } = useLocation()
+  const replyAnchor = /^#reply-([1-9][0-9]*)$/.exec(hash)
+  const highlighted = replyAnchor ? Number(replyAnchor[1]) : null
+  const lastAnchor = useRef('')
+  const [progressDraft, setProgressDraft] = useState(null)
+  const [highlightActive, setHighlightActive] = useState(false)
   const [post, setPost] = useState(null)
   const [replies, setReplies] = useState([])
   const [replyContent, setReplyContent] = useState('')
@@ -113,8 +128,9 @@ export default function PostDetail() {
       if (sequence.current !== seq) return
       setPost(p.data)
       const rows = r.data.items || []
-      rows.sort((a,b) => Number(b.adopted || b.children?.some(c=>c.adopted) || false) -
-                         Number(a.adopted || a.children?.some(c=>c.adopted) || false))
+      rows.sort((a, b) => Number(Boolean(threadPinned(b))) - Number(Boolean(threadPinned(a))) ||
+        Number(Boolean(b.adopted || b.children?.some(c => c.adopted))) -
+        Number(Boolean(a.adopted || a.children?.some(c => c.adopted))))
       setReplies(rows)
     } catch (err) {
       if (sequence.current === seq) setError(err?.response?.data?.msg || '加载失败')
@@ -143,9 +159,38 @@ export default function PostDetail() {
     setMsg('')
     setReplyTarget(null)
     setReplyContent('')
+    setProgressDraft(null)
+    setJustRepliedId(null)
+    lastAnchor.current = ''
     load()
     return () => { sequence.current++ }
   }, [id])
+
+  useEffect(() => {
+    if (post?.is_mine && post.post_id === Number(id)) request.put(`/post/${id}/return`).catch(() => {})
+  }, [id, post?.is_mine, post?.post_id])
+
+  const missingReply = !!(post && highlighted && !replies.some(r =>
+    r.reply_id === highlighted || r.children.some(child => child.reply_id === highlighted)))
+  useEffect(() => {
+    if (!post || (!highlighted && hash !== '#progress')) {
+      lastAnchor.current = ''
+      return
+    }
+    const anchor = `${id}${hash}`
+    if (lastAnchor.current === anchor || missingReply) return
+    const element = document.getElementById(highlighted ? `reply-${highlighted}` : 'progress')
+    if (!element) return
+    lastAnchor.current = anchor
+    element.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    setHighlightActive(true)
+  }, [id, hash, post, replies, highlighted, missingReply])
+
+  useEffect(() => {
+    if (!highlightActive) return
+    const timer = setTimeout(() => setHighlightActive(false), 2500)
+    return () => clearTimeout(timer)
+  }, [highlightActive, id, hash])
 
   async function interact(task) {
     if (busy) return
@@ -177,7 +222,12 @@ export default function PostDetail() {
   }
   const actions = r => <span className="reply-actions">
     {auth?.role==='student'&&!r.is_mine&&<button onClick={e=>report(e,'reply',r.reply_id)}>举报</button>}
-    {r.adopted && <strong>✓ 楼主采纳</strong>}
+    {r.adopted && <strong>楼主标记为有帮助</strong>}
+    {r.pinned && <strong>楼主置顶</strong>}
+    {r.can_pin && <button disabled={busy} aria-pressed={r.pinned}
+      onClick={() => interact(() => pinReply(r.reply_id, !r.pinned))}>
+      {r.pinned ? '取消置顶' : '置顶'}
+    </button>}
     {r.result === '友善' && <span>友善回应</span>}
     {auth?.role === 'student' && !r.is_mine
       ? <button disabled={busy} aria-pressed={r.liked}
@@ -186,9 +236,9 @@ export default function PostDetail() {
         </button>
       : <span>赞 {r.like_count || 0}</span>}
     {r.can_adopt && <button disabled={busy} onClick={() => {
-      if (window.confirm('将这条回复选为最佳回复？采纳后不能更换。'))
+      if (window.confirm('将这条回复标记为有帮助？每篇帖子只能标记一条，确认后不能更换。'))
         interact(() => reactToReply(r.reply_id,'adopt',true))
-    }}>采纳</button>}
+    }}>这条对我有帮助</button>}
   </span>
 
   const handleReply = async (e) => {
@@ -246,6 +296,38 @@ export default function PostDetail() {
         作者：{post.author_nickname}　{post.create_time}　板块：{post.category}
       </p>
       <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.8 }}>{post.content}</p>
+      <section id="progress" aria-label="求助进展" style={{ scrollMarginTop: 80, margin: '16px 0',
+        padding: 12, border: '1px solid #dbe8e4', borderRadius: 8 }}>
+        {post.seeking_support !== null && <strong>{post.seeking_support ? '还想听建议' : '告一段落'}</strong>}
+        {post.progress_text && <div>
+          <h3>楼主进展</h3>
+          <p style={{ whiteSpace: 'pre-wrap' }}>{post.progress_text}</p>
+          <small>{new Date(post.progress_at).toLocaleString()}</small>
+        </div>}
+        {hash === '#progress' && !post.progress_text && <p>当前没有公开的进展。</p>}
+        {post.is_mine && <>
+          <button disabled={busy} onClick={() => interact(() => request.put(`/post/${id}/progress`, {
+            seeking_support: !post.seeking_support,
+          }))}>{post.seeking_support ? '告一段落' : '开始征求建议'}</button>
+          <button disabled={busy} onClick={() => setProgressDraft(post.progress_text || '')}>补充进展</button>
+          {progressDraft !== null && <form onSubmit={e => {
+            e.preventDefault()
+            interact(async () => {
+              await request.put(`/post/${id}/progress`, { text: progressDraft })
+              setProgressDraft(null)
+            })
+          }}>
+            <textarea aria-label="楼主进展" maxLength={200} rows={3} value={progressDraft}
+              onChange={e => setProgressDraft(e.target.value)} />
+            <button disabled={busy}>{!progressDraft.trim() && post.progress_text ? '清除进展' : '发布进展'}</button>
+            <button type="button" disabled={busy} onClick={() => setProgressDraft(null)}>取消</button>
+          </form>}
+        </>}
+        {auth?.role === 'student' && !post.is_mine && <button disabled={busy} aria-pressed={post.following}
+          onClick={() => interact(() => post.following ? request.delete(`/post/${id}/follow`) : request.put(`/post/${id}/follow`))}>
+          {post.following ? '取消关注进展' : '关注进展'}
+        </button>}
+      </section>
 
       <div style={{ display: 'flex', gap: 12, marginTop: 12, alignItems: 'center' }}>
         <span style={{ color: post.sentiment === '负向' ? '#e74c3c' : '#2e8b57' }}>情感：{post.sentiment}</span>
@@ -293,20 +375,22 @@ export default function PostDetail() {
 
       <hr style={{ margin: '24px 0' }} />
 
+      {missingReply && <p role="status">这条回复已删除或不可见。</p>}
       <h3>回复（{replies.reduce((n,r)=>n+1+r.children.length,0)}）</h3>
       {replies.length === 0 && <p style={{ color: '#999' }}>还没有回复，来做第一个回应的人吧</p>}
       {(() => {
         // 本次进入刚回复的临时置顶（仅本会话，退出重进恢复原顺序）
         const list = [...replies]
         if (justRepliedId) {
-          const idx = list.findIndex(r => r.reply_id === justRepliedId)
-          if (idx > 0) {
+          const idx = list.findIndex(r => r.reply_id === justRepliedId && !threadPinned(r))
+          const start = list.filter(threadPinned).length
+          if (idx > start) {
             const [self] = list.splice(idx, 1)
-            list.unshift(self)
+            list.splice(start, 0, self)
           }
         }
         return list.map((r) => (
-          <ReplyItem actions={actions} key={r.reply_id} reply={r} postId={id} onReplyTarget={onReplyTarget} targetId={replyTarget?.reply_id} canDelete={canDelete} handleDelete={handleDelete} />
+          <ReplyItem actions={actions} key={r.reply_id} reply={r} anchorReply={highlighted} highlighted={highlightActive ? highlighted : null} onReplyTarget={onReplyTarget} targetId={replyTarget?.reply_id} canDelete={canDelete} handleDelete={handleDelete} />
         ))
       })()}
 

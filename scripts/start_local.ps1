@@ -7,11 +7,18 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 if (!$BackendPython) { $BackendPython = Join-Path $root 'backend\.venv\Scripts\python.exe' }
-if (!$ModelPython) { $ModelPython = Join-Path $root 'ml\.venv\Scripts\python.exe' }
+if (!$ModelPython) {
+  $registeredPython = Join-Path $root '.tmp\model-python.path'
+  if (Test-Path -LiteralPath $registeredPython -PathType Leaf) {
+    $candidate = (Get-Content -LiteralPath $registeredPython -Raw).Trim()
+    if (Test-Path -LiteralPath $candidate -PathType Leaf) { $ModelPython = $candidate }
+  }
+  if (!$ModelPython) { $ModelPython = Join-Path $root 'ml\.venv\Scripts\python.exe' }
+}
 
 function Test-ProjectRuntime($exe,$imports) {
   if (!(Test-Path -LiteralPath $exe)) { throw "Missing Python: $exe" }
-  & $exe -B -c $imports
+  $imports | & $exe -B -
   if ($LASTEXITCODE) { throw "Check Python and installed requirements: $exe" }
 }
 Push-Location (Join-Path $root backend)

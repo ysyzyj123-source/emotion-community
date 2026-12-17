@@ -101,7 +101,9 @@ export default function Profile() {
       : <article key={r.id}>
           {r.adopted && <strong>已采纳　</strong>}
           {tab==='messages' && !r.read && <button onClick={()=>read(r.id)}>标为已读</button>}
-          {r.post_id ? <Link to={'/post/'+r.post_id} onClick={()=>{if(tab==='messages' && !r.read) read(r.id)}}>{r.title}</Link>
+          {r.post_id ? <Link to={`/post/${r.post_id}${tab === 'messages'
+            ? r.kind === 'progress' ? '#progress' : r.reply_id ? `#reply-${r.reply_id}` : ''
+            : tab === 'replies' ? `#reply-${r.id}` : ''}`} onClick={()=>{if(tab==='messages' && !r.read) read(r.id)}}>{r.title}</Link>
             : <span>{r.title} · 帖子已不可用</span>}
           {r.content && <p>{r.content}</p>}
           <small>{new Date(r.time).toLocaleString()}{tab==='messages' && (r.read?' · 已读':' · 未读')}</small>

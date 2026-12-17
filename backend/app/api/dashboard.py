@@ -9,7 +9,7 @@ from flask_jwt_extended import jwt_required
 from sqlalchemy import func
 
 from .. import db
-from ..models import SentimentResult, TopicResult, Post, Reply, User, Category
+from ..models import SentimentResult, TopicResult, Post, Reply, User, Category, PostReturn
 from ..utils.auth_util import current_identity
 
 dashboard_bp = Blueprint("dashboard", __name__)
@@ -109,3 +109,30 @@ def post_stats():
             Post.status==1,Reply.hidden.isnot(True)).count(),
         "users": User.query.count(),
     })
+
+
+@dashboard_bp.get("/support-stats")
+@jwt_required()
+def support_stats():
+    if not _require_viewer():
+        return _fail("仅心理辅导老师或管理员可查看", http=403)
+    now = datetime.utcnow()
+    posts = Post.query.filter(Post.status == 1, Post.create_time >= now - timedelta(days=7)).all()
+    ids = [p.id for p in posts]
+    other_first = dict(db.session.query(Reply.post_id, func.min(Reply.create_time)).join(
+        Post, Post.id == Reply.post_id).filter(Reply.post_id.in_(ids), Reply.hidden.isnot(True),
+        Reply.user_id != Post.user_id).group_by(Reply.post_id))
+    author_last = dict(db.session.query(Reply.post_id, func.max(Reply.create_time)).join(
+        Post, Post.id == Reply.post_id).filter(Reply.post_id.in_(ids), Reply.hidden.isnot(True),
+        Reply.user_id == Post.user_id).group_by(Reply.post_id))
+    revisited = {row.post_id for row in PostReturn.query.filter(PostReturn.post_id.in_(ids))}
+    mature = [p for p in posts if p.create_time <= now - timedelta(hours=24)]
+    promptly = sum(bool(other_first.get(p.id) and other_first[p.id] <= p.create_time + timedelta(hours=24))
+                   for p in mature)
+    replied = [p for p in posts if other_first.get(p.id)]
+    continued = sum(any(moment and moment > other_first[p.id]
+                        for moment in (author_last.get(p.id), p.progress_at)) for p in replied)
+    returned_authors = {p.user_id for p in posts if p.id in revisited or p.progress_at}
+    return _ok(dict(window_days=7, mature_posts=len(mature), first_reply_within_day=promptly,
+                    authors=len({p.user_id for p in posts}), returning_authors=len(returned_authors),
+                    replied_posts=len(replied), continued_posts=continued))

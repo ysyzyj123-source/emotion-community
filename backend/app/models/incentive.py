@@ -63,6 +63,8 @@ class Inbox(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
     post_id = db.Column(db.Integer, db.ForeignKey("post.id"), nullable=False)
+    kind = db.Column(db.String(16))
+    reply_id = db.Column(db.Integer)
     content = db.Column(db.String(160), nullable=False)
     is_read = db.Column(db.Boolean, nullable=False, default=False)
     created = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
@@ -74,3 +76,17 @@ class RewardClaim(db.Model):
     __tablename__ = "reward_claim"
     claim_key = db.Column(db.String(64), primary_key=True)
     created = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+
+class HelpCredit(db.Model):
+    """跨帖子永久保留的互助认可，每对账号仅计一次。"""
+    pair_key = db.Column(db.String(64), primary_key=True)
+    recipient_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
+
+
+class RewardUnlock(db.Model):
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), primary_key=True)
+    item = db.Column(db.String(32), primary_key=True)
+    currency = db.Column(db.String(12), nullable=False)
+    cost = db.Column(db.Integer, nullable=False)
+    equipped = db.Column(db.Boolean, nullable=False, default=False)

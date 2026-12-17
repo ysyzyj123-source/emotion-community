@@ -59,7 +59,7 @@ class SearchEngine:
     def _load_model(self):
         if self.model is None:
             from sentence_transformers import SentenceTransformer
-            self.model = SentenceTransformer(MODEL_NAME)
+            self.model = SentenceTransformer(os.getenv("TEXT2VEC_MODEL_PATH") or MODEL_NAME)
         return self.model
 
     def _encode(self, texts):

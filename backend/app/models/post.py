@@ -32,6 +32,9 @@ class Post(db.Model):
     category_label = db.Column(db.String(32))  # LDA 话题标签
     model_version = db.Column(db.String(32))  # 情感模型版本(v2_final)
     risk_keyword_hit = db.Column(db.Boolean, default=False)  # 命中高危词(证据标记)
+    seeking_support = db.Column(db.Boolean)
+    progress_text = db.Column(db.String(200))
+    progress_at = db.Column(db.DateTime)
     tags = db.Column(db.String(255))  # 作者填的 tag（可多个，如"#吃瓜 #八楼409"，空格/逗号分隔）
     emotion_value = db.Column(db.Float, default=0.0)  # 帖子整体情感值(-10~+10)，初始=贴主发帖分值，随评论加减
     status = db.Column(db.Integer, default=1)  # 1=正常 0=下架 2=作者删除
@@ -52,6 +55,7 @@ class Reply(db.Model):
     aggression = db.Column(db.Float, default=0.0)  # 攻击值 0~1
     sunshine = db.Column(db.Float, default=0.0)    # 阳光值 0~1
     adopted = db.Column(db.Boolean, default=False)  # 是否被楼主采纳
+    pinned = db.Column(db.Boolean, default=False)
     like_count = db.Column(db.Integer, default=0)
     ai_sentiment = db.Column(db.String(20))  # 评论 AI 情感（5051 BERT）
     ai_valence = db.Column(db.Float)  # 评论 AI 情感值 -1~+1
@@ -84,3 +88,13 @@ class PostSentimentState(db.Model):
     comment_count = db.Column(db.Integer, default=0)  # 评论数
     model_version = db.Column(db.String(100))  # 动态情感模型版本
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class PostFollow(db.Model):
+    post_id = db.Column(db.Integer, db.ForeignKey("post.id"), primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), primary_key=True)
+
+
+class PostReturn(db.Model):
+    post_id = db.Column(db.Integer, db.ForeignKey("post.id"), primary_key=True)
+    first_at = db.Column(db.DateTime, nullable=False)

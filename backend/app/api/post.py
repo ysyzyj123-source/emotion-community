@@ -1,13 +1,15 @@
-from ..services.community import alias, categories, waiting, support
+from ..services.community import alias, categories, support_filter, support
 """帖子路由：发帖（触发智能流水线）、浏览、详情。"""
 import json
+from datetime import datetime, timedelta
+from ..models import PostFollow, PostReturn
+from ..models.incentive import Inbox
 from flask import Blueprint, request, jsonify, current_app
 from flask_jwt_extended import jwt_required
 
 from .. import db
 from ..models import Post, Category, SentimentResult, TopicResult, WarningRecord, RiskRecheckRecord
 from ..services.ml_service import analyze_sentiment, analyze_topic
-from ..services.point_service import add_points
 from ..utils.auth_util import current_identity
 from ..models.user import User
 
@@ -35,17 +37,24 @@ def create_post():
     if role != "student":
         return _fail("仅学生可发帖", http=403)
 
-    data = request.get_json() or {}
-    title = (data.get("title") or "").strip()
-    content = (data.get("content") or "").strip()
-    # 作者 tag（可多个，如 "#吃瓜 #八楼409"，空格/逗号分隔；单个 tag ≤10 字）
-    tags = (data.get("tags") or "").strip()
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _fail("请求体必须是 JSON 对象")
+    title, content, tags = data.get("title"), data.get("content"), data.get("tags")
+    if not isinstance(title, str) or not isinstance(content, str) or (tags is not None and not isinstance(tags, str)):
+        return _fail("标题、正文和标签必须是文本")
+    title, content, tags = title.strip(), content.strip(), (tags or "").strip()
+    if len(tags) > 255:
+        return _fail("标签总长度不能超过 255 字")
 
     if not title or not content:
         return _fail("标题和正文不能为空")
     if len(title) > 50:
         return _fail("标题最长 50 字")
 
+    seeking = data.get("seeking_support", False)
+    if not isinstance(seeking, bool):
+        return _fail("求助状态无效")
     post_text = f"{title}\n{content}"
     # 正文用于情感评分，风险复核与分流也读取标题。
     senti = analyze_sentiment(content)
@@ -78,6 +87,7 @@ def create_post():
         title=title,
         content=content,
         tags=tags or None,
+        seeking_support=True if seeking else None,
         sentiment_label=senti.get("final_sentiment") or senti.get("sentiment"),
         sentiment_conf=senti.get("sentiment_confidence"),
         emergency=senti.get("emergency"),
@@ -132,7 +142,7 @@ def create_post():
     warning_created = queue_review(post.id, post_text, senti)
 
     # 发帖积分：发布者 +5
-    gained = add_points(uid, "post", f"发布帖子 #{post.id}")
+    # 发布积分在首次收到他人的有效回复时结算。
 
     db.session.commit()
 
@@ -163,7 +173,7 @@ def create_post():
         "tags": post.tags,
         "emotion_value": round(post.emotion_value, 2) if post.emotion_value is not None else 0.0,
         "warning": warning_created,
-        "points_gained": gained,
+        "points_gained": 0,
     }, "发布成功", http=201)
 
 
@@ -172,16 +182,20 @@ def create_post():
 def list_posts():
     """帖子列表（按板块过滤 + 分页）。"""
     category_id = request.args.get("category_id", type=int)
-    page = request.args.get("page", 1, type=int)
-    per_page = request.args.get("per_page", 10, type=int)
-    per_page = min(per_page, 50)
+    page = max(1, request.args.get("page", 1, type=int))
+    per_page = max(1, min(request.args.get("per_page", 10, type=int), 50))
 
     query = Post.query.filter(Post.status == 1)
-    if request.args.get("waiting")=="1":
-        query = waiting(query)
+    mode = request.args.get("support") or ("legacy_waiting" if request.args.get("waiting") == "1" else None)
+    query = support_filter(query, mode)
     if category_id:
         query = query.filter(Post.category_id == category_id)
-    query = query.order_by(Post.create_time.desc(),Post.id.desc())
+    if mode == "waiting":
+        query = query.order_by(Post.create_time.asc(), Post.id.asc())
+    elif mode == "seeking":
+        query = query.order_by(db.func.coalesce(Post.progress_at, Post.create_time).desc(), Post.id.desc())
+    else:
+        query = query.order_by(Post.create_time.desc(), Post.id.desc())
 
     pagination = query.paginate(page=page, per_page=per_page, error_out=False)
     counts = support(pagination.items)
@@ -190,6 +204,7 @@ def list_posts():
         "post_id": p.id,
         "title": p.title,
         "content": p.content[:80],  # 列表只展示摘要
+        "seeking_support": p.seeking_support,
         "category_id": p.category_id,
         "sentiment": p.sentiment_label,
         "emergency": p.emergency,
@@ -270,6 +285,10 @@ def get_post(post_id):
     role, uid = current_identity()
     return _ok({
         "is_mine": role == "student" and post.user_id == uid,
+        "seeking_support": post.seeking_support,
+        "progress_text": post.progress_text,
+        "progress_at": post.progress_at.isoformat() + "Z" if post.progress_at else None,
+        "following": role == "student" and db.session.get(PostFollow, (post_id, uid)) is not None,
         "collected": role == "student" and Collect.query.filter_by(post_id=post_id,user_id=uid).first() is not None,
         "post_id": post.id,
         "title": post.title,
@@ -288,6 +307,83 @@ def get_post(post_id):
         "warning_emergency": warning.emergency if role=="teacher" and warning else None,
         "create_time": post.create_time.strftime("%Y-%m-%d %H:%M") if post.create_time else None,
     })
+
+
+@post_bp.put("/<int:post_id>/progress")
+@jwt_required()
+def save_progress(post_id):
+    role, uid = current_identity()
+    if role != "student":
+        return _fail("仅楼主可更新进展", http=403)
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not ({"text", "seeking_support"} & data.keys()):
+        return _fail("请填写进展或更新求助状态")
+    text = data.get("text")
+    if "text" in data and (not isinstance(text, str) or len(text.strip()) > 200):
+        return _fail("进展最多 200 字")
+    if "seeking_support" in data and not isinstance(data["seeking_support"], bool):
+        return _fail("求助状态无效")
+    post = Post.query.filter_by(id=post_id, status=1).with_for_update().first()
+    if not post:
+        return _fail("帖子不可用", http=404)
+    if post.user_id != uid:
+        return _fail("仅楼主可更新进展", http=403)
+    now = datetime.utcnow()
+    if "seeking_support" in data:
+        post.seeking_support = data["seeking_support"]
+    if "text" in data and (text.strip() or None) != post.progress_text:
+        post.progress_text = text.strip() or None
+        post.progress_at = now
+        if post.progress_text:
+            recent = {uid for uid, in db.session.query(Inbox.user_id).filter_by(
+                post_id=post_id, kind="progress"
+            ).filter(Inbox.created >= now - timedelta(minutes=15)).with_for_update()}
+            followers = PostFollow.query.filter_by(post_id=post_id).filter(
+                PostFollow.user_id.notin_(recent)
+            ).with_for_update()
+            db.session.add_all(
+                Inbox(post_id=post_id, user_id=row.user_id, kind="progress", content="你关注的帖子有新进展")
+                for row in followers
+            )
+    db.session.commit()
+    return _ok({"seeking_support": post.seeking_support, "progress_text": post.progress_text})
+
+
+@post_bp.route("/<int:post_id>/follow", methods=["PUT", "DELETE"])
+@jwt_required()
+def follow_progress(post_id):
+    role, uid = current_identity()
+    if role != "student":
+        return _fail("仅学生可关注", http=403)
+    post = Post.query.filter_by(id=post_id, status=1).with_for_update().first()
+    if not post:
+        return _fail("帖子不可用", http=404)
+    if post.user_id == uid:
+        return _fail("楼主无需关注自己的帖子", http=403)
+    following = request.method == "PUT"
+    row = db.session.get(PostFollow, (post_id, uid), with_for_update=True)
+    if following and not row:
+        db.session.add(PostFollow(post_id=post_id, user_id=uid))
+    if not following and row:
+        db.session.delete(row)
+    db.session.commit()
+    return _ok({"following": following})
+
+
+@post_bp.put("/<int:post_id>/return")
+@jwt_required()
+def record_return(post_id):
+    role, uid = current_identity()
+    if role != "student":
+        return _fail("仅楼主可以记录回访", http=403)
+    post = Post.query.filter_by(id=post_id, status=1).with_for_update().first()
+    if not post or post.user_id != uid:
+        return _fail("帖子不可用", http=404)
+    now = datetime.utcnow()
+    if post.create_time and post.create_time <= now - timedelta(minutes=5) and not db.session.get(PostReturn, post_id, with_for_update=True):
+        db.session.add(PostReturn(post_id=post_id, first_at=now))
+        db.session.commit()
+    return _ok()
 
 
 def _dynamic_sentiment(post_id):

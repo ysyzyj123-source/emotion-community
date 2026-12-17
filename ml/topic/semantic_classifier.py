@@ -40,14 +40,14 @@ def _get_model():
     global _model
     if _model is None:
         from sentence_transformers import SentenceTransformer
-        _model = SentenceTransformer(MODEL_NAME)
+        _model = SentenceTransformer(os.getenv("TEXT2VEC_MODEL_PATH") or MODEL_NAME)
     return _model
 
 
 def build_prototypes():
     """编码 12 个板块 prototype，保存 embedding 缓存。"""
     from sentence_transformers import SentenceTransformer
-    model = SentenceTransformer(MODEL_NAME)
+    model = SentenceTransformer(os.getenv("TEXT2VEC_MODEL_PATH") or MODEL_NAME)
     names = list(PROTOTYPES.keys())
     texts = [PROTOTYPES[n] for n in names]
     embs = model.encode(texts, normalize_embeddings=True)

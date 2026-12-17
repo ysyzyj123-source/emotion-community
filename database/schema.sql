@@ -127,6 +127,9 @@ CREATE TABLE IF NOT EXISTS post (
 	category_label VARCHAR(32),
 	model_version VARCHAR(32),
 	risk_keyword_hit BOOL,
+	seeking_support BOOL,
+	progress_text VARCHAR(200),
+	progress_at DATETIME,
 	tags VARCHAR(255),
 	emotion_value FLOAT,
 	status INTEGER,
@@ -185,6 +188,7 @@ CREATE TABLE IF NOT EXISTS reply (
 	aggression FLOAT,
 	sunshine FLOAT,
 	adopted BOOL,
+	pinned BOOL,
 	like_count INTEGER,
 	ai_sentiment VARCHAR(20),
 	ai_valence FLOAT,
@@ -278,6 +282,8 @@ CREATE TABLE IF NOT EXISTS inbox (
     user_id INTEGER NOT NULL,
     post_id INTEGER NOT NULL,
     content VARCHAR(160) NOT NULL,
+    kind VARCHAR(16),
+    reply_id INTEGER,
     is_read BOOL NOT NULL DEFAULT FALSE,
     created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
@@ -302,4 +308,37 @@ CREATE TABLE IF NOT EXISTS admin_log (
     admin_id INTEGER NOT NULL,
     action VARCHAR(128) NOT NULL,
     created DATETIME
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+CREATE TABLE IF NOT EXISTS help_credit (
+    pair_key VARCHAR(64) NOT NULL PRIMARY KEY,
+    recipient_id INTEGER NOT NULL,
+    KEY ix_help_credit_recipient_id (recipient_id),
+    FOREIGN KEY (recipient_id) REFERENCES user(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS reward_unlock (
+    user_id INTEGER NOT NULL,
+    item VARCHAR(32) NOT NULL,
+    currency VARCHAR(12) NOT NULL,
+    cost INTEGER NOT NULL,
+    equipped BOOL NOT NULL,
+    PRIMARY KEY (user_id, item),
+    FOREIGN KEY (user_id) REFERENCES user(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+CREATE TABLE IF NOT EXISTS post_follow (
+    post_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    PRIMARY KEY (post_id, user_id),
+    FOREIGN KEY (post_id) REFERENCES post(id),
+    FOREIGN KEY (user_id) REFERENCES user(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS post_return (
+    post_id INTEGER NOT NULL PRIMARY KEY,
+    first_at DATETIME NOT NULL,
+    FOREIGN KEY (post_id) REFERENCES post(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -11,6 +11,11 @@ export function listReplies(postId) {
 }
 
 // 删除评论
+export function pinReply(replyId, pinned) {
+  const url = `/reply/${replyId}/pin`
+  return pinned ? request.put(url) : request.delete(url)
+}
+
 export function deleteReply(replyId) {
   return request.delete(`/reply/${replyId}`)
 }

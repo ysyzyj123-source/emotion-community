@@ -4,11 +4,11 @@ from flask_jwt_extended import jwt_required
 
 from .. import db
 from ..models import Post, Reply, SentimentResult, User
-from ..models.incentive import ReplyLike, Inbox, RewardClaim
+from ..models.incentive import ReplyLike, Inbox, PointRecord, RewardClaim
 import hashlib
-import unicodedata
 from ..services.ml_service import analyze_sentiment, analyze_reply
-from ..services.point_service import add_points
+from ..services.point_service import add_points, reward_text
+from ..services.rewards import appearance_for, grant_help
 from ..utils.auth_util import current_identity
 
 reply_bp = Blueprint("reply", __name__)
@@ -43,13 +43,17 @@ def create_reply(post_id):
     if not post or post.status != 1:
         return _fail("帖子不存在或已下架", http=404)
 
-    data = request.get_json() or {}
-    content = (data.get("content") or "").strip()
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not isinstance(data.get("content"), str):
+        return _fail("回复内容必须是文本")
+    content = data["content"].strip()
     if not content:
         return _fail("回复内容不能为空")
 
     # 楼中楼：可指定父回复 parent_id（无上限嵌套）
     parent_id = data.get("parent_id")
+    if parent_id is not None and (type(parent_id) is not int or not 0 < parent_id <= 2147483647):
+        return _fail("父回复编号无效")
     if parent_id:
         parent = Reply.query.get(parent_id)
         if not parent or parent.hidden or parent.post_id != post_id:
@@ -105,16 +109,23 @@ def create_reply(post_id):
 
     recipient = parent.user_id if parent_id else post.user_id
     if recipient != uid:
-        db.session.add(Inbox(user_id=recipient, post_id=post_id,
+        db.session.add(Inbox(user_id=recipient, post_id=post_id, kind="reply", reply_id=reply.id,
                              content="有人回复了你的评论" if parent_id else "你的帖子收到新回复"))
     reply_points = author_points = 0
-    normalized = "".join(c for c in unicodedata.normalize("NFKC",content).casefold() if c.isalnum())
+    normalized = reward_text(content)
     if recipient != uid and normalized and _claim(f"reply:{post_id}:{uid}:{normalized}"):
         # 以固定顺序锁定涉及的账户，避免互相回复时交叉加锁。
         User.query.filter(User.id.in_([uid,post.user_id])).order_by(User.id).with_for_update().all()
-        reply_points = add_points(uid, "reply", f"回复帖子 #{post_id}")
         if post.user_id != uid:
-            author_points = add_points(post.user_id, "post_replied", f"帖子 #{post_id} 收到回复")
+            reply_points = add_points(uid, "reply", f"回复帖子 #{post_id}",
+                                      unique_source=normalized, daily_source=str(post.user_id))
+            author_points = add_points(post.user_id, "post_replied", f"帖子 #{post_id} 收到回复", daily_source=str(uid))
+            post_remark = f"发布帖子 #{post_id}"
+            if _claim(f"post-engaged:{post_id}") and not PointRecord.query.filter_by(
+                user_id=post.user_id, action="post", remark=post_remark
+            ).first():
+                author_points += add_points(post.user_id, "post", post_remark,
+                                            unique_source=reward_text(post.content))
 
     comment_emo = ai_valence if ai_valence is not None else 0.0
     db.session.commit()
@@ -192,9 +203,12 @@ def list_replies(post_id):
     replies = Reply.query.filter_by(post_id=post_id).filter(Reply.hidden.isnot(True)).order_by(Reply.adopted.desc(),Reply.create_time.asc()).all()
     liked = {r.reply_id for r in ReplyLike.query.join(Reply, Reply.id==ReplyLike.reply_id)
              .filter(ReplyLike.user_id==uid,ReplyLike.active.is_(True),Reply.post_id==post_id)} if role=="student" else set()
-    can_adopt = role=="student" and post.user_id==uid and not Reply.query.filter_by(post_id=post_id,adopted=True).first()
+    is_owner = role == "student" and post.user_id == uid
+    can_adopt = is_owner and not Reply.query.filter_by(post_id=post_id,adopted=True).first()
     from ..services.community import alias
     authors = {r.user_id:alias(post_id,r.user_id) for r in replies}
+
+    appearances = appearance_for(authors)
 
     def _item(r, reply_to=None):
         return {
@@ -202,6 +216,9 @@ def list_replies(post_id):
             "content": r.content,
             "result": r.result,
             "adopted": r.adopted,
+            "pinned": bool(r.pinned),
+            "appearance": appearances.get(r.user_id, {}),
+            "can_pin": is_owner,
             "like_count": r.like_count,
             "author_nickname": authors.get(r.user_id, "匿名"),
             "reply_to_nickname": reply_to,
@@ -245,7 +262,38 @@ def list_replies(post_id):
             node_map[top_id]["children"].append(node)
         else:
             roots.append(node)
+    for root in roots:
+        root["children"].sort(key=lambda item: not item["pinned"])
+    roots.sort(key=lambda item: not (item["pinned"] or any(child["pinned"] for child in item["children"])))
     return _ok({"items": roots})
+
+
+@reply_bp.route("/<int:reply_id>/pin", methods=["PUT", "DELETE"])
+@jwt_required()
+def pin_reply(reply_id):
+    role, uid = current_identity()
+    if role != "student":
+        return _fail("只有楼主可以置顶评论", http=403)
+    post_id = db.session.query(Reply.post_id).filter_by(id=reply_id).scalar()
+    post = Post.query.filter_by(id=post_id, status=1).with_for_update().first()
+    if not post:
+        return _fail("帖子或评论不存在", http=404)
+    if post.user_id != uid:
+        return _fail("只有楼主可以置顶评论", http=403)
+    reply = Reply.query.filter_by(id=reply_id, post_id=post_id).filter(
+        Reply.hidden.isnot(True)
+    ).with_for_update().first()
+    if not reply:
+        return _fail("评论不存在", http=404)
+
+    pinned = request.method == "PUT"
+    if pinned:
+        Reply.query.filter_by(post_id=post_id, pinned=True).filter(Reply.id != reply_id).update(
+            {Reply.pinned: False}, synchronize_session=False
+        )
+    reply.pinned = pinned
+    db.session.commit()
+    return _ok({"pinned": pinned})
 
 
 @reply_bp.route("/<int:reply_id>/like", methods=["PUT","DELETE"])
@@ -271,9 +319,12 @@ def interact(reply_id):
                 return _fail("已采纳其他回复", http=409)
             reply.adopted = True
             if _claim(f"adopted:{pid}"):
-                award = ("adopted","楼主采纳了你的回复")
+                if grant_help(uid, reply.user_id):
+                    award = ("adopted", "楼主标记你的回复为有帮助")
+                else:
+                    db.session.add(Inbox(user_id=reply.user_id, post_id=pid, kind="reply", reply_id=reply.id, content="楼主标记你的回复为有帮助"))
             else:
-                db.session.add(Inbox(user_id=reply.user_id,post_id=pid,content="楼主采纳了你的回复"))
+                db.session.add(Inbox(user_id=reply.user_id,post_id=pid,kind="reply",reply_id=reply.id,content="楼主采纳了你的回复"))
     else:
         like = ReplyLike.query.filter_by(user_id=uid,reply_id=reply_id).with_for_update().first()
         active = request.method == "PUT"
@@ -285,7 +336,13 @@ def interact(reply_id):
             like.active = active
             reply.like_count = max(0,(reply.like_count or 0)+(1 if active else -1))
     if award:
-        points = add_points(reply.user_id, award[0], f"{award[1]} · 帖子 #{pid}")
-        db.session.add(Inbox(user_id=reply.user_id,post_id=pid,content=f"{award[1]}，积分 +{points}"))
+        points = add_points(reply.user_id, award[0], f"{award[1]} · 帖子 #{pid}",
+                            daily_source=str(uid))
+        message = award[1]
+        if award[0] == "adopted":
+            message += "，互助认可 +1"
+        if points:
+            message += f"，积分 +{points}"
+        db.session.add(Inbox(user_id=reply.user_id, post_id=pid, kind="reply", reply_id=reply.id, content=message))
     db.session.commit()
     return _ok({"like_count":reply.like_count, "adopted":bool(reply.adopted)})

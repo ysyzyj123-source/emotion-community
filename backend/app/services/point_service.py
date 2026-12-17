@@ -8,6 +8,8 @@
   - 帖子被回复         +3（楼主收到反馈）
 """
 from datetime import datetime
+import hashlib
+import unicodedata
 
 from .. import db
 from ..models.incentive import PointRecord
@@ -25,7 +27,14 @@ RULES = {
 LEVEL_STEP = 20  # 每 20 分升一级
 
 
-def add_points(user_id: int, action: str, remark: str = "") -> int:
+DAILY_LIMITS = {"post": 3, "reply": 8, "adopted": 3, "reply_liked": 5, "post_replied": 5}
+
+
+def reward_text(text):
+    return "".join(c for c in unicodedata.normalize("NFKC", text).casefold() if c.isalnum())
+
+
+def add_points(user_id: int, action: str, remark: str = "", *, unique_source=None, daily_source=None) -> int:
     """给用户加分并记录。返回变动值（0 表示该 action 无积分或不生效）。"""
     from ..models import PointRule
     rule = db.session.get(PointRule, action)
@@ -37,8 +46,25 @@ def add_points(user_id: int, action: str, remark: str = "") -> int:
     if not user:
         return 0
 
+    from ..models.incentive import RewardClaim
+    day = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    if action in DAILY_LIMITS and len(PointRecord.query.with_entities(PointRecord.id).filter_by(
+        user_id=user_id, action=action
+    ).filter(PointRecord.create_time >= day).limit(DAILY_LIMITS[action]).with_for_update().all()) >= DAILY_LIMITS[action]:
+        return 0
+    identifiers = []
+    if unique_source is not None:
+        if not unique_source:
+            return 0
+        identifiers.append(f"points:{user_id}:{action}:text:{unique_source}")
+    if daily_source is not None:
+        identifiers.append(f"points:{user_id}:{action}:{day.date()}:{daily_source}")
+    keys = [hashlib.sha256(identifier.encode("utf-8")).hexdigest() for identifier in identifiers]
+    if any(db.session.get(RewardClaim, key, with_for_update=True) for key in keys):
+        return 0
+    db.session.add_all(RewardClaim(claim_key=key) for key in keys)
     user.points = (user.points or 0) + points
-    user.level = user.points // LEVEL_STEP + 1
+    user.level = max(user.level or 1, level_of(user.points))
 
     db.session.add(PointRecord(
         user_id=user_id,

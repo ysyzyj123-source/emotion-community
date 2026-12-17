@@ -5,6 +5,7 @@
 """
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import create_access_token
+from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash, check_password_hash
 
 from ..models import User, Teacher, Admin
@@ -44,9 +45,10 @@ def _nickname_width(name):
 @auth_bp.post("/register")
 def register():
     """学生注册：昵称 + 密码。"""
-    data = request.get_json() or {}
-    nickname = data.get("nickname", "").strip()
-    password = data.get("password", "")
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not all(isinstance(data.get(key), str) for key in ("nickname", "password")):
+        return _fail("昵称和密码必须是文本")
+    nickname, password = data["nickname"].strip(), data["password"]
 
     # 字段校验
     if not nickname or not password:
@@ -68,19 +70,26 @@ def register():
         password=generate_password_hash(password),
     )
     db.session.add(user)
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        if User.query.filter_by(nickname=nickname).first():
+            return _fail("该昵称已被使用", http=409)
+        raise
     return _ok({"user_id": user.id, "role": "student"}, "注册成功", http=201)
 
 
 @auth_bp.post("/login")
 def login():
     """三类角色统一登录。"""
-    data = request.get_json() or {}
-    account = data.get("account", "").strip()
-    password = data.get("password", "")
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not all(isinstance(data.get(key), str) for key in ("account", "password")):
+        return _fail("账号和密码必须是文本")
+    account, password = data["account"].strip(), data["password"]
     role = data.get("role", "student")
 
-    if role not in ROLE_MAP:
+    if not isinstance(role, str) or role not in ROLE_MAP:
         return _fail("角色不合法")
     if not account or not password:
         return _fail("账号或密码不能为空")

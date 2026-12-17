@@ -39,11 +39,19 @@ def categories(invalidate=False):
     return rows
 
 
-def waiting(query):
-    from ..models import Post, Reply
-    response = Reply.query.filter(Reply.post_id==Post.id, Reply.user_id!=Post.user_id,
-                                  Reply.hidden.isnot(True)).exists()
-    return query.filter(~response)
+def support_filter(query, mode):
+    from ..models import Post, Reply, WarningRecord
+    reply = Reply.query.filter(Reply.post_id == Post.id, Reply.user_id != Post.user_id,
+                              Reply.hidden.isnot(True)).exists()
+    alert = WarningRecord.query.filter(WarningRecord.post_id == Post.id,
+                                      WarningRecord.status.in_(("pending", "following")),
+                                      WarningRecord.emergency == "紧急").exists()
+    if mode in ("waiting", "legacy_waiting"):
+        seeking = Post.seeking_support.is_(True) if mode == "waiting" else Post.seeking_support.isnot(False)
+        return query.filter(seeking, ~reply, ~alert, Post.emergency.is_distinct_from("紧急"))
+    if mode == "seeking":
+        return query.filter(Post.seeking_support.is_(True), reply, ~alert, Post.emergency.is_distinct_from("紧急"))
+    return query
 
 
 def support(posts):

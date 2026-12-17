@@ -6,7 +6,7 @@ MySQL DDL 隐式提交；脚本不删表、不删列，失败后修正原因可�
 import argparse
 from flask import Flask
 from sqlalchemy import inspect, text
-from sqlalchemy.schema import CreateTable, CreateColumn
+from sqlalchemy.schema import CreateTable, CreateColumn, CreateIndex
 from sqlalchemy.dialects import mysql
 
 from app import db
@@ -70,7 +70,31 @@ def upgrade_plan(connection):
         if table.name not in existing:
             statements.append(str(CreateTable(table).compile(dialect=connection.dialect))
                               + " ENGINE=InnoDB DEFAULT CHARSET=utf8mb4")
+            if table.name == "help_credit":
+                statements.extend(str(CreateIndex(index).compile(dialect=connection.dialect))
+                                  for index in table.indexes)
     return statements
+
+
+def backfill_help_credits(connection):
+    """Seed one credit for the earliest surviving adoption per account pair."""
+    from app.models import HelpCredit, Post, Reply
+    from app.services.rewards import pair_key
+    known = set(connection.execute(db.select(HelpCredit.pair_key)).scalars())
+    adoptions = connection.execute(
+        db.select(Post.user_id, Reply.user_id).join(Reply, Reply.post_id == Post.id)
+        .where(Reply.adopted.is_(True), Reply.hidden.isnot(True), Post.user_id != Reply.user_id)
+        .order_by(Reply.create_time, Reply.id)
+    )
+    credits = []
+    for giver, recipient in adoptions:
+        pair = pair_key(giver, recipient)
+        if pair not in known:
+            known.add(pair)
+            credits.append({"pair_key": pair, "recipient_id": recipient})
+    if credits:
+        connection.execute(HelpCredit.__table__.insert(), credits)
+    return len(credits)
 
 
 def main():
@@ -92,7 +116,8 @@ def main():
         if args.command == "upgrade":
             for statement in statements:
                 connection.execute(text(statement))
-                connection.commit()
+            print(f"历史互助认可补记：{backfill_help_credits(connection)} 条")
+            connection.commit()
             print("数据库兼容升级完成。历史情感分值需单独核对，不自动猜测单位。")
 
 

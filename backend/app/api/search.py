@@ -25,9 +25,9 @@ def search_posts_route():
         return jsonify({"code": 1, "msg": "关键词最长 100 字"}), 400
     category = request.args.get("category_id", type=int)
     base = Post.query.filter(Post.status == 1)
-    from ..services.community import waiting, support
-    if request.args.get("waiting")=="1":
-        base = waiting(base)
+    from ..services.community import support_filter, support
+    mode_filter = request.args.get("support") or ("legacy_waiting" if request.args.get("waiting") == "1" else None)
+    base = support_filter(base, mode_filter)
     if category:
         base = base.filter(Post.category_id == category)
     # 一次取完整候选，再按当前数据库状态过滤并分页，避免旧索引显示已下架内容。
@@ -47,7 +47,7 @@ def search_posts_route():
     counts = support(posts)
     metadata = {h["post_id"]:h for h in hits if isinstance(h,dict) and h.get("post_id") in found}
     items = [dict({k:metadata.get(p.id,{}).get(k) for k in ("score","bm25_score","semantic_score","freshness")},
-                  post_id=p.id,title=p.title,content=p.content[:120],snippet=p.content[:120],
+                  post_id=p.id,title=p.title,content=p.content[:120],snippet=p.content[:120], seeking_support=p.seeking_support,
                   **counts.get(p.id,dict(responses=0,supporters=0)),
                   comment_count=counts.get(p.id,{}).get("responses",0),
                   category=p.category_label,created_at=p.create_time.isoformat() if p.create_time else None,

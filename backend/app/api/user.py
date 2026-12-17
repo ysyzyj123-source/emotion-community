@@ -8,6 +8,8 @@ from flask_jwt_extended import jwt_required
 
 from ..models import User, PointRecord
 from ..utils.auth_util import current_identity
+from ..services.rewards import CATALOG, gallery
+from ..models import RewardUnlock
 
 user_bp = Blueprint("user", __name__)
 
@@ -122,7 +124,7 @@ def activity(kind):
     for row in rows:
         if kind == "messages":
             items.append(dict(id=row.id,post_id=row.post_id if row.post_id in visible else None,
-                              title=row.content,read=row.is_read,time=row.created.isoformat()+"Z"))
+                              title=row.content,read=row.is_read,time=row.created.isoformat()+"Z",kind=row.kind,reply_id=row.reply_id))
         else:
             post,reply = row if kind=="replies" else (row,None)
             items.append(dict(id=reply.id if reply else post.id,post_id=post.id,
@@ -199,3 +201,52 @@ def change_password():
     student.session_version = (student.session_version or 0)+1
     db.session.commit()
     return _ok()
+
+
+@user_bp.get("/rewards/<currency>")
+@user_bp.route("/rewards/<currency>/<item_id>", methods=["POST", "PUT"])
+@jwt_required()
+def rewards(currency, item_id=None):
+    role, uid = current_identity()
+    if role != "student":
+        return jsonify(code=1, msg="仅学生可以兑换"), 403
+    if currency not in CATALOG:
+        return jsonify(code=1, msg="兑换入口不存在"), 404
+    user_query = User.query.filter_by(id=uid, status=1)
+    if item_id is not None:
+        user_query = user_query.populate_existing().with_for_update()
+    user = user_query.first()
+    if not user:
+        return jsonify(code=1, msg="账号不可用"), 403
+
+    state = gallery(user, currency, for_update=item_id is not None)
+    if item_id is None:
+        return _ok(state)
+    item = next((entry for entry in state["items"] if entry["id"] == item_id), None)
+    if not item:
+        return jsonify(code=1, msg="该商品不属于这个兑换入口"), 404
+    unlock = db.session.get(RewardUnlock, (uid, item_id), with_for_update=True)
+    if request.method == "POST" and not unlock:
+        if state["balance"] < item["cost"]:
+            return jsonify(code=1, msg="余额不足"), 409
+        if currency == "points":
+            user.points -= item["cost"]
+            db.session.add(PointRecord(user_id=uid, change=-item["cost"], action="redeem_cosmetic",
+                                       remark=f"兑换{item['name']}"))
+        unlock = RewardUnlock(user_id=uid, item=item_id, currency=currency, cost=item["cost"])
+        db.session.add(unlock)
+    elif request.method == "PUT":
+        if not unlock:
+            return jsonify(code=1, msg="请先兑换此物品"), 409
+        payload = request.get_json(silent=True)
+        equip = payload.get("equipped") if isinstance(payload, dict) else None
+        if not isinstance(equip, bool):
+            return jsonify(code=1, msg="装备状态无效"), 400
+        if equip:
+            sibling_ids = [i["id"] for i in state["items"] if i["kind"] == item["kind"]]
+            RewardUnlock.query.filter_by(user_id=uid, currency=currency, equipped=True).filter(
+                RewardUnlock.item.in_(sibling_ids), RewardUnlock.item != item_id
+            ).update({RewardUnlock.equipped: False}, synchronize_session="fetch")
+        unlock.equipped = equip
+    db.session.commit()
+    return _ok(gallery(user, currency))
