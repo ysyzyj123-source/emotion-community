@@ -6,7 +6,7 @@ from ..models import Post, Reply, Collect, PostFollow
 from ..models.incentive import Inbox
 from flask_jwt_extended import jwt_required
 
-from ..models import User, PointRecord
+from ..models import User, PointRecord, Teacher
 from ..utils.auth_util import current_identity
 from ..services.rewards import CATALOG, gallery
 from ..models import RewardUnlock
@@ -23,6 +23,18 @@ def _ok(data=None, msg="success", code=0):
 def profile():
     """当前用户公开信息：昵称、积分、等级。"""
     role, uid = current_identity()
+    if role == "teacher":
+        from ..models import SupportCase, ConsultationBooking, ConsultationSlot, TeacherResponse
+        teacher = db.session.get(Teacher, uid)
+        if teacher is None:
+            return jsonify(code=1, msg="教师账号不存在"), 404
+        cases = SupportCase.query.filter_by(teacher_id=uid)
+        bookings = ConsultationBooking.query.join(ConsultationSlot).filter(ConsultationSlot.teacher_id == uid)
+        return _ok({"role": role, "name": teacher.name, "account": teacher.job_no,
+                    "overview": {"pending_cases": cases.filter_by(status="pending", origin="request").count(),
+                                 "active_cases": cases.filter_by(status="active").count(),
+                                 "pending_bookings": bookings.filter(ConsultationBooking.status == "pending").count(),
+                                 "responses": TeacherResponse.query.filter_by(teacher_id=uid).count()}})
     if role != "student":
         return _ok({"role": role, "name": "未知", "points": 0, "level": 1})
 
@@ -209,17 +221,21 @@ def submit_report():
 def change_password():
     from werkzeug.security import check_password_hash, generate_password_hash
     role, uid = current_identity()
-    if role!="student":
-        return jsonify(code=1,msg="仅学生可操作"),403
-    data = request.get_json() or {}
+    if role not in ("student", "teacher"):
+        return jsonify(code=1,msg="仅学生和教师可操作"),403
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(code=1,msg="请输入原密码和新密码"),400
     old, new = data.get("old"), data.get("new")
-    student = User.query.filter_by(id=uid).populate_existing().with_for_update().one()
-    if not isinstance(old,str) or not check_password_hash(student.password,old):
+    model = Teacher if role == "teacher" else User
+    account = model.query.filter_by(id=uid).populate_existing().with_for_update().first()
+    if not account or not isinstance(old,str) or not check_password_hash(account.password,old):
         return jsonify(code=1,msg="原密码错误"),400
     if not isinstance(new,str) or not 1 <= len(new) <= 128 or new==old:
         return jsonify(code=1,msg="请输入不同的新密码（1–128 位）"),400
-    student.password = generate_password_hash(new)
-    student.session_version = (student.session_version or 0)+1
+    account.password = generate_password_hash(new)
+    if role == "student":
+        account.session_version = (account.session_version or 0)+1
     db.session.commit()
     return _ok()
 

@@ -42,6 +42,11 @@ def create_app(config_class=Config):
             from .utils.auth_util import admin_session_version
             admin = db.session.get(Admin, int(uid)) if uid.isdecimal() else None
             return not admin or claims.get("version") != admin_session_version(admin)
+        if role == "teacher":
+            from .models import Teacher
+            from .utils.auth_util import teacher_session_version
+            teacher = db.session.get(Teacher, int(uid)) if uid.isdecimal() else None
+            return not teacher or claims.get("version") != teacher_session_version(teacher)
         if role != "student":
             return False
         from .models import User

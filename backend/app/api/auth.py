@@ -10,7 +10,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 
 from ..models import User, Teacher, Admin
 from ..services.nickname import valid_nickname, NICKNAME_ERROR, ADMIN_NICKNAME
-from ..utils.auth_util import admin_session_version
+from ..utils.auth_util import admin_session_version, teacher_session_version
 from .. import db
 
 auth_bp = Blueprint("auth", __name__)
@@ -106,9 +106,11 @@ def login():
 
     display_name = getattr(user, name_field.key)
     identity = f"{role}:{user.id}"
+    version = (admin_session_version(user) if role == "admin" else
+               teacher_session_version(user) if role == "teacher" else (user.session_version or 0))
     token = create_access_token(
         identity=identity,
-        additional_claims={"role": role, "name": display_name, "version": admin_session_version(user) if role == "admin" else getattr(user, "session_version", 0) or 0},
+        additional_claims={"role": role, "name": display_name, "version": version},
     )
     return _ok({
         "token": token,

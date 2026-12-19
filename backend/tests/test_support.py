@@ -4,7 +4,7 @@ from unittest import TestCase
 from flask_jwt_extended import create_access_token
 from app import create_app, db
 from app.models import Admin, User, Teacher, Category, Post, Reply, WarningRecord, PointRecord, Inbox
-from app.utils.auth_util import admin_session_version
+from app.utils.auth_util import admin_session_version, teacher_session_version
 from app.models.support import ConsultationSlot, SupportCase, SupportMessage
 from test_engineering import TestConfig
 
@@ -36,7 +36,7 @@ class SupportTests(TestCase):
         self.ctx.pop()
 
     def call(self,method,path,data=None,role="student",uid=1,status=200):
-        claims={"version":admin_session_version(db.session.get(Admin,uid))} if role=="admin" else {}
+        claims={"version":admin_session_version(db.session.get(Admin,uid))} if role=="admin" else {"version":teacher_session_version(db.session.get(Teacher,uid))} if role=="teacher" else {}
         token=create_access_token(identity=f"{role}:{uid}",additional_claims=claims)
         r=self.client.open("/api/support/"+path,method=method,json=data,headers={"Authorization":"Bearer "+token})
         self.assertEqual(r.status_code,status,r.json)

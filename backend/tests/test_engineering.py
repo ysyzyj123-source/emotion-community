@@ -6,8 +6,8 @@ from sqlalchemy.ext.compiler import compiles
 from flask_jwt_extended import create_access_token
 
 from app import create_app, db
-from app.models import Admin, User, Category, Post, SentimentResult, WarningRecord, PostSentimentState
-from app.utils.auth_util import admin_session_version
+from app.models import Admin, User, Category, Post, SentimentResult, WarningRecord, PostSentimentState, Teacher
+from app.utils.auth_util import admin_session_version, teacher_session_version
 from config import Config
 from app.services.ml_service import reindex_search_async
 from manage_db import schema_sql, upgrade_plan
@@ -32,7 +32,7 @@ class EngineeringTests(unittest.TestCase):
         self.ctx = self.app.app_context()
         self.ctx.push()
         self.client = self.app.test_client()
-        db.session.add_all([Admin(username="testadmin", password="unused"), User(nickname="测试的用户", password="unused"), Category(name="生活")])
+        db.session.add_all([Admin(username="testadmin", password="unused"), User(nickname="测试的用户", password="unused"), Category(name="生活"), Teacher(job_no="T01",name="测试老师",password="unused")])
         db.session.commit()
 
     def tearDown(self):
@@ -42,7 +42,7 @@ class EngineeringTests(unittest.TestCase):
         self.ctx.pop()
 
     def headers(self, role):
-        claims = {"version": admin_session_version(db.session.get(Admin, 1))} if role == "admin" else {}
+        claims = {"version": admin_session_version(db.session.get(Admin, 1))} if role == "admin" else {"version": teacher_session_version(db.session.get(Teacher, 1))} if role == "teacher" else {}
         return {"Authorization": "Bearer " + create_access_token(identity=f"{role}:1", additional_claims=claims)}
 
     def test_dashboard_trend_recent_public_posts_and_score_units(self):
@@ -428,9 +428,6 @@ class EngineeringTests(unittest.TestCase):
         self.assertEqual(self.client.get("/api/warning/list", headers=self.headers("teacher")).get_json()["data"]["items"][0]["content"], "测试回复")
 
     def test_review_and_history(self):
-        from app.models import Teacher
-        db.session.add(Teacher(job_no="T01",name="测试老师",password="unused"))
-        db.session.commit()
         student, teacher = self.headers("student"), self.headers("teacher")
         ai = dict(sentiment="负向",emergency="正常",valence=-4,score=.4)
         text = "连续几天睡不着，白天学不进去"

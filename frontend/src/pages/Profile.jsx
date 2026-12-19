@@ -6,6 +6,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { getProfile, getPointRecords, getActivity, markRead, renameProfile } from '../api/user'
 import { getAuth, saveAuth } from '../store/auth'
 import NicknameFields, {emptyName, parseName, formatName, validName, NAME_HELP} from '../components/NicknameFields'
+import TeacherProfile from './TeacherProfile'
 
 const tabs = {posts:'我的帖子', replies:'我的回复', collections:'收藏', messages:'消息', points:'积分明细', following:'我关注的进展'}
 const notify = () => window.dispatchEvent(new Event('profile-update'))
@@ -62,6 +63,7 @@ export default function Profile() {
     } catch { setError('未能更新已读状态') }
   }
 
+  if(auth?.role==='teacher') return <TeacherProfile/>
   if(auth?.role!=='student') return <h2>{auth?.name} · 个人中心</h2>
   return <section className="student-profile">
     <header>

@@ -3,7 +3,8 @@ from unittest import TestCase
 from unittest.mock import patch
 from flask_jwt_extended import create_access_token
 from app import create_app, db
-from app.models import User, Category, Post, PostSupport, Reply, Inbox, ReplyReaction
+from app.models import User, Category, Post, PostSupport, Reply, Inbox, ReplyReaction, Teacher
+from app.utils.auth_util import teacher_session_version
 from app.services.taxonomy import LABELS, display_label, route_topic
 from test_engineering import TestConfig
 
@@ -12,7 +13,7 @@ class MutualSupportTests(TestCase):
     def setUp(self):
         self.app=create_app(TestConfig)
         self.ctx=self.app.app_context();self.ctx.push()
-        db.session.add_all([User(nickname='测试的甲甲',password='unused'),User(nickname='测试的乙乙',password='unused')]+[Category(name=k) for k in LABELS])
+        db.session.add_all([User(nickname='测试的甲甲',password='unused'),User(nickname='测试的乙乙',password='unused'),Teacher(job_no='T1',name='测试老师',password='unused')]+[Category(name=k) for k in LABELS])
         db.session.commit()
         self.client=self.app.test_client()
 
@@ -20,7 +21,8 @@ class MutualSupportTests(TestCase):
         db.session.remove();db.drop_all();db.engine.dispose();self.ctx.pop()
 
     def call(self,method,path,uid=1,role='student',data=None,status=200):
-        response=self.client.open('/api/'+path,method=method,json=data,headers={'Authorization':'Bearer '+create_access_token(identity=f'{role}:{uid}')})
+        claims={'version':teacher_session_version(db.session.get(Teacher,uid))} if role=='teacher' else {}
+        response=self.client.open('/api/'+path,method=method,json=data,headers={'Authorization':'Bearer '+create_access_token(identity=f'{role}:{uid}',additional_claims=claims)})
         self.assertEqual(response.status_code,status,response.json)
         return response.json.get('data')
 
