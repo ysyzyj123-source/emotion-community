@@ -1,6 +1,5 @@
 """Check actual inference endpoints without creating posts or changing model artifacts."""
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 import json
 from time import perf_counter
 from urllib.request import ProxyHandler, Request, build_opener
@@ -61,8 +60,7 @@ def main():
                                     "context": "我在复习高等数学。"}),
         ("search", 5054, "/search", {"q": "期末复习", "top_k": 3}),
     ]
-    with ThreadPoolExecutor(max_workers=len(cases)) as pool:
-        results = list(pool.map(lambda case: verify(*case, args.timeout, args.frozen), cases))
+    results = [verify(*case, args.timeout, args.frozen) for case in cases]
     print(json.dumps(results, ensure_ascii=False, indent=2))
     return int(not all(item["ok"] for item in results))
 
