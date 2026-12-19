@@ -397,7 +397,7 @@ DEEPSEEK_API_KEY = os.environ.get("DEEPSEEK_API_KEY", "")
 if not DEEPSEEK_API_KEY:
     print("[警告] 未设置 DEEPSEEK_API_KEY 环境变量，大模型二次筛选将跳过（仅 BERT 判断）")
 DEEPSEEK_URL = "https://api.deepseek.com/chat/completions"
-DEEPSEEK_MODEL = "deepseek-chat"
+DEEPSEEK_MODEL = "deepseek-flash"
 # 触发阈值：负向且情感置信度低于该值 -> 复核；负向且预警(关注/紧急) -> 复核
 LLM_CONF_TRIGGER = 0.90
 # 回写训练集路径
@@ -479,6 +479,7 @@ def llm_recheck(text):
             "Content-Type": "application/json",
         }, json={
             "model": DEEPSEEK_MODEL,
+            "thinking": {"type": "disabled"},
             "messages": [{"role": "user", "content": prompt}],
             "temperature": 0.0,
             "max_tokens": 8,

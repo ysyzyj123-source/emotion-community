@@ -244,10 +244,11 @@ def deepseek_topic_recheck(text, sem_cat, sem_score, sem_top2, sem_top2_score,
             "Authorization": f"Bearer {DEEPSEEK_API_KEY}",
             "Content-Type": "application/json",
         }, json={
-            "model": "deepseek-chat",
+            "model": "deepseek-flash",
+            "thinking": {"type": "disabled"},
             "messages": [{"role": "user", "content": prompt}],
             "temperature": 0.0,
-            "max_tokens": 80,
+            "max_tokens": 256,
             "response_format": {"type": "json_object"},
         }, timeout=20)
         content = resp.json()["choices"][0]["message"]["content"].strip()

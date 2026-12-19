@@ -87,9 +87,10 @@ def _deepseek_recheck(text, bert_sent, bert_conf, bert_valence, rule_sent, rule_
         resp = _req.post("https://api.deepseek.com/chat/completions", headers={
             "Authorization": f"Bearer {key}", "Content-Type": "application/json",
         }, json={
-            "model": "deepseek-chat",
+            "model": "deepseek-flash",
+            "thinking": {"type": "disabled"},
             "messages": [{"role": "user", "content": prompt}],
-            "temperature": 0.0, "max_tokens": 60,
+            "temperature": 0.0, "max_tokens": 256,
             "response_format": {"type": "json_object"},
         }, timeout=20)
         content = resp.json()["choices"][0]["message"]["content"].strip()
