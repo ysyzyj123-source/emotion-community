@@ -59,3 +59,7 @@ Thumbs.db
 
 # Local database dumps contain private community content
 /backups/
+
+# Machine-specific launch shortcuts and private runtime review samples
+*.lnk
+ml/data/sentiment/llm_corrections.jsonl
