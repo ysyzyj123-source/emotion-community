@@ -456,3 +456,17 @@ CREATE TABLE IF NOT EXISTS teacher_presence (
 	PRIMARY KEY (teacher_id),
 	FOREIGN KEY(teacher_id) REFERENCES teacher (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS community_media (
+    id VARCHAR(32) NOT NULL,
+    post_id INTEGER NOT NULL,
+    reply_id INTEGER,
+    kind VARCHAR(10) NOT NULL,
+    status VARCHAR(16) NOT NULL,
+    mime VARCHAR(32),
+    payload MEDIUMBLOB,
+    position INTEGER NOT NULL,
+    PRIMARY KEY (id),
+    FOREIGN KEY(post_id) REFERENCES post(id) ON DELETE CASCADE,
+    FOREIGN KEY(reply_id) REFERENCES reply(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

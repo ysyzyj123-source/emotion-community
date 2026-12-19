@@ -5,7 +5,7 @@ import requests
 BASE = "http://127.0.0.1:5000"
 
 # 登录学生
-r = requests.post(f"{BASE}/api/auth/login", json={"account": "零零零零零零", "password": "123456", "role": "student"}, timeout=10)
+r = requests.post(f"{BASE}/api/auth/login", json={"account": "零零的零零", "password": "123456", "role": "student"}, timeout=10)
 token = r.json()["data"]["token"]
 headers = {"Authorization": f"Bearer {token}"}
 print("== 登录学生 ==", r.status_code, r.json()["msg"])

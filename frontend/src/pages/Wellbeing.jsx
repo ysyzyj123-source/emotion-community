@@ -1,3 +1,4 @@
+import Breathing from './Breathing'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import request from '../api/request'
@@ -67,7 +68,7 @@ export default function Wellbeing() {
     return act(()=>request.put('/wellbeing/moods/'+r,{weather:key}))
   }
   const picker=(d,value)=> <div className="weather-picker">{Object.entries(WEATHER).map(([key,name])=>
-    <button key={key} disabled={busy||loading||d>today} aria-pressed={value===key} onClick={()=>weather(d,value===key?null:key)}>{name}</button>)}</div>
+    <button key={key} disabled={busy||loading||d>today} data-weather={key} aria-pressed={value===key} onClick={()=>weather(d,value===key?null:key)}>{name}</button>)}</div>
   const monthRows=rows.filter(r=>r.day.startsWith(month)&&r.weather)
   const recent=Array.from({length:windowDays},(_,i)=>{const d=addDays(today,i+1-windowDays);return {day:d,weather:rows.find(r=>r.day===d)?.weather}})
   return <section className="wellbeing">
@@ -78,13 +79,13 @@ export default function Wellbeing() {
     {notice&&<p role="status">{notice}</p>}
     {loading&&<p>加载中…</p>}
     {tab==='calendar'&&<>
-      <section className="well-card"><h3>今日心情天气</h3><p>今天的心情像什么天气？</p>{picker(today,selected?.weather)}</section>
+      <section className="well-card mood-today"><h3>今日心情天气</h3><p>今天的心情像什么天气？</p>{picker(today,selected?.weather)}</section>
       <div className="well-grid"><section className="well-card">
         <div className="well-row"><button onClick={()=>changeMonth(-1)}>上一月</button><h3>{month}</h3><button disabled={month>=today.slice(0,7)} onClick={()=>changeMonth(1)}>下一月</button></div>
         <div className="calendar-grid">{['一','二','三','四','五','六','日'].map(x=><small key={x}>{x}</small>)}
           {Array.from({length:(date.getDay()+6)%7},(_,i)=><span key={'blank'+i}/>)}
           {Array.from({length:days},(_,i)=>{const d=month+'-'+String(i+1).padStart(2,'0'), r=rows.find(x=>x.day===d)
-            return <button key={d} disabled={d>today||loading} aria-pressed={day===d} onClick={()=>setDay(d)} aria-label={d+' '+(WEATHER[r?.weather]||'未记录')}><span>{i+1}</span><small>{WEATHER[r?.weather]?.split(' ')[0]|| (r?.diary?'•':'—')}</small></button>})}
+            return <button key={d} disabled={d>today||loading} data-weather={r?.weather} aria-pressed={day===d} onClick={()=>setDay(d)} aria-label={d+' '+(WEATHER[r?.weather]||'未记录')}><span>{i+1}</span><small>{WEATHER[r?.weather]?.split(' ')[0]|| (r?.diary?'•':'—')}</small></button>})}
         </div>
         <h3>{day}</h3>{picker(day,current?.weather)}
         {current?.ai_label&&<p>树洞情感参考：{current.ai_label}（以你手动选择的天气为准）</p>}
@@ -92,9 +93,10 @@ export default function Wellbeing() {
       </section><section className="well-card"><h3>月度心情报告</h3><p>本月记录 {monthRows.length} 天</p>
         {Object.entries(WEATHER).map(([k,v])=>{const n=monthRows.filter(r=>r.weather===k).length;return <div className="well-bar" key={k}><span>{v}</span><meter min="0" max={Math.max(1,monthRows.length)} value={n}/><b>{n} 天</b></div>})}
         <h3>近期心情变化</h3><div className="well-row"><button aria-pressed={windowDays===7} onClick={()=>setWindowDays(7)}>7 天</button><button aria-pressed={windowDays===30} onClick={()=>setWindowDays(30)}>30 天</button></div>
-        <div className="well-trend">{recent.map(r=><div key={r.day}><small>{r.day.slice(5)}</small><span>{WEATHER[r.weather]||"未记录"}</span></div>)}</div>
+        <div className="well-trend">{recent.map(r=><div key={r.day} data-weather={r.weather}><small>{r.day.slice(5)}</small><span>{WEATHER[r.weather]||"未记录"}</span></div>)}</div>
         {!recent.some(r=>r.weather)&&<p>暂无近期记录。</p>}
       </section></div>
+      <Breathing/>
     </>}
     {tab==='diary'&&<><section className="well-card"><h3>给自己留一点空间</h3><label>日期 <input type="date" value={day} max={today} onChange={e=>{if(e.target.value){setDay(e.target.value);setMonth(e.target.value.slice(0,7))}}}/></label>
       {picker(day,current?.weather)}

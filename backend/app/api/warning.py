@@ -10,6 +10,7 @@ from .. import db
 from ..models import WarningRecord, Post, Teacher, SentimentResult, TopicResult
 from ..models.warning import WarningEvent
 from ..utils.auth_util import current_identity
+from ..services.taxonomy import display_label
 
 warning_bp = Blueprint("warning", __name__)
 
@@ -65,6 +66,7 @@ def _get_post_risk(post_id):
     if topic:
         t = {
             "final_category": topic.topic_label,
+            "display_category": display_label(topic.topic_label),
             "final_score": topic.final_score,
             "semantic_category": topic.semantic_category,
             "lda_category": topic.lda_category,
@@ -143,7 +145,7 @@ def list_warnings():
             "emergency": risk.get("final_emergency") or risk.get("emergency"),
             "emergency_level": risk.get("emergency_level"),
             "emergency_confidence": risk.get("emergency_confidence"),
-            "topic_label": post.category_label if post else None,
+            "topic_label": display_label(post.category_label) if post else None,
             "final_emergency": risk.get("final_emergency"),
             "decision_source": risk.get("decision_source"),
             "risk_recheck_triggered": risk.get("risk_recheck_triggered"),
@@ -425,7 +427,7 @@ def trend_topic():
     ).filter(TopicResult.create_time >= since)\
      .group_by("day", TopicResult.topic_label).all()
     items = [{"date": (d.strftime("%Y-%m-%d") if hasattr(d, 'strftime') else str(d)),
-              "topic": t, "count": c} for d, t, c in rows]
+              "topic": display_label(t), "count": c} for d, t, c in rows]
     return _ok({"days": days, "items": items})
 
 
@@ -448,7 +450,7 @@ def high_risk_topic():
              SentimentResult.create_time >= since)\
      .group_by(TopicResult.topic_label).all()
     items = [{
-        "topic": t,
+        "topic": display_label(t),
         "attention": int(att or 0),
         "urgent": int(urg or 0),
         "high_risk_total": int(att or 0) + int(urg or 0),
@@ -504,6 +506,6 @@ def trend_summary():
         "attention": attention,
         "urgent": urgent,
         "high_risk_rate": round(high_risk / total, 4) if total else 0.0,
-        "top_topic": top_topic,
-        "top_risk_topic": top_risk_topic,
+        "top_topic": display_label(top_topic),
+        "top_risk_topic": display_label(top_risk_topic),
     })

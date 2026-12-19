@@ -68,14 +68,16 @@ export default function Rewards({ currency }) {
 
   const available = data?.items.filter(item => item.kind === tab && (!ownedOnly || item.owned))
   return <section className={`rewards-page ${points ? '' : 'rewards-help'}`}>
+    <nav className="mutual-options" aria-label="互助成长"><Link className="mutual-badge" to="/rewards/points" aria-current={points?'page':undefined}>积分与装扮</Link><Link className="mutual-badge" to="/rewards/help" aria-current={!points?'page':undefined}>互助称号</Link></nav>
     <header className="rewards-header">
       <div><h1>{heading}</h1>
-        <p>{points ? '用社区互动获得的积分兑换匿名装扮。发帖积分在收到他人的有效回复后结算。' : '把同学给你的认可，兑换成可以展示的称号。'}</p>
+        <p>{points ? '用社区互动获得的积分兑换社区装扮。发帖积分在收到他人的有效回复后结算。' : '把同学给你的认可，兑换成可以展示的称号。'}</p>
       </div>
       {data && <div className="rewards-balance"><span>可用{points ? '积分' : '认可'}</span><strong>{data.balance}</strong>
         {!points && <span>累计收到 {data.earned} 次</span>}
       </div>}
     </header>
+    {!points && data && <section className="title-progress"><h3>称号收藏</h3><progress aria-label="已拥有称号" max={Math.max(1,data.items.filter(i=>i.kind==='title').length)} value={data.items.filter(i=>i.kind==='title' && i.owned).length}/><span>已收藏 {data.items.filter(i=>i.kind==='title' && i.owned).length} / {data.items.filter(i=>i.kind==='title').length}</span></section>}
     {points
       ? <nav className="rewards-controls" aria-label="装扮类别">
           {Object.keys(groups).filter(kind => kind !== 'title').map(kind =>

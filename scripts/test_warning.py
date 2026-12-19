@@ -13,7 +13,7 @@ teacher_t = login("T1001", "123456", "teacher")
 th = {"Authorization": f"Bearer {teacher_t}"}
 
 # 学生
-student_t = login("零零零零零零", "123456", "student")
+student_t = login("零零的零零", "123456", "student")
 sh = {"Authorization": f"Bearer {student_t}"}
 
 # 1. 老师查看预警列表

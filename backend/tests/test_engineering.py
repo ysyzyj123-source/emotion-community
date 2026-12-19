@@ -6,7 +6,8 @@ from sqlalchemy.ext.compiler import compiles
 from flask_jwt_extended import create_access_token
 
 from app import create_app, db
-from app.models import User, Category, Post, SentimentResult, WarningRecord, PostSentimentState
+from app.models import Admin, User, Category, Post, SentimentResult, WarningRecord, PostSentimentState
+from app.utils.auth_util import admin_session_version
 from config import Config
 from app.services.ml_service import reindex_search_async
 from manage_db import schema_sql, upgrade_plan
@@ -31,7 +32,7 @@ class EngineeringTests(unittest.TestCase):
         self.ctx = self.app.app_context()
         self.ctx.push()
         self.client = self.app.test_client()
-        db.session.add_all([User(nickname="测试", password="unused"), Category(name="生活")])
+        db.session.add_all([Admin(username="testadmin", password="unused"), User(nickname="测试的用户", password="unused"), Category(name="生活")])
         db.session.commit()
 
     def tearDown(self):
@@ -41,7 +42,174 @@ class EngineeringTests(unittest.TestCase):
         self.ctx.pop()
 
     def headers(self, role):
-        return {"Authorization": "Bearer " + create_access_token(identity=f"{role}:1")}
+        claims = {"version": admin_session_version(db.session.get(Admin, 1))} if role == "admin" else {}
+        return {"Authorization": "Bearer " + create_access_token(identity=f"{role}:1", additional_claims=claims)}
+
+    def test_dashboard_trend_recent_public_posts_and_score_units(self):
+        from datetime import datetime, timedelta
+        start = datetime(2026, 1, 1)
+        for i, (score, status) in enumerate([(-3, 1), (6, 1), (-8, 1), (9, 0)]):
+            p = Post(user_id=1, category_id=1, title=f'测试{i}', content='正文',
+                     emotion_value=score, status=status, create_time=start+timedelta(days=i))
+            db.session.add(p)
+            db.session.flush()
+            db.session.add(SentimentResult(target_id=p.id, target_type='post', valence=score/10))
+        db.session.commit()
+        path = '/api/dashboard/sentiment-trend?limit=2'
+        self.assertEqual(self.client.get(path, headers=self.headers('student')).status_code, 403)
+        data = self.client.get(path, headers=self.headers('admin')).json['data']
+        self.assertEqual([p['valence'] for p in data['points']], [6,-8])
+        self.assertEqual(data['avg'], -1)
+
+    def test_admin_reply_list_uses_author_and_post_title(self):
+        from app.models import Reply
+        post = Post(user_id=1, category_id=1, title="测试帖子", content="正文")
+        db.session.add(post)
+        db.session.flush()
+        db.session.add(Reply(user_id=1, post_id=post.id, content="测试评论", hidden=False))
+        db.session.commit()
+        path = "/api/admin/manage/replies"
+        self.assertEqual(self.client.get(path, headers=self.headers("student")).status_code, 403)
+        response = self.client.get(path+"?keyword=测试评论&status=1", headers=self.headers("admin"))
+        self.assertEqual(response.status_code, 200)
+        item = response.json["data"]["items"][0]
+        self.assertEqual(item["author"], "测试的用户")
+        self.assertEqual(item["post_title"], "测试帖子")
+        self.assertEqual(item["content"], "测试评论")
+        self.assertEqual(item["status"], 1)
+        self.assertTrue(item["create_time"])
+        self.assertIsInstance(item["id"], int)
+
+    def test_admin_review_post_attachments(self):
+        from io import BytesIO
+        from PIL import Image
+        from app.models.media import CommunityMedia
+        from app.models import Reply
+
+        picture = BytesIO()
+        Image.new('RGB', (20, 20), 'green').save(picture, 'JPEG')
+        post = Post(user_id=1, category_id=1, title='审查详情', content='完整正文', status=1)
+        other = Post(user_id=1, category_id=1, title='另一帖子', content='其他内容', status=1)
+        db.session.add_all([post, other])
+        db.session.flush()
+        reply = Reply(user_id=1, post_id=post.id, content='评论')
+        db.session.add(reply)
+        db.session.flush()
+        nested = Reply(user_id=1, post_id=post.id, parent_id=reply.id, content='审查评论关键词', hidden=True)
+        db.session.add_all([nested, Reply(user_id=1, post_id=other.id, content='其他帖评论')])
+        db.session.flush()
+        db.session.add_all([
+            CommunityMedia(id='review-image', post_id=post.id, kind='image', status='approved', mime='image/jpeg', payload=picture.getvalue(), position=0),
+            CommunityMedia(id='review-audio', post_id=post.id, kind='audio', status='approved', mime='audio/wav', payload=b'RIFFtest', position=1),
+            CommunityMedia(id='review-missing', post_id=post.id, kind='image', status='unavailable', position=2),
+            CommunityMedia(id='review-reply', post_id=post.id, reply_id=reply.id, kind='image', status='approved', mime='image/jpeg', payload=picture.getvalue(), position=0),
+            CommunityMedia(id='review-other', post_id=other.id, kind='image', status='approved', mime='image/jpeg', payload=picture.getvalue(), position=0),
+        ])
+        db.session.commit()
+        admin, student, teacher = (self.headers(role) for role in ('admin', 'student', 'teacher'))
+        path = f'/api/admin/posts/{post.id}'
+        listed = self.client.get('/api/admin/posts/audit', headers=admin).json['data']['items']
+        row = next(item for item in listed if item['id'] == post.id)
+        self.assertEqual((row['image_count'], row['audio_count']), (2, 1))
+        self.assertEqual(row['reply_count'], 2)
+        found = self.client.get('/api/admin/posts/audit?keyword=审查评论关键词', headers=admin).json['data']['items']
+        self.assertEqual([item['id'] for item in found], [post.id])
+        for status in (1, 0):
+            post.status = status
+            db.session.commit()
+            detail = self.client.get(path, headers=admin).json['data']
+            self.assertEqual(detail['content'], '完整正文')
+            self.assertEqual(detail['status'], status)
+            self.assertEqual([item['id'] for item in detail['media']], ['review-image', 'review-audio', 'review-missing'])
+            response = self.client.get(path+'/media/review-image', headers=admin)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.mimetype, 'image/jpeg')
+            self.assertEqual(response.data, picture.getvalue())
+            self.assertEqual(response.headers['Cache-Control'], 'private, no-store')
+            self.assertEqual(self.client.get(path+'/media/review-audio', headers=admin).mimetype, 'audio/wav')
+            self.assertEqual(self.client.get(path+'/media/review-reply', headers=admin).status_code, 200)
+            thread = self.client.get(path+'/replies', headers=admin).json['data']['items']
+            self.assertEqual([r['reply_id'] for r in thread], [reply.id, nested.id])
+            self.assertEqual(thread[0]['media'][0]['id'], 'review-reply')
+            self.assertEqual(thread[1]['parent_id'], reply.id)
+            self.assertTrue(thread[1]['hidden'])
+            for key in ('review-missing', 'review-other'):
+                self.assertEqual(self.client.get(path+'/media/'+key, headers=admin).status_code, 404)
+            for headers in (student, teacher, {}):
+                expected = 403 if headers else 401
+                self.assertEqual(self.client.get(path, headers=headers).status_code, expected)
+                self.assertEqual(self.client.get(path+'/media/review-image', headers=headers).status_code, expected)
+                self.assertEqual(self.client.get(path+'/replies', headers=headers).status_code, expected)
+                self.assertEqual(self.client.get(path+'/media/review-reply', headers=headers).status_code, expected)
+        self.assertEqual(self.client.get('/api/post/media/review-image', headers=student).status_code, 404)
+        post.status = 2
+        db.session.commit()
+        self.assertEqual(self.client.get(path, headers=admin).status_code, 404)
+        self.assertEqual(self.client.get(path+'/media/review-image', headers=admin).status_code, 404)
+        self.assertEqual(self.client.get(path+'/replies', headers=admin).status_code, 404)
+
+    def test_community_media_publish_directly_and_access(self):
+        import base64, io, wave
+        from PIL import Image
+        from app.models.media import CommunityMedia
+        img = io.BytesIO()
+        Image.new('RGB', (20, 20), 'green').save(img, 'PNG')
+        picture = dict(kind='image', mime='image/png', data=base64.b64encode(img.getvalue()).decode())
+        audio = io.BytesIO()
+        with wave.open(audio, 'wb') as out:
+            out.setnchannels(1); out.setsampwidth(2); out.setframerate(8000); out.writeframes(b'\0' * 1600)
+        voice = dict(kind='audio', mime='audio/wav', data=base64.b64encode(audio.getvalue()).decode())
+        analysis = {'sentiment':'中性','emergency':'正常','valence':0, 'sentiment_confidence':.9}
+        headers = self.headers('student')
+        from app.services.community_media import prepare_media
+        with patch('requests.post') as external_request:
+            prepared = prepare_media([picture, voice])
+            external_request.assert_not_called()
+            self.assertEqual([item['status'] for item in prepared], ['approved', 'approved'])
+            self.assertTrue(all(item['payload'] for item in prepared))
+        with patch('app.api.post.analyze_sentiment', return_value=analysis), \
+             patch('app.api.post.analyze_topic', return_value={'category':'生活'}), \
+             patch('app.services.sentiment_fusion.sentiment_fusion', return_value=analysis), \
+             patch('app.services.risk_recheck.apply_risk_recheck', side_effect=lambda t,s:s), \
+             patch('threading.Thread'):
+            res = self.client.post('/api/post', headers=headers, json={'title':'附件测试','content':'文字', 'media':[picture,picture,picture,voice]})
+        self.assertEqual(res.status_code, 201, res.json)
+        pid = res.json['data']['post_id']
+        self.assertEqual(res.json['data']['media_summary'], {'rejected':0,'unavailable':0})
+        detail = self.client.get(f'/api/post/{pid}', headers=headers).json['data']
+        items = detail['media']
+        self.assertEqual([x['status'] for x in items], ['approved','approved','approved','approved'])
+        for item in items:
+            path = '/api/post/media/' + item['id']
+            response = self.client.get(path, headers=headers)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.headers['X-Content-Type-Options'], 'nosniff')
+            self.assertEqual(self.client.get(path).status_code, 401)
+            self.assertTrue(db.session.get(CommunityMedia, item['id']).payload)
+        # A legacy rejected attachment never had pixels persisted. Do not expose it.
+        db.session.add(CommunityMedia(id='legacy-unavailable', post_id=pid,
+                       kind='image', status='unavailable', position=4))
+        db.session.commit()
+        self.assertEqual(self.client.get('/api/post/media/legacy-unavailable', headers=headers).status_code, 404)
+        with patch('app.api.reply.analyze_reply', return_value={'label':'友善'}), \
+             patch('app.api.reply.analyze_sentiment', return_value=analysis), \
+             patch('app.services.risk_recheck.apply_risk_recheck', side_effect=lambda t,s:s):
+            response = self.client.post(f'/api/reply/{pid}', headers=headers, json={'content':'回复','media':[picture,voice]})
+        self.assertEqual(response.status_code, 201, response.json)
+        replies = self.client.get(f'/api/reply/post/{pid}', headers=headers).json['data']['items']
+        self.assertEqual([m['status'] for m in replies[0]['media']], ['approved','approved'])
+        self.assertEqual(self.client.get('/api/post/media/'+replies[0]['media'][0]['id'], headers=headers).status_code, 200)
+        with patch('app.api.reply.analyze_reply', return_value={'label':'友善'}), \
+             patch('app.api.reply.analyze_sentiment', return_value=analysis), \
+             patch('app.services.risk_recheck.apply_risk_recheck', side_effect=lambda t,s:s):
+            nested = self.client.post(f'/api/reply/{pid}', headers=headers,
+                json={'content':'楼中楼回复','parent_id':response.json['data']['reply_id'],'media':[picture]})
+        self.assertEqual(nested.status_code, 201, nested.json)
+        attachment = CommunityMedia.query.filter_by(reply_id=nested.json['data']['reply_id']).one()
+        self.assertEqual(attachment.status, 'approved')
+        self.assertEqual(self.client.get('/api/post/media/'+attachment.id, headers=headers).status_code, 200)
+        bad = self.client.post(f'/api/reply/{pid}', headers=headers, json={'content':'回复','media':[{'kind':'image','data':'aW52YWxpZA=='}]})
+        self.assertEqual(bad.status_code, 400)
 
     def test_support_progress_follow_navigation_and_stats(self):
         from datetime import datetime, timedelta
@@ -219,7 +387,7 @@ class EngineeringTests(unittest.TestCase):
                                          json={"equipped": True}).status_code, 200)
         visible = self.client.get(f"/api/reply/post/{posts[0].id}", headers=owner).json["data"]["items"][0]
         self.assertEqual(visible["appearance"]["title"]["id"], "title_listener")
-        self.assertNotEqual(visible["author_nickname"], guest.nickname)
+        self.assertEqual(visible["author_nickname"], guest.nickname)
 
     def test_post_warning_valence_and_refresh(self):
         analysis = {"sentiment": "负向", "valence": -6.0, "emergency": "关注", "score": .6}
@@ -320,7 +488,7 @@ class EngineeringTests(unittest.TestCase):
     def test_community_interactions(self):
         from app.models import Reply, Collect, PointRecord
         from app.models.incentive import Inbox
-        db.session.add_all([User(nickname="同学乙",password="unused"),User(nickname="同学丙",password="unused"),
+        db.session.add_all([User(nickname="同学的乙乙",password="unused"),User(nickname="同学的丙丙",password="unused"),
                             Post(user_id=1,category_id=1,title="讨论",content="问题",status=1)])
         db.session.commit()
         def login(i):
@@ -371,8 +539,8 @@ class EngineeringTests(unittest.TestCase):
         self.assertEqual(self.client.get("/api/user/unread",headers=guest).json["data"]["count"],0)
         self.client.delete("/api/user/collect/1",headers=guest)
         self.assertEqual(Collect.query.count(),0)
-        self.assertEqual(self.client.put("/api/user/profile",json={"nickname":"同学丙"},headers=guest).status_code,409)
-        self.assertEqual(self.client.put("/api/user/profile",json={"nickname":"新昵称"},headers=guest).status_code,200)
+        self.assertEqual(self.client.put("/api/user/profile",json={"nickname":"同学的丙丙"},headers=guest).status_code,409)
+        self.assertEqual(self.client.put("/api/user/profile",json={"nickname":"全新的名字"},headers=guest).status_code,200)
         self.assertEqual(self.client.delete(f"/api/reply/{a}",headers=guest).status_code,200)
         self.assertEqual(Reply.query.count(),0)
         repeated = reply(guest)
@@ -440,7 +608,7 @@ class EngineeringTests(unittest.TestCase):
                                      json=dict(old=old,new="after123"))
             self.assertEqual(result.status_code,code)
         self.assertEqual(self.client.get("/api/user/profile",headers=headers).status_code,401)
-        res = self.client.post("/api/auth/login",json=dict(role="student",account="测试",password="after123"))
+        res = self.client.post("/api/auth/login",json=dict(role="student",account="测试的用户",password="after123"))
         new_headers = {"Authorization":"Bearer "+res.json["data"]["token"]}
         self.assertEqual(self.client.get("/api/user/profile",headers=new_headers).status_code,200)
 
@@ -478,7 +646,7 @@ class EngineeringTests(unittest.TestCase):
         student, admin = self.headers("student"), self.headers("admin")
         def get(path):
             return self.client.get("/api/"+path,headers=student).json["data"]
-        self.assertNotEqual(get("reply/post/1")["items"][0]["author_nickname"],"秘密账号")
+        self.assertEqual(get("reply/post/1")["items"][0]["author_nickname"],"秘密账号")
         self.assertEqual(get("post/list?waiting=1")["total"],0)
         body = dict(target_type="reply",target_id=1,reason="测试举报")
         for code in (200,409):
@@ -508,14 +676,35 @@ class EngineeringTests(unittest.TestCase):
             if code==200:
                 self.assertEqual(add_points(1,"post"),points)
 
-    def test_withdraw_and_anonymity(self):
-        from app.services.community import alias
-        self.assertNotEqual(alias(1,1),alias(2,1))
+    def test_public_names_follow_rename(self):
+        from app.models import Reply
+        db.session.add(Post(id=1,user_id=1,category_id=1,title="hello",content="hello",status=1))
+        db.session.add(Reply(id=1,user_id=1,post_id=1,content="first"))
+        db.session.add(Reply(id=2,user_id=1,post_id=1,parent_id=1,content="second"))
+        db.session.commit()
+        headers = self.headers("student")
+        def get(path):
+            return self.client.get("/api/"+path,headers=headers).json["data"]
+        self.assertEqual(get("post/list")["items"][0]["author_nickname"],"测试的用户")
+        self.assertEqual(self.client.put("/api/user/profile",json={"nickname":"Sky的77"},headers=headers).status_code,200)
+        with patch("app.api.search.ml_search",return_value=([],None)):
+            for path in ("post/list","post/search?q=hello","search/posts?q=hello"):
+                self.assertEqual(get(path)["items"][0]["author_nickname"],"Sky的77")
+        self.assertEqual(get("post/1")["author_nickname"],"Sky的77")
+        reply = get("reply/post/1")["items"][0]
+        self.assertEqual(reply["author_nickname"],"Sky的77")
+        self.assertEqual(reply["children"][0]["reply_to_nickname"],"Sky的77")
+        self.assertEqual(reply["children"][0]["author_nickname"],"Sky的77")
+        self.client.put("/api/user/collect/1",headers=headers)
+        self.assertTrue(get("post/list")["items"][0]["collected"])
+
+    def test_withdraw_and_account_name(self):
+
         db.session.add(Post(id=1,user_id=1,category_id=1,title="标题",content="原文"))
         db.session.commit()
         student = self.headers("student")
         path = "/api/post/1"
-        self.assertEqual(self.client.get(path,headers=student).json["data"]["author_nickname"],alias(1,1))
+        self.assertEqual(self.client.get(path,headers=student).json["data"]["author_nickname"],"测试的用户")
         with patch("threading.Thread"):
             self.assertEqual(self.client.delete(path,headers=student).status_code,200)
         self.assertEqual(self.client.get(path,headers=student).status_code,404)

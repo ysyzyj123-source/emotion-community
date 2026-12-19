@@ -3,7 +3,7 @@
 import requests, sys, io, time
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 BASE = 'http://127.0.0.1:5000'
-t = requests.post(BASE+'/api/auth/login', json={'account':'零零零零零零','password':'123456','role':'student'}, timeout=10).json()['data']['token']
+t = requests.post(BASE+'/api/auth/login', json={'account':'零零的零零','password':'123456','role':'student'}, timeout=10).json()['data']['token']
 h = {'Authorization': f'Bearer {t}'}
 
 POSTS = [

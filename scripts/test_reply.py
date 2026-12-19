@@ -9,14 +9,14 @@ def login(account, password, role="student"):
     return r.json()["data"]["token"], r.json()["data"]
 
 # 两个学生
-t1, u1 = login("零零零零零零", "123456")
+t1, u1 = login("零零的零零", "123456")
 h1 = {"Authorization": f"Bearer {t1}"}
 
 # 注册第二个学生
-r = requests.post(f"{BASE}/api/auth/register", json={"nickname": "小暖", "password": "123456"}, timeout=10)
+r = requests.post(f"{BASE}/api/auth/register", json={"nickname": "小暖的小暖", "password": "123456"}, timeout=10)
 print("注册小暖:", r.status_code, r.json()["msg"])
 
-t2, u2 = login("小暖", "123456")
+t2, u2 = login("小暖的小暖", "123456")
 h2 = {"Authorization": f"Bearer {t2}"}
 print("小暖登录:", u2.get("user_id"))
 

@@ -1,13 +1,17 @@
+import { ThemeControl } from './ThemeControl'
+import {Brand, Icon} from './Brand'
 import { useEffect, useState } from 'react'
-import { getUnread } from './api/user'
+import { getUnread, getProfile } from './api/user'
 import request from './api/request'
-import { Outlet, useNavigate, Link, NavLink } from 'react-router-dom'
-import { getAuth, clearAuth } from './store/auth'
+import { Outlet, useNavigate, useLocation, Link, NavLink } from 'react-router-dom'
+import { getAuth, clearAuth, saveAuth } from './store/auth'
+import AdminAccount from './components/AdminAccount'
 
 const ROLE_NAME = { student: '学生', teacher: '老师', admin: '管理员' }
 
 export default function App() {
   const navigate = useNavigate()
+  const location = useLocation()
   const auth = getAuth()
   const role = auth?.role
 
@@ -18,7 +22,14 @@ export default function App() {
     if (role !== 'student') return
     let active = true
     const refresh = () => {
-      setDisplayName(getAuth()?.name)
+      getProfile().then(r=>{
+        if(!active || !r.data?.name) return
+        const current=getAuth()
+        if(current?.role==='student' && current.userId===auth?.userId){
+          saveAuth({...current,user_id:current.userId,name:r.data.name})
+          setDisplayName(r.data.name)
+        }
+      }).catch(()=>{})
       getUnread().then(r => { if(active) setUnread(r.data.count) }).catch(()=>{})
     }
     refresh()
@@ -49,23 +60,23 @@ export default function App() {
   const navItems = role === 'teacher'
       ? [{ to: '/warning', label: '预警工作台' }, { to: '/support', label: '师生关怀'+(supportCount?' ('+supportCount+')':'') }, { to: '/', label: '社区' }, { to: '/trend', label: '趋势分析' }, { to: '/dashboard', label: '数据看板' }]
     : role === 'admin'
-      ? [{ to: '/admin', label: '系统管理' }, { to: '/dashboard', label: '数据看板' }]
-      : [{ to: '/', label: '社区' }, { to: '/wellbeing', label: '心灵空间' }, { to: '/support', label: '教师支持'+(supportCount?' ('+supportCount+')':'') }, { to: '/rewards/points', label: '积分商城' }, { to: '/rewards/help', label: '互助称号' }, { to: '/profile', label: '我的' }]
+      ? [{ to: '/admin', label: '系统管理' }]
+      : [{ to: '/', label: '互助社区' }, {to:'/resonance',label:'寻找共鸣'}, { to: '/wellbeing', label: '心灵空间' }, { to: '/support', label: '教师支持'+(supportCount?' ('+supportCount+')':'') }, { to: '/rewards/points', label: '互助成长' }, { to: '/profile', label: '我的' }]
 
   return (
-    <div className="app">
+    <div className={role==="student"?"app student-shell":"app staff-shell"}>
       <header className="app-header">
-        <Link to="/" style={{ textDecoration: 'none', color: 'inherit' }} className="app-title">Empathia · 大学生情感互助系统</Link>
+        <Link to="/" style={{ textDecoration: 'none', color: 'inherit' }} className="app-title"><Brand/></Link>
         <nav className="app-nav" aria-label="主导航">
           {navItems.map((n) => (
-            <NavLink key={n.to} to={n.to} end>{n.label}</NavLink>
+            <NavLink key={n.to} to={n.to} end className={({isActive})=>isActive||(n.to==='/rewards/points'&&location.pathname==='/rewards/help')?'active':undefined}>{<Icon to={n.to}/>}{n.label}</NavLink>
           ))}
-          {role === 'student' && <Link to="/profile?tab=messages" style={{color:'inherit'}}>消息{unread > 0 ? ' ('+unread+')' : ''}</Link>}
+          {role === 'student' && <Link to="/profile?tab=messages" style={{color:'inherit'}}><Icon/>消息{unread > 0 ? ' ('+unread+')' : ''}</Link>}
         </nav>
         {auth && (
           <span className="app-user">
-            <Link to="/profile" style={{ color: 'inherit' }}>{role === 'student' ? displayName : auth.name}（{ROLE_NAME[role]}）</Link>
-            <button onClick={handleLogout}>退出</button>
+            {role === 'admin' ? <AdminAccount name={auth.name} onLogout={handleLogout}/> : <Link to="/profile" style={{ color: 'inherit' }}>{role === 'student' ? displayName : auth.name}（{ROLE_NAME[role]}）</Link>}
+            <ThemeControl/>{role !== 'admin' && <button onClick={handleLogout}>退出</button>}
           </span>
         )}
       </header>

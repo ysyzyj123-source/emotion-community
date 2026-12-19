@@ -4,7 +4,8 @@ from unittest import TestCase
 from unittest.mock import patch
 from flask_jwt_extended import create_access_token
 from app import create_app, db
-from app.models import User, Category, Post, Reply, WarningRecord, PointRecord, Inbox
+from app.models import Admin, User, Category, Post, Reply, WarningRecord, PointRecord, Inbox
+from app.utils.auth_util import admin_session_version
 from app.models.wellbeing import FutureLetter, MoodDay
 from test_engineering import TestConfig
 from app.api.wellbeing import today
@@ -15,7 +16,7 @@ class WellbeingTests(TestCase):
         self.app = create_app(TestConfig)
         self.ctx = self.app.app_context()
         self.ctx.push()
-        db.session.add_all([User(nickname="owner", password="unused"), User(nickname="guest", password="unused"), Category(name="生活")])
+        db.session.add_all([Admin(username="testadmin",password="unused"), User(nickname="owner", password="unused"), User(nickname="guest", password="unused"), Category(name="生活")])
         db.session.commit()
         db.session.add(Post(user_id=1, category_id=1, title="公开", content="正文"))
         db.session.commit()
@@ -30,7 +31,8 @@ class WellbeingTests(TestCase):
         self.ctx.pop()
 
     def call(self, method, path, data=None, uid=1, role="student", status=200):
-        token = create_access_token(identity=f"{role}:{uid}")
+        claims = {"version": admin_session_version(db.session.get(Admin,uid))} if role == "admin" else {}
+        token = create_access_token(identity=f"{role}:{uid}", additional_claims=claims)
         res = self.client.open("/api/"+path, method=method, json=data, headers={"Authorization": "Bearer "+token})
         self.assertEqual(res.status_code,status,res.json)
         return res.json.get("data")

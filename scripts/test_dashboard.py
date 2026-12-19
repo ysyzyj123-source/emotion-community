@@ -9,7 +9,7 @@ def login(account, password, role):
     return r.json()["data"]["token"]
 
 th = {"Authorization": f"Bearer {login('T1001','123456','teacher')}"}
-sh = {"Authorization": f"Bearer {login('零零零零零零','123456','student')}"}
+sh = {"Authorization": f"Bearer {login('零零的零零','123456','student')}"}
 ah = {"Authorization": f"Bearer {login('admin','admin123','admin')}"}
 
 # 1. 情感趋势

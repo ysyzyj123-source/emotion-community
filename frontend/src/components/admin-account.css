@@ -1,0 +1,20 @@
+.admin-account{position:relative;color:var(--ink);font-size:14px}
+.admin-account summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;padding:9px 12px;border-radius:10px;white-space:nowrap}
+.admin-account summary::-webkit-details-marker{display:none}
+.admin-account summary:hover,.admin-account[open] summary{background:var(--soft)}
+.admin-account-chevron{width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-top:-4px}
+.admin-account[open] .admin-account-chevron{transform:rotate(225deg);margin-top:3px}
+.admin-account-menu{position:absolute;right:0;top:calc(100% + 8px);min-width:156px;z-index:30;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:6px;box-shadow:0 12px 32px #102d2420;display:grid;gap:2px}
+.app-user .admin-account-menu button{text-align:left;width:100%;padding:11px 14px;border-radius:8px}
+.app-user .admin-account-menu button:hover{background:var(--soft)}
+.admin-password-dialog{border:1px solid var(--border);border-radius:22px;background:var(--surface);color:var(--ink);width:min(420px,calc(100vw - 32px));max-height:90dvh;padding:26px;box-shadow:0 24px 80px #102d2440}
+.admin-password-dialog::backdrop{background:#102d2455;backdrop-filter:blur(3px)}
+.admin-password-dialog form{display:grid;gap:18px}
+.admin-password-dialog h2{font-size:22px;margin:0 0 4px}
+.admin-password-dialog label{display:grid;gap:8px;font-size:14px;color:var(--muted)}
+.admin-password-dialog input{width:100%;min-width:0;border:1px solid var(--border);background:var(--canvas);color:var(--ink);border-radius:10px;padding:12px;font:inherit}
+.admin-password-dialog footer{display:flex;justify-content:flex-end;gap:8px;margin-top:2px}
+.app-user .admin-password-dialog footer button{border:1px solid var(--border);border-radius:10px;padding:10px 14px;background:var(--soft);color:var(--ink)!important}
+.app-user .admin-password-dialog footer button[type=submit]{background:var(--primary);color:var(--on-primary)!important;border-color:var(--primary)}
+.app-user .admin-password-dialog footer button:disabled{opacity:.6;cursor:wait}
+.admin-password-dialog p[role=alert]{font-size:13px;color:var(--danger);margin:0}

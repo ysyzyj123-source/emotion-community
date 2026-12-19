@@ -64,9 +64,9 @@ export default function TrendAnalysis() {
   }, [])
 
   const Card = ({ label, value, color }) => (
-    <div style={{ border: '1px solid #eee', borderRadius: 8, padding: '12px 20px', textAlign: 'center', minWidth: 110 }}>
+    <div style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '12px 20px', textAlign: 'center', minWidth: 110 }}>
       <div style={{ color, fontSize: 24, fontWeight: 700 }}>{value}</div>
-      <div style={{ color: '#888', fontSize: 13 }}>{label}</div>
+      <div style={{ color: 'var(--muted)', fontSize: 13 }}>{label}</div>
     </div>
   )
 
@@ -88,28 +88,28 @@ export default function TrendAnalysis() {
         <Card label="关注（含回复）" value={summary.attention || 0} color="#e6a23c" />
         <Card label="紧急（含回复）" value={summary.urgent || 0} color="#d33" />
         <Card label="高风险比例" value={summary.high_risk_rate != null ? `${(summary.high_risk_rate * 100).toFixed(1)}%` : '-'} color="#d33" />
-        <div style={{ padding: '12px 16px', border: '1px solid #eee', borderRadius: 8 }}>
-          <div style={{ fontSize: 13, color: '#888' }}>热点主题</div>
+        <div style={{ padding: '12px 16px', border: '1px solid var(--border)', borderRadius: 8 }}>
+          <div style={{ fontSize: 13, color: 'var(--muted)' }}>热点主题</div>
           <div style={{ fontWeight: 700 }}>{summary.top_topic || '-'}</div>
-          <div style={{ fontSize: 12, color: '#999' }}>高风险主题：{summary.top_risk_topic || '-'}</div>
+          <div style={{ fontSize: 12, color: 'var(--muted)' }}>高风险主题：{summary.top_risk_topic || '-'}</div>
         </div>
       </div>
 
-      <div style={{ border: '1px solid #eee', borderRadius: 8, padding: 12, marginBottom: 20 }}>
+      <div style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 12, marginBottom: 20 }}>
         <h4>近{days}天风险趋势</h4>
-        <div ref={riskRef} style={{ height: 280 }} />
+        <div className="chart-surface" ref={riskRef} style={{ height: 280 }} />
       </div>
 
-      <div style={{ border: '1px solid #eee', borderRadius: 8, padding: 12, marginBottom: 20 }}>
+      <div style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 12, marginBottom: 20 }}>
         <h4>主要话题趋势（Top5）</h4>
-        <div ref={topicRef} style={{ height: 280 }} />
+        <div className="chart-surface" ref={topicRef} style={{ height: 280 }} />
       </div>
 
-      <div style={{ border: '1px solid #eee', borderRadius: 8, padding: 12 }}>
+      <div style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 12 }}>
         <h4>高风险主题排行</h4>
-        {highRisk.length === 0 && <p style={{ color: '#999' }}>暂无数据</p>}
+        {highRisk.length === 0 && <p style={{ color: 'var(--muted)' }}>暂无数据</p>}
         {highRisk.map((h) => (
-          <div key={h.topic} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #f0f0f0' }}>
+          <div key={h.topic} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
             <span style={{ fontWeight: 600 }}>{h.topic}</span>
             <span style={{ color: '#e6a23c' }}>关注 {h.attention}</span>
             <span style={{ color: '#d33' }}>紧急 {h.urgent}</span>

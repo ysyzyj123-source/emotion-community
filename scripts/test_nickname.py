@@ -1,20 +1,15 @@
-# -*- coding: utf-8 -*-
-"""测试昵称宽度校验（用 Python requests 发送，避免终端编码干扰）。"""
-import requests
+"""Read-only nickname rule smoke test; no HTTP requests or real account writes."""
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
+from app.services.nickname import valid_nickname
 
-BASE = "http://127.0.0.1:5000/api/auth/register"
-
-cases = [
-    ("6个汉字(应201)", "零零零零零零"),
-    ("7个汉字(应400)", "零零零零零零零"),
-    ("12字母(应201)", "abcdefghijkl"),
-    ("13字母(应400)", "abcdefghijklm"),
-    ("混合6宽(应400)", "零零零abcd1234"),
+examples = [
+    ("微光的云朵", True), ("12的34", True), ("ABC的abcdef", True),
+    ("微光的12", True), ("ABC的云朵", True),
+    ("零零零零零零", False), ("云的云朵", False), ("1的12", False),
+    ("123的12", False), ("A1的微光", False), ("abcdefg的A", False),
 ]
-
-for label, nickname in cases:
-    try:
-        r = requests.post(BASE, json={"nickname": nickname, "password": "123456"}, timeout=10)
-        print(f"{label:16s} -> HTTP {r.status_code}  {r.json().get('msg')}")
-    except Exception as e:
-        print(f"{label:16s} -> 异常 {e}")
+for name, expected in examples:
+    assert valid_nickname(name) == expected, name
+    print(name, "PASS")

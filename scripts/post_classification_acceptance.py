@@ -64,7 +64,7 @@ def main():
         category_names = "学业 恋爱 心理 求助 生活 找搭子 失物招领 市场 游戏 家庭 闲聊 求职"
         db.session.add_all(Category(name=name) for name in category_names.split())
         db.session.commit()
-        user = {"nickname": "测试同学", "password": "isolated-test-pw"}
+        user = {"nickname": "测试的同学", "password": "isolated-test-pw"}
         assert client.post("/api/auth/register", json=user).status_code == 201
         login = {"account": user["nickname"], "password": user["password"], "role": "student"}
         assert client.post("/api/auth/login", json=dict(login, password="bad")).status_code == 400

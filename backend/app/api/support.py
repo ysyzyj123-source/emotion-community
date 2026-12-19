@@ -7,6 +7,7 @@ from .. import db
 from ..models import (User, Teacher, Post, Reply, WarningRecord, Inbox, SupportCase,
                       SupportMessage, ConsultationSlot, ConsultationBooking, TeacherResponse, TeacherPresence)
 from ..utils.auth_util import current_identity
+from ..services.community import scoped_alias
 
 support_bp = Blueprint("support", __name__)
 OPEN = ("pending", "active")
@@ -61,7 +62,7 @@ def owner_case(role, uid, case_id, lock=False):
 
 def serialize_case(row, role):
     teacher = db.session.get(Teacher, row.teacher_id)
-    result = dict(id=row.id, teacher=teacher.name, student="求助同学 #"+str(row.id), origin=row.origin,
+    result = dict(id=row.id, teacher=teacher.name, student=scoped_alias("support", row.id, row.student_id), origin=row.origin,
                   status=row.status, introduction=row.introduction, created=stamp(row.created),
                   updated=stamp(row.updated), unread=row.student_unread if role=="student" else row.teacher_unread,
                   rating=row.rating, feedback=row.feedback)
@@ -325,7 +326,7 @@ def bookings(role,uid):
     if request.method=="GET":
         query=db.session.query(ConsultationBooking,ConsultationSlot).join(ConsultationSlot)
         query=query.filter(ConsultationBooking.student_id==uid) if role=="student" else query.filter(ConsultationSlot.teacher_id==uid)
-        items=[dict(id=b.id,status=b.status,reason=b.reason,student="预约同学 #"+str(b.id),
+        items=[dict(id=b.id,status=b.status,reason=b.reason,student=scoped_alias("booking", b.id, b.student_id),
                     **{k:v for k,v in serialize_slot(s,True).items() if k!="id"}) for b,s in query.order_by(ConsultationSlot.starts_at.desc(),ConsultationBooking.id.desc()).all()]
         return ok(dict(items=items))
     if role!="student":

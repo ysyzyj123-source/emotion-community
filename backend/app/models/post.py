@@ -98,3 +98,20 @@ class PostFollow(db.Model):
 class PostReturn(db.Model):
     post_id = db.Column(db.Integer, db.ForeignKey("post.id"), primary_key=True)
     first_at = db.Column(db.DateTime, nullable=False)
+
+
+class PostSupport(db.Model):
+    __tablename__ = 'post_support'
+    post_id = db.Column(db.Integer, db.ForeignKey('post.id'), primary_key=True)
+    intent = db.Column(db.String(20))
+    mood = db.Column(db.String(20))
+    helpful = db.Column(db.Boolean)
+    feedback_at = db.Column(db.DateTime)
+    reminded_at = db.Column(db.DateTime)
+
+
+class ReplyReaction(db.Model):
+    __tablename__ = 'reply_reaction'
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), primary_key=True)
+    reply_id = db.Column(db.Integer, db.ForeignKey('reply.id', ondelete='CASCADE'), primary_key=True)
+    kind = db.Column(db.String(16), primary_key=True)

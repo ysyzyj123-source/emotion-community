@@ -11,6 +11,7 @@ from sqlalchemy import func
 from .. import db
 from ..models import SentimentResult, TopicResult, Post, Reply, User, Category, PostReturn
 from ..utils.auth_util import current_identity
+from ..services.taxonomy import display_label
 
 dashboard_bp = Blueprint("dashboard", __name__)
 
@@ -31,28 +32,38 @@ def _require_viewer():
     return None
 
 
+def _sample_query(query):
+    sample = request.args.get('sample','all')
+    demo = Post.tags.contains('#模拟演示', autoescape=True)
+    if sample == 'demo': query = query.filter(demo)
+    elif sample == 'real': query = query.filter(Post.tags.is_(None) | ~demo)
+    return query
+
+
 @dashboard_bp.get("/sentiment-trend")
 @jwt_required()
 def sentiment_trend():
     """情感趋势：每条帖子一个情感点，按发帖时间顺序排列。
 
-    返回所有帖子（post 类型）的 {序号, 时间, 情感分值}，以及全部帖子
-    的平均情感分值。前端用平滑曲线串起各点，并画出平均情感水平线。
+    返回最近公开帖子的 {序号, 时间, 情感分值} 及该样本的平均值。
+    使用帖子自身的 -10~+10 情感分值，兼容历史分析记录的旧量纲。
     """
     if not _require_viewer():
         return _fail("仅心理辅导老师或管理员可查看", http=403)
 
     limit = request.args.get("limit", 50, type=int)
-    limit = min(limit, 200)
+    limit = max(1, min(limit, 200))
 
-    rows = (db.session.query(
+    rows = (_sample_query(db.session.query(
                 SentimentResult.target_id,
-                SentimentResult.valence,
-                SentimentResult.create_time)
-            .filter(SentimentResult.target_type == "post")
-            .order_by(SentimentResult.create_time.asc())
+                func.coalesce(Post.emotion_value, SentimentResult.valence),
+                Post.create_time)
+            .join(Post, Post.id == SentimentResult.target_id)
+            .filter(SentimentResult.target_type == "post", Post.status == 1))
+            .order_by(Post.create_time.desc(), Post.id.desc(), SentimentResult.id.desc())
             .limit(limit)
             .all())
+    rows.reverse()
 
     points = []
     valence_values = []
@@ -83,11 +94,11 @@ def topic_distribution():
     if not _require_viewer():
         return _fail("仅心理辅导老师或管理员可查看", http=403)
 
-    rows = (db.session.query(Post.category_id, func.count().label("cnt"))
-            .filter(Post.status == 1)
+    rows = (_sample_query(db.session.query(Post.category_id, func.count().label("cnt"))
+            .filter(Post.status == 1))
             .group_by(Post.category_id).all())
 
-    cats = {c.id: c.name for c in Category.query.all()}
+    cats = {c.id: display_label(c.name) for c in Category.query.all()}
     labels, values = [], []
     for cat_id, cnt in rows:
         labels.append(cats.get(cat_id, "未知"))
@@ -104,9 +115,9 @@ def post_stats():
         return _fail("仅心理辅导老师或管理员可查看", http=403)
 
     return _ok({
-        "posts": Post.query.filter_by(status=1).count(),
-        "replies": Reply.query.join(Post,Post.id==Reply.post_id).filter(
-            Post.status==1,Reply.hidden.isnot(True)).count(),
+        "posts": _sample_query(Post.query.filter_by(status=1)).count(),
+        "replies": _sample_query(Reply.query.join(Post,Post.id==Reply.post_id).filter(
+            Post.status==1,Reply.hidden.isnot(True))).count(),
         "users": User.query.count(),
     })
 
@@ -117,7 +128,9 @@ def support_stats():
     if not _require_viewer():
         return _fail("仅心理辅导老师或管理员可查看", http=403)
     now = datetime.utcnow()
-    posts = Post.query.filter(Post.status == 1, Post.create_time >= now - timedelta(days=7)).all()
+    query = Post.query.filter(Post.status == 1, Post.create_time >= now - timedelta(days=7))
+    query = _sample_query(query)
+    posts = query.all()
     ids = [p.id for p in posts]
     other_first = dict(db.session.query(Reply.post_id, func.min(Reply.create_time)).join(
         Post, Post.id == Reply.post_id).filter(Reply.post_id.in_(ids), Reply.hidden.isnot(True),
@@ -133,6 +146,21 @@ def support_stats():
     continued = sum(any(moment and moment > other_first[p.id]
                         for moment in (author_last.get(p.id), p.progress_at)) for p in replied)
     returned_authors = {p.user_id for p in posts if p.id in revisited or p.progress_at}
+    from ..models import PostSupport
+    infos = {i.post_id:i for i in PostSupport.query.filter(PostSupport.post_id.in_(ids))}
+    seeking = [p for p in posts if p.seeking_support is True or (p.id in infos and infos[p.id].intent in ('comfort','advice','resonance'))]
+    seeking_replied = [p for p in seeking if p.id in other_first]
+    seeking_mature = [p for p in seeking if p in mature]
+    feedback = [infos[p.id] for p in seeking if p.id in infos and infos[p.id].mood not in (None,'skip')]
+    assessed = [i for i in feedback if i.helpful is not None]
+    times = [(other_first[p.id]-p.create_time).total_seconds()/3600 for p in seeking_replied]
     return _ok(dict(window_days=7, mature_posts=len(mature), first_reply_within_day=promptly,
                     authors=len({p.user_id for p in posts}), returning_authors=len(returned_authors),
-                    replied_posts=len(replied), continued_posts=continued))
+                    replied_posts=len(replied), continued_posts=continued,
+                    seeking_posts=len(seeking), seeking_replied=len(seeking_replied), seeking_mature=len(seeking_mature),
+                    seeking_prompt=sum(bool(other_first.get(p.id) and other_first[p.id]<=p.create_time+timedelta(days=1)) for p in seeking_mature),
+                    average_response_hours=round(sum(times)/len(times),2) if times else None,
+                    waiting=sum(p.seeking_support is True and p.id not in other_first for p in seeking),
+                    assessed=len(assessed), helped=sum(i.helpful is True for i in assessed),
+                    feedback_count=len(feedback), improved=sum(i.mood in ('better','much_better') for i in feedback),
+                    sentiment_distribution={label:sum(p.sentiment_label==label for p in posts) for label in ('正向','中性','负向')}))

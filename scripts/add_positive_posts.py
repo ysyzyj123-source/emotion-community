@@ -5,7 +5,7 @@ import requests
 BASE = "http://127.0.0.1:5000"
 
 t = requests.post(f"{BASE}/api/auth/login",
-                  json={"account": "零零零零零零", "password": "123456", "role": "student"}, timeout=10)
+                  json={"account": "零零的零零", "password": "123456", "role": "student"}, timeout=10)
 h = {"Authorization": f"Bearer {t.json()['data']['token']}"}
 
 positive_posts = [

@@ -97,7 +97,7 @@ POSTS = [
 
 print("=" * 64)
 print("【1. 注册学生 + 登录】")
-nick = f"验收{random.randint(100,999)}"
+nick = "验收的" + "".join(random.choices("ABCDEFGHIJKLMNOPQRSTUVWXYZ", k=6))
 requests.post(f"{BASE}/api/auth/register", json={"nickname": nick, "password": "123456"}, timeout=10)
 sh, sd = login(nick, "123456", "student")
 log(sd["role"] == "student", f"学生登录 id={sd['user_id']}")

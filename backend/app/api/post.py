@@ -1,10 +1,11 @@
-from ..services.community import alias, categories, support_filter, support
+from ..services.community import author_names, feed_metadata, categories, support_filter, support
 """帖子路由：发帖（触发智能流水线）、浏览、详情。"""
 import json
 from datetime import datetime, timedelta
 from ..models import PostFollow, PostReturn
 from ..models.incentive import Inbox
-from flask import Blueprint, request, jsonify, current_app
+from flask import Blueprint, request, jsonify, current_app, send_file
+from io import BytesIO
 from flask_jwt_extended import jwt_required
 
 from .. import db
@@ -12,6 +13,12 @@ from ..models import Post, Category, SentimentResult, TopicResult, WarningRecord
 from ..services.ml_service import analyze_sentiment, analyze_topic
 from ..utils.auth_util import current_identity
 from ..models.user import User
+from ..models.media import CommunityMedia
+from ..models import Reply
+from ..models import PostSupport
+from ..services.mutual_support import INTENTS, SEEKING, MOODS, metadata as support_metadata
+from ..services.taxonomy import route_topic, display_label
+from ..services.community_media import prepare_media, save_media, media_map, media_summary, post_media_map
 
 post_bp = Blueprint("post", __name__)
 
@@ -47,14 +54,23 @@ def create_post():
     if len(tags) > 255:
         return _fail("标签总长度不能超过 255 字")
 
-    if not title or not content:
-        return _fail("标题和正文不能为空")
+    if not title or (not content and not data.get("media")):
+        return _fail("请填写标题，并添加正文或附件")
     if len(title) > 50:
         return _fail("标题最长 50 字")
 
     seeking = data.get("seeking_support", False)
+    intent = data.get('support_intent')
+    if intent is not None and (not isinstance(intent, str) or intent not in INTENTS):
+        return _fail('互助需求无效')
+    if intent is not None:
+        seeking = intent in SEEKING
     if not isinstance(seeking, bool):
         return _fail("求助状态无效")
+    try:
+        media = prepare_media(data.get('media'))
+    except ValueError as exc:
+        return _fail(str(exc))
     post_text = f"{title}\n{content}"
     # 正文用于情感评分，风险复核与分流也读取标题。
     senti = analyze_sentiment(content)
@@ -74,7 +90,9 @@ def create_post():
     topic = analyze_topic(post_text)
     if senti.get("emergency") == "紧急" and senti.get("decision_source") == "current_crisis":
         topic = dict(topic, final_category="心理", decision_source="current_crisis", uncertain=False)
-    category_id = _category_id_by_name(topic.get("final_category") or topic.get("category", "生活"))
+    internal = route_topic(post_text, topic.get('final_category') or topic.get('category', '生活'), intent, senti.get('emergency'))
+    topic = dict(topic, final_category=internal)
+    category_id = _category_id_by_name(internal)
     if category_id is None:
         category_id = _category_id_by_name("生活")
         topic = dict(topic,final_category="生活")
@@ -100,6 +118,9 @@ def create_post():
     )
     db.session.add(post)
     db.session.flush()  # 获取 post.id
+    if intent:
+        db.session.add(PostSupport(post_id=post.id, intent=intent))
+    save_media(media, post.id)
 
     # 写入情感分析结果
     db.session.add(SentimentResult(
@@ -164,10 +185,11 @@ def create_post():
 
     return _ok({
         "post_id": post.id,
+        "media_summary": media_summary(media),
         "sentiment": post.sentiment_label,
         "emergency": post.emergency,
-        "category": topic.get("final_category") or topic.get("category"),
-        "topic_label": topic.get("final_category") or topic.get("topic_label"),
+        "category": display_label(topic.get("final_category") or topic.get("category")),
+        "topic_label": display_label(topic.get("final_category") or topic.get("topic_label")),
         "secondary_candidates": topic.get("secondary_candidates", []),
         "intent_hints": topic.get("intent_hints", []),
         "tags": post.tags,
@@ -198,12 +220,18 @@ def list_posts():
         query = query.order_by(Post.create_time.desc(), Post.id.desc())
 
     pagination = query.paginate(page=page, per_page=per_page, error_out=False)
+    meta = feed_metadata(pagination.items)
     counts = support(pagination.items)
+    details = support_metadata(pagination.items, counts)
+    attachments = post_media_map([p.id for p in pagination.items])
     items = [{
+        **meta[p.id],
         **counts.get(p.id, dict(responses=0, supporters=0)),
+        **details[p.id],
         "post_id": p.id,
         "title": p.title,
-        "content": p.content[:80],  # 列表只展示摘要
+        "content": p.content[:160], "truncated": len(p.content)>160,  # 列表只展示摘要
+        "media": attachments.get(p.id, []),
         "seeking_support": p.seeking_support,
         "category_id": p.category_id,
         "sentiment": p.sentiment_label,
@@ -250,14 +278,15 @@ def search_posts():
             content_hits.append(p)
 
     from ..models.user import User
+    names = author_names(p.user_id for p in posts)
     def _item(p, matched_on):
         return {
             "post_id": p.id,
             "title": p.title,
             "tags": p.tags,
             "content": p.content[:80],
-            "category": p.category_label,
-            "author_nickname": alias(p.id, p.user_id),
+            "category": display_label(p.category_label),
+            "author_nickname": names.get(p.user_id, "已注销用户"),
             "create_time": p.create_time.strftime("%Y-%m-%d %H:%M") if p.create_time else None,
             "matched_on": matched_on,  # tag/title/content
         }
@@ -284,6 +313,7 @@ def get_post(post_id):
     from ..models import Collect
     role, uid = current_identity()
     return _ok({
+        **support_metadata([post], support([post]), uid if role == 'student' else None)[post.id],
         "is_mine": role == "student" and post.user_id == uid,
         "seeking_support": post.seeking_support,
         "progress_text": post.progress_text,
@@ -293,12 +323,13 @@ def get_post(post_id):
         "post_id": post.id,
         "title": post.title,
         "content": post.content,
+        "media": media_map(post.id).get(None, []),
         "category_id": post.category_id,
-        "category": Category.query.get(post.category_id).name if post.category_id else None,
-        "author_nickname": alias(post.id, post.user_id),
+        "category": display_label(Category.query.get(post.category_id).name) if post.category_id else None,
+        "author_nickname": author_names([post.user_id]).get(post.user_id, "已注销用户"),
         "sentiment": post.sentiment_label,
         "emergency": post.emergency,
-        "topic_label": topi.topic_label if topi else None,
+        "topic_label": display_label(topi.topic_label) if topi else None,
         "tags": post.tags,
         "emotion_value": round(post.emotion_value, 2) if post.emotion_value is not None else 0.0,
         # 动态社区情感（原帖初始 + 评论加权 + 变化趋势）
@@ -307,6 +338,25 @@ def get_post(post_id):
         "warning_emergency": warning.emergency if role=="teacher" and warning else None,
         "create_time": post.create_time.strftime("%Y-%m-%d %H:%M") if post.create_time else None,
     })
+
+
+@post_bp.get('/media/<media_id>')
+@jwt_required()
+def get_community_media(media_id):
+    media = db.session.get(CommunityMedia, media_id)
+    if not media or media.status != 'approved' or not media.payload:
+        return _fail('附件不存在或不可查看', http=404)
+    post = db.session.get(Post, media.post_id)
+    if not post or post.status != 1:
+        return _fail('附件不存在或不可查看', http=404)
+    if media.reply_id is not None:
+        reply = db.session.get(Reply, media.reply_id)
+        if not reply or reply.hidden or reply.post_id != post.id:
+            return _fail('附件不存在或不可查看', http=404)
+    response = send_file(BytesIO(media.payload), mimetype=media.mime, download_name=media.id, max_age=0)
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    response.headers['Cache-Control'] = 'private, no-store'
+    return response
 
 
 @post_bp.put("/<int:post_id>/progress")
@@ -347,6 +397,36 @@ def save_progress(post_id):
             )
     db.session.commit()
     return _ok({"seeking_support": post.seeking_support, "progress_text": post.progress_text})
+
+
+@post_bp.put('/<int:post_id>/checkin')
+@jwt_required()
+def checkin(post_id):
+    role, uid = current_identity()
+    if role != 'student':
+        return _fail('仅楼主可填写回访', http=403)
+    post = Post.query.filter_by(id=post_id, status=1, user_id=uid).with_for_update().first()
+    if not post:
+        return _fail('帖子不可用', http=404)
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not isinstance(data.get('mood'), str) or data['mood'] not in MOODS:
+        return _fail('请选择当前感受')
+    helpful = data.get('helpful')
+    if helpful is not None and type(helpful) is not bool:
+        return _fail('互助反馈无效')
+    info = db.session.get(PostSupport, post_id, with_for_update=True)
+    if not info:
+        info = PostSupport(post_id=post_id)
+        db.session.add(info)
+    if data['mood'] == 'skip' and info.feedback_at and info.mood != 'skip':
+        return _ok({'saved': True})
+    info.mood = data['mood']
+    info.helpful = helpful if data['mood'] != 'skip' else None
+    info.feedback_at = datetime.utcnow()
+    if info.mood == 'need_help':
+        post.seeking_support = True
+    db.session.commit()
+    return _ok({'saved': True})
 
 
 @post_bp.route("/<int:post_id>/follow", methods=["PUT", "DELETE"])

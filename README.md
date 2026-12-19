@@ -67,6 +67,16 @@ npm --prefix frontend ci
 
 ## 离线验收
 
+### DeepSeek API 配置与检查
+
+情感、风险和主题复核统一使用 DeepSeek V4.1 Flash（API 模型标识 `deepseek-flash`），明确关闭思考模式，以适配短文本分类和 JSON 输出。
+
+发帖和回复支持最多 3 张静态图片（每张 4 MB）和 1 条语音（8 MB，浏览器录音最多 60 秒）。图片经后端解码、移除元数据并压缩为最长边不超过 1600 像素的 JPEG 后直接存储，不调用 DeepSeek 进行图片内容审核。语音暂不进行转写与内容审核。附件通过登录鉴权后读取，已下架帖子及隐藏回复的附件不可访问。
+
+在本机 `backend/.env` 中新增 `DEEPSEEK_API_KEY=你的密钥`（不要提交、分享密钥），或者在启动前配置同名进程环境变量。桌面启动器和 `start_local.ps1` 将同一密钥传给后端及模型子进程。进程环境变量优先于文件配置；密钥变更后需重启已经运行的服务。未配置时保留本地模型推理。
+
+从项目根目录执行 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check_deepseek.ps1` 进行一次真实的最小 API 请求（可能产生少量费用）。返回码 0 表示收到生成结果，1 表示请求失败，2 表示未配置密钥。该脚本不会输出密钥或发送社区数据。
+
 | 内容 | 运行方式 |
 |---|---|
 | Flask 业务回归 | 在 `backend` 运行 `python -m unittest discover -s tests` |

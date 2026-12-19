@@ -3,7 +3,8 @@ from datetime import datetime, timedelta, timezone
 from unittest import TestCase
 from flask_jwt_extended import create_access_token
 from app import create_app, db
-from app.models import User, Teacher, Category, Post, Reply, WarningRecord, PointRecord, Inbox
+from app.models import Admin, User, Teacher, Category, Post, Reply, WarningRecord, PointRecord, Inbox
+from app.utils.auth_util import admin_session_version
 from app.models.support import ConsultationSlot, SupportCase, SupportMessage
 from test_engineering import TestConfig
 
@@ -14,6 +15,7 @@ class SupportTests(TestCase):
         self.ctx=self.app.app_context()
         self.ctx.push()
         db.session.add_all([
+            Admin(username="testadmin",password="unused"),
             User(nickname="学生甲",password="unused"), User(nickname="学生乙",password="unused"),
             Teacher(job_no="T1",name="老师甲",password="unused"), Teacher(job_no="T2",name="老师乙",password="unused"),
             Category(name="生活")
@@ -34,7 +36,8 @@ class SupportTests(TestCase):
         self.ctx.pop()
 
     def call(self,method,path,data=None,role="student",uid=1,status=200):
-        token=create_access_token(identity=f"{role}:{uid}")
+        claims={"version":admin_session_version(db.session.get(Admin,uid))} if role=="admin" else {}
+        token=create_access_token(identity=f"{role}:{uid}",additional_claims=claims)
         r=self.client.open("/api/support/"+path,method=method,json=data,headers={"Authorization":"Bearer "+token})
         self.assertEqual(r.status_code,status,r.json)
         return r.json.get("data")

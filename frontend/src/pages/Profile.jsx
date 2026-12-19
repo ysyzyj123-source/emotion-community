@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getProfile, getPointRecords, getActivity, markRead, renameProfile } from '../api/user'
 import { getAuth, saveAuth } from '../store/auth'
+import NicknameFields, {emptyName, parseName, formatName, validName, NAME_HELP} from '../components/NicknameFields'
 
 const tabs = {posts:'我的帖子', replies:'我的回复', collections:'收藏', messages:'消息', points:'积分明细', following:'我关注的进展'}
 const notify = () => window.dispatchEvent(new Event('profile-update'))
@@ -14,7 +15,7 @@ export default function Profile() {
   const tab = Object.hasOwn(tabs,params.get('tab')) ? params.get('tab') : 'posts'
   const page = Math.max(1,parseInt(params.get('page'),10)||1)
   const [profile,setProfile] = useState(null)
-  const [nickname,setNickname] = useState('')
+  const [nickname,setNickname] = useState(emptyName)
   const [editing,setEditing] = useState(false)
   const [result,setResult] = useState(null)
   const [error,setError] = useState('')
@@ -39,10 +40,11 @@ export default function Profile() {
   async function save(e) {
     e.preventDefault()
     if(saving) return
+    if(!validName(nickname)) {setError(NAME_HELP);return}
     setSaving(true)
     setError('')
     try {
-      const {data} = await renameProfile(nickname.trim())
+      const {data} = await renameProfile(formatName(nickname))
       saveAuth({...auth,user_id:auth.userId,name:data.name})
       setProfile(p=>({...p,name:data.name}))
       setEditing(false)
@@ -75,19 +77,19 @@ export default function Profile() {
           }catch(err){alert(err.response?.data?.msg||'修改失败')}
         }}>
           <input type="password" name="old" required autoComplete="current-password" placeholder="原密码"/>
-          <input type="password" name="new" required minLength={8} maxLength={128} autoComplete="new-password" placeholder="新密码（8–128 位）"/>
+          <input type="password" name="new" required maxLength={128} autoComplete="new-password" placeholder="新密码"/>
           <button>保存并重新登录所有设备</button>
         </form>
       </details>
       {profile && <>
         <span>Lv.{profile.level}　{profile.points} 积分</span>
-        <button onClick={()=>{setEditing(!editing);setNickname(profile.name)}}>{editing?'取消':'修改昵称'}</button>
+        <button onClick={()=>{setEditing(!editing);setNickname(parseName(profile.name))}}>{editing?'取消':'修改昵称'}</button>
       </>}
     </header>
     {editing && <form onSubmit={save}>
-      <p>昵称也是登录名。保存后请用新昵称登录，历史发言也会显示新昵称。</p>
-      <input aria-label="新昵称" required maxLength={12} value={nickname} onChange={e=>setNickname(e.target.value)}/>
-      <button disabled={saving || !nickname.trim()}>保存</button>
+      <p>昵称也是登录名。保存后请用新昵称登录，所有历史帖子和回复也会显示新昵称。</p>
+      <NicknameFields label="新昵称" value={nickname} onChange={setNickname}/>
+      <button disabled={saving || !validName(nickname)}>保存</button>
     </form>}
     <nav aria-label="个人中心栏目">
       {Object.entries(tabs).map(([key,name])=>
@@ -103,7 +105,7 @@ export default function Profile() {
           {r.adopted && <strong>已采纳　</strong>}
           {tab==='messages' && !r.read && <button onClick={()=>read(r.id)}>标为已读</button>}
           {['support','support_booking'].includes(r.kind) ? <Link to={r.kind==='support_booking'?'/support?tab=appointments':'/support'} onClick={()=>{if(!r.read)read(r.id)}}>{r.title}</Link> : r.kind === 'future_letter' ? <Link to="/wellbeing?tab=letters" onClick={()=>{if(!r.read)read(r.id)}}>{r.title}</Link> : r.post_id ? <Link to={`/post/${r.post_id}${tab === 'messages'
-            ? r.kind === 'progress' ? '#progress' : r.reply_id ? `#reply-${r.reply_id}` : ''
+            ? r.kind === 'checkin' ? '#checkin' : r.kind === 'progress' ? '#progress' : r.reply_id ? `#reply-${r.reply_id}` : ''
             : tab === 'replies' ? `#reply-${r.id}` : tab === 'following' ? '#progress' : ''}`} onClick={()=>{if(tab==='messages' && !r.read) read(r.id)}}>{r.title}</Link>
             : <span>{r.title} · 帖子已不可用</span>}
           {tab === 'following' && <>

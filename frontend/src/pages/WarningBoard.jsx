@@ -100,9 +100,9 @@ export default function WarningBoard() {
   }
 
   const Card = ({ label, value, color }) => (
-    <div style={{ border: '1px solid #eee', borderRadius: 8, padding: '12px 20px', textAlign: 'center', minWidth: 100 }}>
+    <div style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '12px 20px', textAlign: 'center', minWidth: 100 }}>
       <div style={{ color, fontSize: 24, fontWeight: 700 }}>{value}</div>
-      <div style={{ color: '#888', fontSize: 13 }}>{label}</div>
+      <div style={{ color: 'var(--muted)', fontSize: 13 }}>{label}</div>
     </div>
   )
 
@@ -135,7 +135,7 @@ export default function WarningBoard() {
       {/* 风险列表 */}
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead>
-          <tr style={{ borderBottom: '2px solid #eee', color: '#666', fontSize: 13 }}>
+          <tr style={{ borderBottom: '2px solid #eee', color: 'var(--muted)', fontSize: 13 }}>
             <th style={{ textAlign: 'left', padding: 8 }}>风险等级</th>
             <th style={{ textAlign: 'left', padding: 8 }}>帖子摘要</th>
             <th style={{ textAlign: 'left', padding: 8 }}>主题</th>
@@ -146,7 +146,7 @@ export default function WarningBoard() {
         </thead>
         <tbody>
           {items.map((it) => (
-            <tr key={it.id} style={{ borderBottom: '1px solid #f0f0f0', cursor: 'pointer' }}
+            <tr key={it.id} style={{ borderBottom: '1px solid var(--border)', cursor: 'pointer' }}
                 onClick={() => openDetail(it.id)}>
               <td style={{ padding: 8, color: it.review_outcome ? ({'正常':'#777','关注':'#a05b00','紧急':'#c22'}[it.review_outcome]) : it.review_reason ? '#965600' : EMG_COLOR[it.emergency_level] || '#999', fontWeight: 600 }}>
                 {it.review_outcome ? '人工 · ' + it.review_outcome : it.review_reason ? '需复核' : EMG_TEXT[it.emergency_level] || it.emergency}
@@ -157,7 +157,7 @@ export default function WarningBoard() {
                 {it.emergency_confidence != null ? `${(it.emergency_confidence * 100).toFixed(0)}%` : '-'}
               </td>
               <td style={{ padding: 8, color: STATUS_COLOR[it.status] }}>{STATUS_TEXT[it.status] || it.status}</td>
-              <td style={{ padding: 8, color: '#999', fontSize: 12 }}>{it.create_time}</td>
+              <td style={{ padding: 8, color: 'var(--muted)', fontSize: 12 }}>{it.create_time}</td>
             </tr>
           ))}
         </tbody>
@@ -167,7 +167,7 @@ export default function WarningBoard() {
       {selected && (
         <div style={{ marginTop: 20, padding: 16, border: '1px solid #4a90d9', borderRadius: 6 }}>
           <h3>风险详情 #{selected.warning_id}（{selected.post?.title}）</h3>
-          <p style={{ whiteSpace: 'pre-wrap', background: '#fafafa', padding: 10, borderRadius: 4 }}>{selected.reply_id && <strong>预警回复 #{selected.reply_id} · {selected.source_content}<br/><br/>原帖背景 · </strong>}{selected.post?.content}</p>
+          <p style={{ whiteSpace: 'pre-wrap', background: 'var(--soft)', padding: 10, borderRadius: 4 }}>{selected.reply_id && <strong>预警回复 #{selected.reply_id} · {selected.source_content}<br/><br/>原帖背景 · </strong>}{selected.post?.content}</p>
 
           <div style={{ display: 'flex', gap: 24, margin: '12px 0', flexWrap: 'wrap' }}>
             <div>
@@ -179,21 +179,21 @@ export default function WarningBoard() {
                 紧急：{EMG_TEXT[selected.risk?.emergency_level] || selected.risk?.emergency}（置信 {selected.risk?.emergency_confidence != null ? `${(selected.risk.emergency_confidence * 100).toFixed(0)}%` : '-'}）
               </p>
               <p style={{ margin: '4px 0', fontSize: 13 }}>情感分值：{selected.risk?.valence}</p>
-              <p style={{ margin: '4px 0', fontSize: 12, color: '#888' }}>模型版本：{selected.risk?.model_version}</p>
+              <p style={{ margin: '4px 0', fontSize: 12, color: 'var(--muted)' }}>模型版本：{selected.risk?.model_version}</p>
             </div>
             <div>
               <b>Topic 结果</b>
-              <p style={{ margin: '4px 0', fontSize: 13 }}>板块：{selected.topic?.final_category}</p>
+              <p style={{ margin: '4px 0', fontSize: 13 }}>板块：{selected.topic?.display_category||selected.topic?.final_category}</p>
               <p style={{ margin: '4px 0', fontSize: 13 }}>得分：{selected.topic?.final_score}</p>
               <p style={{ margin: '4px 0', fontSize: 13 }}>决策来源：{selected.topic?.decision_source}</p>
-              <p style={{ margin: '4px 0', fontSize: 12, color: '#888' }}>语义：{selected.topic?.semantic_category} | LDA：{selected.topic?.lda_category} | 规则：{selected.topic?.rule_category}</p>
-              <p style={{ margin: '4px 0', fontSize: 12, color: '#888' }}>模型版本：{selected.topic?.model_version}</p>
+              <p style={{ margin: '4px 0', fontSize: 12, color: 'var(--muted)' }}>语义：{selected.topic?.semantic_category} | LDA：{selected.topic?.lda_category} | 规则：{selected.topic?.rule_category}</p>
+              <p style={{ margin: '4px 0', fontSize: 12, color: 'var(--muted)' }}>模型版本：{selected.topic?.model_version}</p>
             </div>
           </div>
 
           {/* 讨论氛围变化（动态社区情感） */}
           {selected.dynamic_sentiment && (
-            <div style={{ margin: '12px 0', padding: 12, border: '1px solid #e0e0e0', borderRadius: 6, background: '#fafafa' }}>
+            <div style={{ margin: '12px 0', padding: 12, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--soft)' }}>
               <b>讨论氛围变化</b>
               <div style={{ display: 'flex', gap: 20, marginTop: 8, fontSize: 13, flexWrap: 'wrap' }}>
                 <span>原帖表达：{selected.dynamic_sentiment.initial_valence}</span>
@@ -228,7 +228,7 @@ export default function WarningBoard() {
             <Link to="/support" style={{marginLeft:10}}>前往师生关怀工作台</Link>
           </section>
           {/* 处理 */}
-          <div style={{ borderTop: '1px solid #eee', paddingTop: 12, marginTop: 12 }}>
+          <div style={{ borderTop: '1px solid var(--border)', paddingTop: 12, marginTop: 12 }}>
             <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
               {['pending', 'following', 'resolved'].map((s) => (
                 <button key={s} onClick={() => setStatus(s)}
@@ -246,7 +246,7 @@ export default function WarningBoard() {
           </div>
 
           {!selected.reply_id && (
-          <div style={{ borderTop: '1px solid #eee', paddingTop: 12, marginTop: 12 }}>
+          <div style={{ borderTop: '1px solid var(--border)', paddingTop: 12, marginTop: 12 }}>
             <h4 style={{ margin: '0 0 8px' }}>AI 判断反馈</h4>
             <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
               {/* 情感 */}
@@ -279,7 +279,7 @@ export default function WarningBoard() {
               </div>
               {/* 板块 */}
               <div>
-                <span style={{ fontSize: 13 }}>板块：<b>{selected.topic?.final_category || '历史数据'}</b></span>
+                <span style={{ fontSize: 13 }}>板块：<b>{selected.topic?.display_category||selected.topic?.final_category || '历史数据'}</b></span>
                 <div style={{ display: 'flex', gap: 4, marginTop: 4 }}>
                   <button onClick={() => setFb({ ...fb, topic_correct: true })} style={fb.topic_correct === true ? { background: '#2e8b57', color: '#fff' } : {}}>✓正确</button>
                   <button onClick={() => setFb({ ...fb, topic_correct: false })} style={fb.topic_correct === false ? { background: '#d33', color: '#fff' } : {}}>✕错误</button>
@@ -287,7 +287,7 @@ export default function WarningBoard() {
                 {fb.topic_correct === false && (
                   <select value={fb.actual_topic} onChange={(e) => setFb({ ...fb, actual_topic: e.target.value })} style={{ marginTop: 4, display: 'block' }}>
                     <option value="">选择正确板块</option>
-                    {['学业', '恋爱', '求职', '游戏', '家庭', '心理', '求助', '找搭子', '失物招领', '市场', '闲聊', '生活'].map((v) => <option key={v} value={v}>{v}</option>)}
+                    {['学业','恋爱','失物招领','家庭','市场','求职','心理','生活','游戏','找搭子','求助','闲聊'].map(label => <option key={label} value={label}>{label}</option>)}
                   </select>
                 )}
               </div>

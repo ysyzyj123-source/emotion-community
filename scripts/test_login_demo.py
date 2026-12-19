@@ -8,7 +8,7 @@ def login(account, password):
                       timeout=10)
     return r.status_code, r.json()
 
-code, body = login("零零零零零零", "123456")
+code, body = login("零零的零零", "123456")
 print("登录状态:", code, "| msg:", body.get("msg"))
 if body.get("data"):
     print("role:", body["data"]["role"], "| user_id:", body["data"]["user_id"])

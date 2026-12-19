@@ -10,6 +10,7 @@ load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 
 class Config:
+    MAX_CONTENT_LENGTH = 32 * 1024 * 1024
     # === 基础 ===
     _CONFIGURED_SECRET = os.getenv("SECRET_KEY", "")
     SECRET_KEY_IS_EPHEMERAL = not _CONFIGURED_SECRET or _CONFIGURED_SECRET == "dev-secret-key-change-me"

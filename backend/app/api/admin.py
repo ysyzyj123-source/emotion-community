@@ -1,15 +1,19 @@
 """管理员路由：用户状态、帖子上下架、积分规则与系统统计。"""
 import threading
+from io import BytesIO
 
-from flask import Blueprint, jsonify, request, current_app
+from flask import Blueprint, jsonify, request, current_app, send_file
 from flask_jwt_extended import jwt_required
 from sqlalchemy import or_
 
 from .. import db
-from ..models import Reply, AdminLog, PointRule, User, Post, Category, WarningRecord, Report, Feedback
+from ..models import Admin, Reply, AdminLog, PointRule, User, Post, Category, WarningRecord, Report, Feedback
+from ..models.media import CommunityMedia
+from ..services.community_media import media_map, post_media_map
 from ..services.ml_service import reindex_search_async
 from ..services.point_service import RULES, LEVEL_STEP
 from ..utils.auth_util import current_identity
+from ..services.taxonomy import display_label
 
 admin_bp = Blueprint("admin", __name__)
 
@@ -28,6 +32,25 @@ def _ok(data=None, msg="success"):
 
 def _fail(msg, http=400):
     return jsonify({"code": 1, "msg": msg}), http
+
+
+@admin_bp.put("/password")
+def change_password():
+    from werkzeug.security import check_password_hash, generate_password_hash
+    _, uid = current_identity()
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _fail("请输入原密码和新密码")
+    old, new = data.get("old"), data.get("new")
+    admin = Admin.query.filter_by(id=uid).populate_existing().with_for_update().first()
+    if not admin or not isinstance(old, str) or not check_password_hash(admin.password, old):
+        return _fail("原密码错误")
+    if not isinstance(new, str) or not 1 <= len(new) <= 128 or new == old:
+        return _fail("请输入不同的新密码（1–128 位）")
+    admin.password = generate_password_hash(new)
+    log("修改管理员密码")
+    db.session.commit()
+    return _ok(msg="密码已修改，请重新登录")
 
 
 def _pagination():
@@ -82,7 +105,8 @@ def audit_posts():
     status = request.args.get("status", type=int)
     query = Post.query.filter(Post.status != 2)
     if keyword:
-        query = query.filter(or_(Post.title.contains(keyword), Post.content.contains(keyword)))
+        query = query.filter(or_(Post.title.contains(keyword), Post.content.contains(keyword),
+                                 Post.id.in_(db.select(Reply.post_id).where(Reply.content.contains(keyword)))))
     if status in (0, 1):
         query = query.filter(Post.status == status)
     total = query.count()
@@ -90,7 +114,10 @@ def audit_posts():
     user_ids = {post.user_id for post in posts}
     category_ids = {post.category_id for post in posts}
     users = {user.id: user.nickname for user in User.query.filter(User.id.in_(user_ids)).all()} if user_ids else {}
-    categories = {cat.id: cat.name for cat in Category.query.filter(Category.id.in_(category_ids)).all()} if category_ids else {}
+    categories = {cat.id: display_label(cat.name) for cat in Category.query.filter(Category.id.in_(category_ids)).all()} if category_ids else {}
+    attachments = post_media_map([post.id for post in posts])
+    reply_counts = dict(db.session.query(Reply.post_id, db.func.count(Reply.id))
+                        .filter(Reply.post_id.in_([post.id for post in posts])).group_by(Reply.post_id).all())
     return _ok({"items": [{
         "id": post.id,
         "title": post.title,
@@ -100,8 +127,76 @@ def audit_posts():
         "sentiment": post.sentiment_label,
         "emergency": post.emergency,
         "status": post.status,
+        "image_count": sum(m["kind"] == "image" for m in attachments.get(post.id, [])),
+        "audio_count": sum(m["kind"] == "audio" for m in attachments.get(post.id, [])),
+        "reply_count": reply_counts.get(post.id, 0),
         "create_time": post.create_time.strftime("%Y-%m-%d %H:%M") if post.create_time else None,
     } for post in posts], "total": total, "page": page, "page_size": page_size})
+
+
+@admin_bp.get("/posts/<int:post_id>")
+def review_post_detail(post_id):
+    """Review a published or hidden post, without changing public visibility."""
+    post = db.session.get(Post, post_id)
+    if not post or post.status not in (0, 1):
+        return _fail("帖子不存在或已删除", 404)
+    author = db.session.get(User, post.user_id)
+    category = db.session.get(Category, post.category_id)
+    return _ok({
+        "id": post.id,
+        "title": post.title,
+        "content": post.content,
+        "author": author.nickname if author else "未知",
+        "category": display_label(category.name if category else post.category_label),
+        "sentiment": post.sentiment_label,
+        "emergency": post.emergency,
+        "status": post.status,
+        "tags": post.tags,
+        "create_time": post.create_time.strftime("%Y-%m-%d %H:%M") if post.create_time else None,
+        "media": media_map(post.id).get(None, []),
+    })
+
+
+@admin_bp.get("/posts/<int:post_id>/media/<media_id>")
+def review_post_media(post_id, media_id):
+    post = db.session.get(Post, post_id)
+    if not post or post.status not in (0, 1):
+        return _fail("附件不存在或不可查看", 404)
+    media = CommunityMedia.query.filter_by(id=media_id, post_id=post_id).first()
+    if not media or media.status != "approved" or not media.payload:
+        return _fail("附件不存在或不可查看", 404)
+    if media.reply_id is not None:
+        reply = db.session.get(Reply, media.reply_id)
+        if not reply or reply.post_id != post_id:
+            return _fail("附件不存在或不可查看", 404)
+    response = send_file(BytesIO(media.payload), mimetype=media.mime, download_name=media.id, max_age=0)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+@admin_bp.get("/posts/<int:post_id>/replies")
+def review_post_replies(post_id):
+    """Retain parent relationships and hidden comments for moderators only."""
+    post = db.session.get(Post, post_id)
+    if not post or post.status not in (0, 1):
+        return _fail("帖子不存在或已删除", 404)
+    replies = Reply.query.filter_by(post_id=post_id).order_by(Reply.create_time.asc(), Reply.id.asc()).all()
+    user_ids = {r.user_id for r in replies}
+    authors = dict(db.session.query(User.id, User.nickname).filter(User.id.in_(user_ids)).all()) if user_ids else {}
+    attachments = media_map(post_id, [r.id for r in replies])
+    return _ok({"items": [{
+        "reply_id": r.id,
+        "parent_id": r.parent_id,
+        "author_nickname": authors.get(r.user_id, "未知用户"),
+        "content": r.content,
+        "media": attachments.get(r.id, []),
+        "hidden": bool(r.hidden),
+        "pinned": bool(r.pinned),
+        "adopted": bool(r.adopted),
+        "like_count": r.like_count or 0,
+        "create_time": r.create_time.strftime("%Y-%m-%d %H:%M") if r.create_time else None,
+    } for r in replies]})
 
 
 @admin_bp.put("/posts/<int:post_id>/status")
@@ -166,12 +261,12 @@ def manage(kind):
     elif kind == "replies":
         query = Reply.query
         field = Reply.content
-        row = lambda r: dict(id=r.id, title=f"帖子 #{r.post_id}", content=r.content,
-                             status=int(not r.hidden))
+        row = lambda r: dict(id=r.id, content=r.content, status=int(not r.hidden),
+                             create_time=r.create_time.strftime("%Y-%m-%d %H:%M") if r.create_time else None)
     elif kind == "categories":
         query = Category.query
         field = Category.name
-        row = lambda r: dict(id=r.id, title=r.name, sort=r.sort, status=r.status)
+        row = lambda r: dict(id=r.id, title=display_label(r.name), sort=r.sort, status=r.status)
     elif kind == "logs":
         query = AdminLog.query
         field = AdminLog.action
@@ -189,6 +284,12 @@ def manage(kind):
             query = query.filter(model.status == state)
     records = query.order_by(model.id.desc()).offset((page-1)*size).limit(size).all()
     items = [row(r) for r in records]
+    if model == Reply and records:
+        authors = dict(db.session.query(User.id, User.nickname).filter(User.id.in_({r.user_id for r in records})).all())
+        posts = dict(db.session.query(Post.id, Post.title).filter(Post.id.in_({r.post_id for r in records})).all())
+        for item, reply in zip(items, records):
+            item["author"] = authors.get(reply.user_id, "未知用户")
+            item["post_title"] = posts.get(reply.post_id, "原帖不可用")
     if model == Report:
         for target, cls in (("post", Post), ("reply", Reply)):
             ids = {r.target_id for r in records if r.target_type == target}

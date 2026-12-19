@@ -8,7 +8,7 @@ def login(a, p, role):
     r = requests.post(f"{BASE}/api/auth/login", json={"account": a, "password": p, "role": role}, timeout=10)
     return r.json()["data"]["token"]
 
-sh = {"Authorization": f"Bearer {login('零零零零零零','123456','student')}"}
+sh = {"Authorization": f"Bearer {login('零零的零零','123456','student')}"}
 th = {"Authorization": f"Bearer {login('T1001','123456','teacher')}"}
 
 # 发三条不同情感的帖子，检查返回 valence

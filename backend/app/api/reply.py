@@ -3,13 +3,15 @@ from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required
 
 from .. import db
-from ..models import Post, Reply, SentimentResult, User
+from ..models import Post, Reply, SentimentResult, User, ReplyReaction
+from ..services.mutual_support import REACTIONS
 from ..models.incentive import ReplyLike, Inbox, PointRecord, RewardClaim
 import hashlib
 from ..services.ml_service import analyze_sentiment, analyze_reply
 from ..services.point_service import add_points, reward_text
 from ..services.rewards import appearance_for, grant_help
 from ..utils.auth_util import current_identity
+from ..services.community_media import prepare_media, save_media, media_map, media_summary
 
 reply_bp = Blueprint("reply", __name__)
 
@@ -47,8 +49,8 @@ def create_reply(post_id):
     if not isinstance(data, dict) or not isinstance(data.get("content"), str):
         return _fail("回复内容必须是文本")
     content = data["content"].strip()
-    if not content:
-        return _fail("回复内容不能为空")
+    if not content and not data.get('media'):
+        return _fail("请填写回复或添加附件")
 
     # 楼中楼：可指定父回复 parent_id（无上限嵌套）
     parent_id = data.get("parent_id")
@@ -58,6 +60,10 @@ def create_reply(post_id):
         parent = Reply.query.get(parent_id)
         if not parent or parent.hidden or parent.post_id != post_id:
             return _fail("父回复不存在", http=404)
+    try:
+        media = prepare_media(data.get('media'))
+    except ValueError as exc:
+        return _fail(str(exc))
 
     from ..services.review import queue_review
     from ..services.risk_recheck import apply_risk_recheck
@@ -96,6 +102,7 @@ def create_reply(post_id):
     )
     db.session.add(reply)
     db.session.flush()  # 取 reply.id
+    save_media(media, post.id, reply.id)
 
     # 写情感分析结果
     db.session.add(SentimentResult(
@@ -139,6 +146,7 @@ def create_reply(post_id):
 
     return _ok({
         "reply_id": reply.id,
+        "media_summary": media_summary(media),
         "result": reply.result,
         "reply_points": reply_points,
         "author_points": author_points,
@@ -172,6 +180,7 @@ def delete_reply(reply_id):
         levels.append(children)
     for ids in reversed(levels):
         ReplyLike.query.filter(ReplyLike.reply_id.in_(ids)).delete(synchronize_session=False)
+        ReplyReaction.query.filter(ReplyReaction.reply_id.in_(ids)).delete(synchronize_session=False)
         SentimentResult.query.filter(SentimentResult.target_type=="reply",
                                      SentimentResult.target_id.in_(ids)).delete(synchronize_session=False)
         Reply.query.filter(Reply.id.in_(ids)).delete(synchronize_session=False)
@@ -205,15 +214,24 @@ def list_replies(post_id):
              .filter(ReplyLike.user_id==uid,ReplyLike.active.is_(True),Reply.post_id==post_id)} if role=="student" else set()
     is_owner = role == "student" and post.user_id == uid
     can_adopt = is_owner and not Reply.query.filter_by(post_id=post_id,adopted=True).first()
-    from ..services.community import alias
-    authors = {r.user_id:alias(post_id,r.user_id) for r in replies}
+    from ..services.community import author_names
+    authors = author_names(r.user_id for r in replies)
 
     appearances = appearance_for(authors)
+    attachments = media_map(post_id, [r.id for r in replies])
+    reactions = {}
+    mine = {}
+    for row in ReplyReaction.query.filter(ReplyReaction.reply_id.in_([r.id for r in replies])):
+        counts = reactions.setdefault(row.reply_id, {})
+        counts[row.kind] = counts.get(row.kind, 0) + 1
+        if role == 'student' and row.user_id == uid:
+            mine.setdefault(row.reply_id, []).append(row.kind)
 
     def _item(r, reply_to=None):
         return {
             "reply_id": r.id,
             "content": r.content,
+            "media": attachments.get(r.id, []),
             "result": r.result,
             "adopted": r.adopted,
             "pinned": bool(r.pinned),
@@ -223,6 +241,8 @@ def list_replies(post_id):
             "author_nickname": authors.get(r.user_id, "匿名"),
             "reply_to_nickname": reply_to,
             "liked": r.id in liked,
+            "reactions": reactions.get(r.id, {}),
+            "my_reactions": mine.get(r.id, []),
             "can_adopt": can_adopt and r.user_id != uid,
             "is_mine": role=="student" and r.user_id == uid,  # 当前登录用户是否这条回复的作者（仅本人可见[我]）
             "create_time": r.create_time.strftime("%Y-%m-%d %H:%M") if r.create_time else None,
@@ -266,6 +286,30 @@ def list_replies(post_id):
         root["children"].sort(key=lambda item: not item["pinned"])
     roots.sort(key=lambda item: not (item["pinned"] or any(child["pinned"] for child in item["children"])))
     return _ok({"items": roots})
+
+
+@reply_bp.route('/<int:reply_id>/reaction/<kind>', methods=['PUT', 'DELETE'])
+@jwt_required()
+def reaction(reply_id, kind):
+    role, uid = current_identity()
+    if role != 'student':
+        return _fail('仅学生可操作', http=403)
+    if kind not in REACTIONS:
+        return _fail('反馈类型无效')
+    pid = db.session.query(Reply.post_id).filter_by(id=reply_id).scalar()
+    post = Post.query.filter_by(id=pid, status=1).with_for_update().first()
+    reply = Reply.query.filter_by(id=reply_id).filter(Reply.hidden.isnot(True)).with_for_update().first()
+    if not post or not reply:
+        return _fail('回复不可用', http=404)
+    if reply.user_id == uid:
+        return _fail('不能给自己的回复反馈', http=403)
+    row = db.session.get(ReplyReaction, (uid, reply_id, kind), with_for_update=True)
+    if request.method == 'PUT' and not row:
+        db.session.add(ReplyReaction(user_id=uid, reply_id=reply_id, kind=kind))
+    if request.method == 'DELETE' and row:
+        db.session.delete(row)
+    db.session.commit()
+    return _ok()
 
 
 @reply_bp.route("/<int:reply_id>/pin", methods=["PUT", "DELETE"])

@@ -61,15 +61,18 @@ def point_records():
 @user_bp.put("/profile")
 @jwt_required()
 def rename():
-    from .auth import _nickname_width
+    from ..services.nickname import valid_nickname, NICKNAME_ERROR, ADMIN_NICKNAME
     role,uid = current_identity()
     if role != "student":
         return jsonify(code=1,msg="仅学生可修改昵称"),403
-    value = (request.get_json() or {}).get("nickname")
-    if not isinstance(value,str) or not 2 <= _nickname_width(value.strip()) <= 12:
-        return jsonify(code=1,msg="昵称宽度应为 2 至 12 个字符，汉字占两个字符"),400
+    data = request.get_json(silent=True)
+    value = data.get("nickname") if isinstance(data, dict) else None
+    if not valid_nickname(value):
+        return jsonify(code=1,msg=NICKNAME_ERROR),400
+    if value == ADMIN_NICKNAME:
+        return jsonify(code=1,msg="该昵称已被使用"),409
     user = db.session.get(User,uid)
-    user.nickname = value.strip()
+    user.nickname = value
     try:
         db.session.commit()
     except IntegrityError:
@@ -118,6 +121,8 @@ def activity(kind):
     elif kind == "messages":
         from .wellbeing import deliver_due_letters
         deliver_due_letters(uid)
+        from ..services.mutual_support import deliver_checkins
+        deliver_checkins(uid)
         query = Inbox.query.filter_by(user_id=uid).order_by(Inbox.id.desc())
     else:
         return jsonify(code=1,msg="未知栏目"),404
@@ -151,6 +156,8 @@ def unread():
     if role == "student":
         from .wellbeing import deliver_due_letters
         deliver_due_letters(uid)
+        from ..services.mutual_support import deliver_checkins
+        deliver_checkins(uid)
     count = Inbox.query.filter_by(user_id=uid,is_read=False).count() if role=="student" else 0
     return _ok({"count":count})
 
@@ -209,8 +216,8 @@ def change_password():
     student = User.query.filter_by(id=uid).populate_existing().with_for_update().one()
     if not isinstance(old,str) or not check_password_hash(student.password,old):
         return jsonify(code=1,msg="原密码错误"),400
-    if not isinstance(new,str) or not 8 <= len(new) <= 128 or new==old:
-        return jsonify(code=1,msg="请使用不同的 8–128 位新密码"),400
+    if not isinstance(new,str) or not 1 <= len(new) <= 128 or new==old:
+        return jsonify(code=1,msg="请输入不同的新密码（1–128 位）"),400
     student.password = generate_password_hash(new)
     student.session_version = (student.session_version or 0)+1
     db.session.commit()
