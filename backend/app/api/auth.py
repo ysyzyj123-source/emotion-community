@@ -1,6 +1,6 @@
 """认证路由：注册、登录。
 
-- 注册：仅普通学生（学号 + 昵称 + 密码），密码加密存储，学号唯一。
+- 注册：仅普通学生（格式化昵称 + 密码），密码哈希存储，昵称唯一。
 - 登录：三类角色（student/teacher/admin），按角色查对应表，校验密码，返回 JWT。
 """
 from flask import Blueprint, request, jsonify
@@ -9,6 +9,8 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash, check_password_hash
 
 from ..models import User, Teacher, Admin
+from ..services.nickname import valid_nickname, NICKNAME_ERROR, ADMIN_NICKNAME
+from ..utils.auth_util import admin_session_version
 from .. import db
 
 auth_bp = Blueprint("auth", __name__)
@@ -29,36 +31,23 @@ def _fail(msg, code=1, http=400):
     return jsonify({"code": code, "msg": msg}), http
 
 
-def _nickname_width(name):
-    """计算昵称显示宽度：中日韩等宽字符按 2 计，其余按 1 计。"""
-    width = 0
-    for ch in name:
-        cp = ord(ch)
-        if (0x4E00 <= cp <= 0x9FFF or 0x3000 <= cp <= 0x303F
-                or 0xFF00 <= cp <= 0xFFEF or 0x3040 <= cp <= 0x30FF):
-            width += 2
-        else:
-            width += 1
-    return width
-
-
 @auth_bp.post("/register")
 def register():
     """学生注册：昵称 + 密码。"""
     data = request.get_json(silent=True)
     if not isinstance(data, dict) or not all(isinstance(data.get(key), str) for key in ("nickname", "password")):
         return _fail("昵称和密码必须是文本")
-    nickname, password = data["nickname"].strip(), data["password"]
+    nickname, password = data["nickname"], data["password"]
 
     # 字段校验
     if not nickname or not password:
         return _fail("昵称、密码不能为空")
-    if _nickname_width(nickname) < 2:
-        return _fail("昵称至少 2 个字符")
-    if _nickname_width(nickname) > 12:
-        return _fail("昵称最长 12 个字符（最多 6 个汉字）")
-    if len(password) < 6:
-        return _fail("密码长度至少 6 位")
+    if not valid_nickname(nickname):
+        return _fail(NICKNAME_ERROR)
+    if nickname == ADMIN_NICKNAME:
+        return _fail("该昵称已被使用", http=409)
+    if len(password) > 128:
+        return _fail("密码最长 128 位")
 
     # 昵称唯一校验
     if User.query.filter_by(nickname=nickname).first():
@@ -86,13 +75,22 @@ def login():
     data = request.get_json(silent=True)
     if not isinstance(data, dict) or not all(isinstance(data.get(key), str) for key in ("account", "password")):
         return _fail("账号和密码必须是文本")
-    account, password = data["account"].strip(), data["password"]
+    account, password = data["account"], data["password"]
     role = data.get("role", "student")
 
     if not isinstance(role, str) or role not in ROLE_MAP:
         return _fail("角色不合法")
+    if role != "student":
+        account = account.strip()
+    if role == "student" and not valid_nickname(account):
+        return _fail(NICKNAME_ERROR)
     if not account or not password:
         return _fail("账号或密码不能为空")
+
+    # Student and administrator share the same login form. The server, not the
+    # form or password alone, chooses the reserved administrator account.
+    if role == "student" and account == ADMIN_NICKNAME:
+        role = "admin"
 
     model, id_field, name_field = ROLE_MAP[role]
     user = model.query.filter(id_field == account).first()
@@ -110,7 +108,7 @@ def login():
     identity = f"{role}:{user.id}"
     token = create_access_token(
         identity=identity,
-        additional_claims={"role": role, "name": display_name, "version": getattr(user, "session_version", 0) or 0},
+        additional_claims={"role": role, "name": display_name, "version": admin_session_version(user) if role == "admin" else getattr(user, "session_version", 0) or 0},
     )
     return _ok({
         "token": token,

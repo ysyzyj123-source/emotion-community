@@ -1,22 +1,15 @@
+import { ThemeControl } from '../ThemeControl'
+import {Welcome} from '../Brand'
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { registerStudent } from '../api/auth'
 
-// 昵称显示宽度：中日韩宽字符按 2 计，其余按 1 计
-function nicknameWidth(name) {
-  let w = 0
-  for (const ch of name) {
-    const cp = ch.codePointAt(0)
-    if ((cp >= 0x4e00 && cp <= 0x9fff) || (cp >= 0x3000 && cp <= 0x303f) ||
-        (cp >= 0xff00 && cp <= 0xffef) || (cp >= 0x3040 && cp <= 0x30ff)) w += 2
-    else w += 1
-  }
-  return w
-}
+import NicknameFields, {emptyName, formatName, validName, NAME_HELP} from "../components/NicknameFields"
+
 
 export default function Register() {
   const navigate = useNavigate()
-  const [nickname, setNickname] = useState('')
+  const [nickname, setNickname] = useState(emptyName)
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState('')
@@ -25,16 +18,12 @@ export default function Register() {
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
-    if (!nickname || !password) {
-      setError('请填写昵称和密码')
+    if (!validName(nickname) || !password) {
+      setError(!validName(nickname) ? NAME_HELP : '请填写密码')
       return
     }
-    if (nicknameWidth(nickname) > 12) {
-      setError('昵称最长 12 个字符（最多 6 个汉字）')
-      return
-    }
-    if (password.length < 6) {
-      setError('密码长度至少 6 位')
+    if (password.length > 128) {
+      setError('密码最长 128 位')
       return
     }
     if (password !== confirm) {
@@ -43,8 +32,8 @@ export default function Register() {
     }
     setLoading(true)
     try {
-      await registerStudent({ nickname, password })
-      navigate('/login', { state: { registered: true } })
+      await registerStudent({ nickname: formatName(nickname), password })
+      navigate('/login', { state: { registered: true, nickname: formatName(nickname) } })
     } catch (err) {
       setError(err?.response?.data?.msg || '注册失败，请稍后重试')
     } finally {
@@ -54,17 +43,17 @@ export default function Register() {
 
   return (
     <div className="auth-page">
+      <ThemeControl floating/>
+      <Welcome/>
       <div className="auth-card">
         <h2>学生注册</h2>
         <form onSubmit={handleSubmit}>
-          <input
-            placeholder="昵称（最多 6 个汉字 / 12 个字符）"
-            value={nickname}
-            onChange={(e) => setNickname(e.target.value)}
-          />
+          <p className="notice">昵称用于登录，也会显示在你的帖子和回复中。</p>
+          <NicknameFields value={nickname} onChange={setNickname}/>
           <input
             type="password"
-            placeholder="密码（至少 6 位）"
+            placeholder="密码"
+            maxLength={128}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />

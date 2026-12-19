@@ -37,6 +37,11 @@ def create_app(config_class=Config):
     @jwt.token_in_blocklist_loader
     def revoked(header, claims):
         role, _, uid = str(claims.get("sub", "")).partition(":")
+        if role == "admin":
+            from .models import Admin
+            from .utils.auth_util import admin_session_version
+            admin = db.session.get(Admin, int(uid)) if uid.isdecimal() else None
+            return not admin or claims.get("version") != admin_session_version(admin)
         if role != "student":
             return False
         from .models import User

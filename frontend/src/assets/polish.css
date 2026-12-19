@@ -1,0 +1,149 @@
+/* Shared surfaces and accessible theme tokens. */
+:root {
+  --canvas:#f5f8f5; --surface:#fff; --soft:#edf5f0; --muted:#5e766b;
+  --primary:#075e59; --on-primary:#fff; --hover:#104b44;
+  --danger:#b13535; --shadow:0 12px 36px #163e2e0b;
+}
+:root[data-theme=dark] {
+  color-scheme:dark; --canvas:#101a17; --surface:#1a2823; --soft:#23372e;
+  --ink:#e7f2ea; --accent:#83d6b0; --muted:#a3b9ae; --mist:#28473b;
+  --border:#344b41; --primary:#276f55; --on-primary:#f4fff9;
+  --hover:#308162; --danger:#ff9e99; --shade:none; --shadow:0 10px 30px #0003;
+}
+body {background:var(--canvas);color:var(--ink)}
+.app-header,.topics,.story,.stream>form,.stream>p,.app-main>:not(.community) {background:var(--surface);border-color:var(--border)}
+.app-main :is(input:not([type=checkbox],[type=radio],[type=range]),textarea,select),.auth-card input {background:var(--canvas);color:var(--ink)}
+.app-main :is(button:not([aria-pressed=true]),select) {border-color:var(--border)}
+.app-main button:not([aria-pressed=true]):not([style*="background"]):not([type=submit]) {background:var(--soft);color:var(--ink);border:1px solid var(--border);border-radius:10px;padding:8px 12px}
+.app-main button:not([aria-pressed=true]):not([style*="background"]):not([type=submit]):hover {background:var(--mist);color:var(--accent)}
+.app-main button[aria-pressed=true],.lake a,.community form button[type=submit],.auth-card form button,.app-main form button[type=submit]:not(.role-tabs button),.student-shell .app-nav a.active {background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.app-main form button[type=submit]:hover,.lake a:hover,.auth-card form button:hover {background:var(--hover)}
+.app-nav a[aria-current=page],.app-nav a:hover {background:var(--soft)}
+.app-user button,.community button,.story>div:last-child,.story p,.topics p {color:var(--muted)!important}
+.story>div:last-child {border-color:var(--border)}
+.story h3,.story a {color:var(--ink)}
+.auth-card {background:var(--surface);border-color:var(--border);box-shadow:0 18px 70px #102d2455}
+.role-tabs {background:var(--soft)}
+.role-tabs button {color:var(--muted)}
+.role-tabs button.active {background:var(--surface);color:var(--accent)}
+.theme-control {display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);border-radius:12px;padding:5px 8px;background:var(--surface);color:var(--ink);font-size:13px}
+.theme-control select {border:0;background:transparent;color:inherit;font-size:13px;padding:4px;cursor:pointer;min-width:0}
+.theme-floating {position:absolute;top:18px;right:18px;z-index:2}
+:root[data-theme=dark] .auth-page {background:linear-gradient(110deg,#10281d85,#13201da0),url('./lake.svg') center/cover}
+:root[data-theme=dark] .welcome {color:#f0fff3}
+:root[data-theme=dark] .welcome .brand {color:#d0f9e7}
+:root[data-theme=dark] .lake {background:linear-gradient(90deg,#152e22f5,#152e22a0 60%,#152e2230),url('./lake.svg') center 48%/cover}
+:root[data-theme=dark] .lake h1 {color:#f2fff5}
+:root[data-theme=dark] .student-shell .app-nav a.active {color:var(--on-primary)}
+:root[data-theme=dark] .error,:root[data-theme=dark] .well-error,:root[data-theme=dark] .support-error {color:var(--danger)}
+:root[data-theme=dark] .app-main [class*="bubble_"] {color:#213e36}
+:root[data-theme=dark] .community button[aria-pressed=true] {color:var(--on-primary)!important}
+:root[data-theme=dark] .stream>form input[type=search] {background:transparent}
+:root[data-theme=dark] .story small {color:var(--accent)}
+/* Compact, consistent workstations for faculty and administration. */
+.staff-shell .app-header {position:sticky;top:0;z-index:15;box-shadow:var(--shadow)}
+.staff-shell .app-main {max-width:1440px}
+.staff-shell .app-nav a {padding:9px 14px;font-size:14px}
+.staff-shell .app-main > div {overflow-x:auto}
+.staff-shell table {width:100%;border-collapse:collapse}
+.staff-shell th,.staff-shell td {padding:14px 10px;border-color:var(--border)}
+.staff-shell th {background:var(--soft);color:var(--muted);font-weight:600}
+.staff-shell tbody tr:hover {background:var(--canvas)}
+.staff-shell .management {max-width:none;color:var(--ink)}
+.management article,.management nav {border-color:var(--border)}
+.management small,.support-card small,.support-chat small {color:var(--muted)}
+.management blockquote,.student-profile header {background:var(--soft);color:var(--ink)}
+.student-profile article {border-color:var(--border)}
+.student-profile article small {color:var(--muted)}
+.student-profile article a,.student-profile strong,.reply-actions strong {color:var(--accent)}
+.metric-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:18px 0}
+.metric-grid>span {padding:20px;border-radius:18px;background:var(--soft);color:var(--muted);display:flex;flex-direction:column;gap:12px}
+.metric-grid b {color:var(--ink);font-size:32px;line-height:1}
+.chart-surface {background:#fff;border-radius:12px;min-width:0;max-width:100%;color:#203c36}
+.staff-dashboard section {border-color:var(--border)}
+/* Personal journal, calendar and breathing. */
+.app-main>.wellbeing,.app-main>.rewards-page,.app-main>.support-page {background:transparent;box-shadow:none;padding:0}
+.wellbeing,.support-page,.rewards-page {max-width:none;color:var(--ink);margin:0 auto}
+.wellbeing header {min-height:150px;align-items:flex-end;padding:28px;border-radius:24px;color:#f2fff5;background:linear-gradient(90deg,#123c30f0,#183f32a0 60%,#183f322a),url('./lake.svg') center 52%/cover}
+.wellbeing header h2 {font-size:clamp(25px,3vw,34px)}
+.wellbeing header span {color:#e1f7e9;background:#143e37ba;border-radius:20px;padding:8px 12px;font-size:12px}
+.wellbeing nav,.support-tabs,.rewards-controls {gap:10px;margin:18px 0}
+.well-card,.support-card,.reward-card {background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:22px;box-shadow:var(--shadow)}
+.well-grid {gap:18px}
+.well-card h3 {font-size:19px}
+.well-card p,.wellbeing small {color:var(--muted);line-height:1.65}
+.mood-today .weather-picker {display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.mood-today .weather-picker button {min-height:64px;font-size:15px;font-weight:600}
+.calendar-grid {gap:6px;margin:12px 0 20px}
+.calendar-grid button {min-height:54px}
+[data-weather=sunny] {--weather:#f4dca6}
+[data-weather=partly] {--weather:#d9eab8}
+[data-weather=cloudy] {--weather:#d5e1dd}
+[data-weather=rain] {--weather:#b9dfe7}
+[data-weather=storm] {--weather:#d6c8e4}
+.wellbeing [data-weather]:not([aria-pressed=true]):not(:disabled) {background:var(--weather,var(--soft))!important;color:#263d39!important;border:1px solid transparent!important}
+:root[data-theme=dark] .wellbeing [data-weather]:not([aria-pressed=true]):not(:disabled) {background:color-mix(in srgb,var(--weather,var(--soft)) 25%,var(--surface))!important;color:var(--ink)!important}
+.calendar-grid button[aria-pressed=true] span,.calendar-grid button[aria-pressed=true] small {color:var(--on-primary)}
+.well-trend {display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}
+.well-trend div {background:var(--soft);border-radius:12px;font-size:13px;min-height:56px}
+.well-bar {font-size:14px}
+.well-bar meter {accent-color:var(--primary)}
+.breathing {display:grid;grid-template-columns:1fr minmax(145px,35%);align-items:center;gap:20px;min-height:200px}
+.breathing-visual {min-height:165px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:14px}
+.breath-orb {width:100px;height:100px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#c6f0d8,#60b791 65%,#26836a);box-shadow:0 0 0 12px #61b99126,0 0 35px #61b99155;transform:scale(.75);transition:transform 6s ease-in-out}
+.breath-orb.inhale {transform:scale(1.17);transition-duration:4s}
+.breath-orb.exhale {transform:scale(.75);transition-duration:6s}
+.hug-actions {position:relative;gap:8px;flex-wrap:wrap}
+.hug-pulse {position:absolute;left:8%;bottom:100%;width:86px;height:86px;pointer-events:none;animation:hug-pulse 1s ease-out forwards}
+@keyframes hug-pulse {0%{opacity:0;transform:scale(.4) translateY(20px)}35%{opacity:1;transform:scale(1.12)}100%{opacity:0;transform:scale(1.2) translateY(-24px)}}
+.support-header,.rewards-header,.rewards-help .rewards-header {background:var(--soft);color:var(--ink);border-radius:22px;padding:26px}
+.support-layout {gap:18px}
+.support-chat {background:var(--canvas);border:1px solid var(--border);border-radius:18px;max-height:52vh}
+.support-chat article {background:var(--surface);border:1px solid var(--border);border-radius:16px 16px 16px 4px}
+.support-chat article.mine {background:var(--mist);border-radius:16px 16px 4px 16px}
+.support-privacy,.teacher-responses {background:var(--soft);color:var(--ink);border-color:var(--border)}
+.teacher-responses .teacher-badge{color:var(--accent)}
+.support-slot,.support-feedback,.teacher-responses article{border-color:var(--border)}
+.rewards-balance,.reward-stage,.rewards-help .reward-stage {background:var(--surface);border:1px solid var(--border)}
+.reward-stage {min-height:135px;background:var(--soft);border-radius:16px}
+.rewards-help .reward-stage {background:var(--soft)}
+.reward-card-info span {color:var(--muted)}
+.title-progress {background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:18px;margin-top:16px;display:grid;gap:10px}
+.title-progress h3 {margin:0;font-size:17px}
+.title-progress progress {width:100%;height:13px;accent-color:var(--primary)}
+.title-progress span {font-size:13px;color:var(--muted)}
+@media(max-width:1100px){.topics{background:transparent}}
+@media(max-width:760px) {
+  .student-shell .app-nav{background:var(--surface)}
+  .staff-shell .app-header{position:static}
+  .mood-today .weather-picker{grid-template-columns:repeat(auto-fit,minmax(92px,1fr))}
+  .well-card,.support-card,.reward-card{padding:15px}
+  .theme-floating{top:8px;right:8px}
+  .auth-page{padding-top:60px}
+  .metric-grid{gap:8px}
+  .metric-grid>span{padding:12px;font-size:13px}
+  .metric-grid b{font-size:23px}
+}
+@media(max-width:440px){.breathing{grid-template-columns:1fr}.calendar-grid{gap:3px}.calendar-grid button{padding:5px!important}}
+@media(prefers-reduced-motion:reduce){.hug-pulse{animation:none;display:none}.breath-orb{transition:none;transform:none!important}}
+.community form button[type=submit]{color:var(--on-primary)!important}
+.community nav button[aria-pressed=true],.topics button[aria-pressed=true]{color:var(--on-primary)!important}
+.theme-control select:focus-visible{outline:2px solid var(--accent)}
+.community-media-composer,.media-tile{background:var(--soft);border:1px solid var(--border)}
+.media-tools label,.media-tools button{background:var(--surface);border-color:var(--border);color:var(--ink)}
+.community-media-composer small{color:var(--muted)}
+.media-tile img,.published-image{border-radius:14px}
+:root[data-theme=dark] .student-profile article a,:root[data-theme=dark] .reply-actions{color:var(--accent)}
+:root[data-theme=dark] .brand img{filter:brightness(1.35)}
+:root[data-theme=dark] .auth-card form button:disabled{opacity:.6;background:var(--primary)}
+:root[data-theme=dark] table th,:root[data-theme=dark] table td{border-color:var(--border)}
+:root[data-theme=dark] table th{color:var(--muted);background:var(--soft)}
+:root[data-theme=dark] .app-main .story small{color:var(--accent)}
+@media(max-width:600px){.staff-shell .app-nav{width:100%;flex-wrap:wrap}.staff-shell .app-nav a{padding:8px;font-size:12px}.staff-shell .app-main{padding:12px}}
+.nickname-field {display:grid;gap:8px;margin:0 0 16px;max-width:100%}
+.nickname-parts {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
+.nickname-parts input {width:100%;min-width:0;text-align:center;margin:0!important;font-weight:500}
+.nickname-parts span {font-size:16px;color:var(--accent);font-weight:600}
+.nickname-field small {color:var(--muted,#5e766b);font-size:12px;line-height:1.55}
+.student-profile .nickname-field {max-width:480px}
+.story-author {display:block;width:fit-content;margin:0 0 10px;color:var(--accent);background:var(--soft);padding:5px 10px;border-radius:8px}

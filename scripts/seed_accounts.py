@@ -4,12 +4,14 @@
     .venv\\Scripts\\python.exe scripts\\seed_accounts.py
 """
 import sys, os
+from getpass import getpass
 from werkzeug.security import generate_password_hash
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
 
 from app import create_app, db
 from app.models import User, Teacher, Admin
+from app.services.nickname import ADMIN_NICKNAME
 
 
 def seed():
@@ -24,11 +26,16 @@ def seed():
             print("已创建老师 T1001 / 123456")
 
         # 系统管理员
-        if not Admin.query.filter_by(username="admin").first():
+        if not Admin.query.filter_by(username=ADMIN_NICKNAME).first() and not Admin.query.filter_by(username="admin").first():
+            if User.query.filter_by(nickname=ADMIN_NICKNAME).first():
+                raise RuntimeError("管理员保留昵称已被学生使用")
+            password = getpass("演示管理员密码：")
+            if not password or len(password) > 128:
+                raise ValueError("管理员密码不能为空且最长 128 位")
             db.session.add(Admin(
-                username="admin", password=generate_password_hash("admin123"),
+                username=ADMIN_NICKNAME, password=generate_password_hash(password),
             ))
-            print("已创建管理员 admin / admin123")
+            print("已创建管理员 " + ADMIN_NICKNAME)
 
         db.session.commit()
         print("种子账号完成")
