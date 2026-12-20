@@ -2,6 +2,7 @@
 import threading
 from io import BytesIO
 
+from ..utils.time_util import format_beijing
 from flask import Blueprint, jsonify, request, current_app, send_file
 from flask_jwt_extended import jwt_required
 from sqlalchemy import or_
@@ -152,7 +153,7 @@ def list_users():
         "points": user.points or 0,
         "level": user.level or 1,
         "status": user.status,
-        "create_time": user.create_time.strftime("%Y-%m-%d %H:%M") if user.create_time else None,
+        "create_time": format_beijing(user.create_time),
     } for user in users], "total": total, "page": page, "page_size": page_size})
 
 
@@ -204,7 +205,7 @@ def audit_posts():
         "image_count": sum(m["kind"] == "image" for m in attachments.get(post.id, [])),
         "audio_count": sum(m["kind"] == "audio" for m in attachments.get(post.id, [])),
         "reply_count": reply_counts.get(post.id, 0),
-        "create_time": post.create_time.strftime("%Y-%m-%d %H:%M") if post.create_time else None,
+        "create_time": format_beijing(post.create_time),
     } for post in posts], "total": total, "page": page, "page_size": page_size})
 
 
@@ -226,7 +227,7 @@ def review_post_detail(post_id):
         "emergency": post.emergency,
         "status": post.status,
         "tags": post.tags,
-        "create_time": post.create_time.strftime("%Y-%m-%d %H:%M") if post.create_time else None,
+        "create_time": format_beijing(post.create_time),
         "media": media_map(post.id).get(None, []),
     })
 
@@ -272,7 +273,7 @@ def review_post_replies(post_id):
         "pinned": bool(r.pinned),
         "adopted": bool(r.adopted),
         "like_count": r.like_count or 0,
-        "create_time": r.create_time.strftime("%Y-%m-%d %H:%M") if r.create_time else None,
+        "create_time": format_beijing(r.create_time),
     } for r in replies]})
 
 
@@ -339,7 +340,7 @@ def manage(kind):
         query = Reply.query
         field = Reply.content
         row = lambda r: dict(id=r.id, content=r.content, status=int(not r.hidden),
-                             create_time=r.create_time.strftime("%Y-%m-%d %H:%M") if r.create_time else None)
+                             create_time=format_beijing(r.create_time))
     elif kind == "categories":
         query = Category.query
         field = Category.name

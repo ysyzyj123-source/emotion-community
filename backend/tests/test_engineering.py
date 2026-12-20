@@ -367,6 +367,34 @@ class EngineeringTests(unittest.TestCase):
         db.session.commit()
         self.assertEqual(self.client.put(child_path, headers=owner).status_code, 404)
 
+    def test_beijing_display_time(self):
+        from datetime import datetime, timezone, timedelta
+        from app.models import Reply
+        from app.utils.time_util import format_beijing
+        moment = datetime(2026, 12, 20, 16, 39)
+        expected = "2026-12-21 00:39"
+        self.assertIsNone(format_beijing(None))
+        self.assertEqual(format_beijing(moment), expected)
+        self.assertEqual(format_beijing(datetime(2026,12,21,1,39,tzinfo=timezone(timedelta(hours=9)))), expected)
+        row = Post(user_id=1, category_id=1, title="时间检查", content="时间检查", create_time=moment)
+        db.session.add(row)
+        db.session.flush()
+        db.session.add(Reply(post_id=row.id, user_id=1, content="回复", create_time=moment))
+        db.session.commit()
+        auth = self.headers("student")
+        def get(path):
+            r = self.client.get(path, headers=auth)
+            self.assertEqual(r.status_code, 200, r.json)
+            return r.json["data"]
+        self.assertEqual(get(f"/api/post/{row.id}")["create_time"], expected)
+        self.assertEqual(next(p for p in get("/api/post/list")["items"] if p["post_id"]==row.id)["create_time"], expected)
+        self.assertEqual(get(f"/api/reply/post/{row.id}")["items"][0]["create_time"], expected)
+        with patch("app.api.search.ml_search", return_value=([], 0)):
+            result = get("/api/search/posts?q=时间检查")["items"][0]
+            self.assertEqual(result["create_time"], expected)
+            self.assertEqual(result["created_at"], "2026-12-20T16:39:00Z")
+        self.assertEqual(db.session.get(Post, row.id).create_time, moment)
+
     def test_equipped_avatar_is_shared_and_exclusive(self):
         from app.models import Reply
         user = db.session.get(User, 1)

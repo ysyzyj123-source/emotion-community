@@ -1,3 +1,4 @@
+import {formatBeijing} from '../time'
 import Badge from '../Badge'
 import { useEffect, useState, useRef } from 'react'
 import {Link,useSearchParams} from 'react-router-dom'
@@ -218,7 +219,7 @@ export default function WarningBoard() {
           </select></label>
           {selected.history?.length > 0 && <details>
             <summary>跟进历史（{selected.history.length}）</summary>
-            {selected.history.map((h,i)=><p key={i}>{new Date(h.time).toLocaleString()} · 教师 #{h.teacher_id} · {STATUS_TEXT[h.status]} · {h.outcome || '未判断'}<br/>{h.remark || '无备注'}</p>)}
+            {selected.history.map((h,i)=><p key={i}>{formatBeijing(h.time)} · 教师 #{h.teacher_id} · {STATUS_TEXT[h.status]} · {h.outcome || '未判断'}<br/>{h.remark || '无备注'}</p>)}
           </details>}
           <section className="invite-action" style={{margin:'16px 0',padding:12,border:'1px solid #d9e6e4',borderRadius:8}}>
             <h4>主动关怀邀请</h4>

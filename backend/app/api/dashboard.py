@@ -4,6 +4,7 @@
 """
 from datetime import datetime, timedelta
 
+from ..utils.time_util import format_beijing
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required
 from sqlalchemy import func
@@ -73,7 +74,7 @@ def sentiment_trend():
         points.append({
             "index": idx,
             "post_id": target_id,
-            "time": create_time.strftime("%Y-%m-%d %H:%M") if create_time else None,
+            "time": format_beijing(create_time),
             "valence": round(v, 2),
         })
 

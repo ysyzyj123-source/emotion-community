@@ -1,3 +1,4 @@
+import {formatBeijing} from '../time'
 import Avatar from '../components/Avatar'
 import Badge, {useCounts} from '../Badge'
 import request from '../api/request'
@@ -136,7 +137,7 @@ export default function Profile() {
           </>}
           {r.content && <p>{r.content}</p>}
           {tab === 'following' && !r.content && <p>暂无公开进展</p>}
-          <small>{new Date(r.time).toLocaleString()}{tab==='messages' && (r.read?' · 已读':' · 未读')}</small>
+          <small>{formatBeijing(r.time)}{tab==='messages' && (r.read?' · 已读':' · 未读')}</small>
         </article>)}
     {result?.pages>1 && <footer>
       <button disabled={page===1} onClick={()=>setParams({tab,page:String(page-1)})}>上一页</button>

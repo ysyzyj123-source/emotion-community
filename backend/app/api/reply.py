@@ -1,4 +1,5 @@
 """回复路由：回复帖子（回复友善度检测与提示），写入积分。"""
+from ..utils.time_util import format_beijing
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required
 
@@ -245,7 +246,7 @@ def list_replies(post_id):
             "my_reactions": mine.get(r.id, []),
             "can_adopt": can_adopt and r.user_id != uid,
             "is_mine": role=="student" and r.user_id == uid,  # 当前登录用户是否这条回复的作者（仅本人可见[我]）
-            "create_time": r.create_time.strftime("%Y-%m-%d %H:%M") if r.create_time else None,
+            "create_time": format_beijing(r.create_time),
             "parent_id": r.parent_id,
             "children": [],
         }

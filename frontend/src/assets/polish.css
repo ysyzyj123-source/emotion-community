@@ -99,8 +99,7 @@ body {background:var(--canvas);color:var(--ink)}
 .support-header,.rewards-header,.rewards-help .rewards-header {background:var(--soft);color:var(--ink);border-radius:22px;padding:26px}
 .support-layout {gap:18px}
 .support-chat {background:var(--canvas);border:1px solid var(--border);border-radius:18px;max-height:52vh}
-.support-chat article {background:var(--surface);border:1px solid var(--border);border-radius:16px 16px 16px 4px}
-.support-chat article.mine {background:var(--mist);border-radius:16px 16px 4px 16px}
+
 .support-privacy,.teacher-responses {background:var(--soft);color:var(--ink);border-color:var(--border)}
 .teacher-responses .teacher-badge{color:var(--accent)}
 .support-slot,.support-feedback,.teacher-responses article{border-color:var(--border)}

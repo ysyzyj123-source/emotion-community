@@ -8,6 +8,7 @@ import requests
 from datetime import datetime, timedelta
 from ..models import PostFollow, PostReturn
 from ..models.incentive import Inbox
+from ..utils.time_util import format_beijing
 from flask import Blueprint, request, jsonify, current_app, send_file
 from io import BytesIO
 from flask_jwt_extended import jwt_required
@@ -281,7 +282,7 @@ def list_posts():
         "emergency": p.emergency,
         "tags": p.tags,
         "emotion_value": round(p.emotion_value, 2) if p.emotion_value is not None else 0.0,
-        "create_time": p.create_time.strftime("%Y-%m-%d %H:%M") if p.create_time else None,
+        "create_time": format_beijing(p.create_time),
     } for p in pagination.items]
 
     return _ok({
@@ -332,7 +333,7 @@ def search_posts():
             "category": display_label(p.category_label),
             "author_nickname": names.get(p.user_id, "已注销用户"),
             "appearance": appearances.get(p.user_id, {}),
-            "create_time": p.create_time.strftime("%Y-%m-%d %H:%M") if p.create_time else None,
+            "create_time": format_beijing(p.create_time),
             "matched_on": matched_on,  # tag/title/content
         }
 
@@ -382,7 +383,7 @@ def get_post(post_id):
         "dynamic_sentiment": _dynamic_sentiment(post.id),
         "is_warning": role=="teacher" and warning is not None,
         "warning_emergency": warning.emergency if role=="teacher" and warning else None,
-        "create_time": post.create_time.strftime("%Y-%m-%d %H:%M") if post.create_time else None,
+        "create_time": format_beijing(post.create_time),
     })
 
 

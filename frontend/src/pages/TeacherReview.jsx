@@ -1,3 +1,4 @@
+import {formatBeijing} from '../time'
 import {useState,useRef} from 'react'
 import request from '../api/request'
 import './teacher-application.css'
@@ -19,7 +20,7 @@ function Row({item,refresh}){
   return <article>
     <div className="ops-line"><strong>{item.name}</strong><span>{labels[item.status]}</span></div>
     <p>{item.institution} · {item.qualification}</p>
-    <small>{item.created&&new Date(item.created).toLocaleString('zh-CN')}</small>
+    <small>{item.created&&formatBeijing(item.created)}</small>
     <details open={item.status==='pending'?true:undefined}>
       <summary>申请详情</summary>
       <dl><dt>联系邮箱</dt><dd>{item.email}</dd><dt>个人履历</dt><dd>{item.resume}</dd>

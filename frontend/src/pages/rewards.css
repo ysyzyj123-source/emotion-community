@@ -37,3 +37,5 @@
 [class*="title_"] { border-radius: 100px; background: #efe5fb; color: #5c3677; font-weight: 600; }
 .title_companion { background: #fcebd8; color: #774820; }
 .title_bridge { background: #d9f1e6; color: #21604b; }
+
+.reply-message {display:block;width:fit-content;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;}

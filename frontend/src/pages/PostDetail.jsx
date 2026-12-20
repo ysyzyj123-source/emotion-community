@@ -1,3 +1,4 @@
+import {formatBeijing} from '../time'
 import {warmModels} from '../api/post'
 import Avatar from '../components/Avatar'
 import request from '../api/request'
@@ -44,7 +45,7 @@ function ReplyItem({ reply, actions, onReplyTarget, targetId, canDelete, handleD
       borderRadius: 4, scrollMarginTop: 80, outline: highlighted === reply.reply_id ? '2px solid #4a90d9' : undefined }}>
       <header className="reply-head"><ReplyIdentity appearance={reply.appearance} name={reply.author_nickname}/>{reply.is_mine&&<b>我</b>}<time>{reply.create_time}</time></header>
       <p
-        className={[reply.appearance?.bubble?.id, reply.appearance?.font?.id].filter(Boolean).join(' ')}
+        className={["reply-message", reply.appearance?.bubble?.id, reply.appearance?.font?.id].filter(Boolean).join(' ')}
         style={{
           margin: '0 0 4px',
           background: targetId === reply.reply_id ? 'var(--mist)' : undefined,
@@ -71,7 +72,7 @@ function ReplyItem({ reply, actions, onReplyTarget, targetId, canDelete, handleD
               outline: highlighted === c.reply_id ? '2px solid #4a90d9' : undefined }}>
               <header className="reply-head"><ReplyIdentity appearance={c.appearance} name={c.author_nickname}/>{c.is_mine&&<b>我</b>}{c.reply_to_nickname&&<a href={'#reply-'+c.parent_id} onClick={e=>{const target=document.getElementById('reply-'+c.parent_id);if(target){e.preventDefault();target.scrollIntoView({block:'center'});target.animate([{outline:'2px solid var(--accent)'},{outline:'2px solid transparent'}],1200)}}}>回复 {c.reply_to_nickname}</a>}<time>{c.create_time}</time></header>
               <p
-                className={[c.appearance?.bubble?.id, c.appearance?.font?.id].filter(Boolean).join(' ')}
+                className={["reply-message", c.appearance?.bubble?.id, c.appearance?.font?.id].filter(Boolean).join(' ')}
                 style={{ margin: '0 0 2px', background: targetId === c.reply_id ? 'var(--mist)' : undefined, padding: '2px 6px', borderRadius: 4, whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}
               >
                 <LongText text={c.content} />
@@ -338,7 +339,7 @@ export default function PostDetail() {
         {post.progress_text && <div>
           <h3>楼主进展</h3>
           <p style={{ whiteSpace: 'pre-wrap' }}>{post.progress_text}</p>
-          <small>{new Date(post.progress_at).toLocaleString()}</small>
+          <small>{formatBeijing(post.progress_at)}</small>
         </div>}
         {hash === '#progress' && !post.progress_text && <p>当前没有公开的进展。</p>}
         {post.is_mine && <>

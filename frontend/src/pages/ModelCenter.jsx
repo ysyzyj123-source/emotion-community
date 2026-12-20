@@ -1,3 +1,4 @@
+import {formatBeijing} from '../time'
 import './model-center.css'
 import {useState,useEffect,useRef} from 'react'
 import * as echarts from 'echarts'
@@ -50,7 +51,7 @@ function Audit({history}){
       <Plot unit="step" lines={{[curve.endsWith('eval_loss')?'验证损失':'训练损失']:history.curves[curve]}}/></>:<p>暂无训练日志</p>}
     <h3>人工复核记录</h3>
     {feedback===false?'读取失败，请刷新':!feedback?'加载中…':!feedback.total?'暂无记录':<>
-      {feedback.items.map((r,i)=><article key={i}><small>{r.time&&new Date(r.time).toLocaleString()} · {r.model_version||'版本未记录'}</small>
+      {feedback.items.map((r,i)=><article key={i}><small>{r.time&&formatBeijing(r.time)} · {r.model_version||'版本未记录'}</small>
         <p>{['sentiment','emergency','topic'].map((k,j)=>r['actual_'+k]&&<span key={k}>{['情感','风险','话题'][j]} {r['pred_'+k]||'—'} → {r['actual_'+k]}　</span>)}</p></article>)}
       <button disabled={page===1} onClick={()=>go(page-1)}>上一页</button> {page} / {Math.ceil(feedback.total/10)} <button disabled={page*10>=feedback.total} onClick={()=>go(page+1)}>下一页</button>
     </>}

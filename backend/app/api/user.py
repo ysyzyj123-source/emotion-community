@@ -1,4 +1,5 @@
 """用户路由：个人中心相关。"""
+from ..utils.time_util import format_beijing
 from flask import Blueprint, jsonify, request
 from sqlalchemy.exc import IntegrityError
 from .. import db
@@ -66,7 +67,7 @@ def point_records():
         "change": r.change,
         "action": r.action,
         "remark": r.remark,
-        "create_time": r.create_time.strftime("%Y-%m-%d %H:%M") if r.create_time else None,
+        "create_time": format_beijing(r.create_time),
     } for r in records]
     return _ok({"items": items})
 

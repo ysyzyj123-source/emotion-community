@@ -3,6 +3,7 @@
 转发到独立 Search Service(5054)，返回：
   { query, total, items: [{post_id,title,category,score,bm25_score,semantic_score,snippet,created_at,comment_count}] }
 """
+from ..utils.time_util import format_beijing
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required
 from ..models import Post
@@ -57,10 +58,10 @@ def search_posts_route():
                   **details[p.id],
                   **counts.get(p.id,dict(responses=0,supporters=0)),
                   comment_count=counts.get(p.id,{}).get("responses",0),
-                  category=display_label(p.category_label),created_at=p.create_time.isoformat() if p.create_time else None,
+                  category=display_label(p.category_label),created_at=p.create_time.isoformat()+"Z" if p.create_time else None,
                   category_id=p.category_id, sentiment=p.sentiment_label,emergency=p.emergency,
                   tags=p.tags,emotion_value=round(p.emotion_value or 0.,2),
-                  create_time=p.create_time.strftime("%Y-%m-%d %H:%M") if p.create_time else None)
+                  create_time=format_beijing(p.create_time))
              for p in posts]
     return jsonify({"code": 0, "msg": "ok", "data": {
         "query": q, "mode": mode, "pages": (total+page_size-1)//page_size,

@@ -3,6 +3,7 @@
 """
 from datetime import datetime
 
+from ..utils.time_util import format_beijing
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required
 
@@ -152,7 +153,7 @@ def list_warnings():
             "risk_recheck_result": risk.get("risk_recheck_result"),
             "reason": risk.get("reason"),
             "status": w.status,
-            "create_time": w.create_time.strftime("%Y-%m-%d %H:%M") if w.create_time else None,
+            "create_time": format_beijing(w.create_time),
         })
     return _ok({"items": items})
 
@@ -210,7 +211,7 @@ def get_warning(warning_id):
             "id": post.id if post else None,
             "title": post.title if post else "",
             "content": post.content if post else "",
-            "create_time": post.create_time.strftime("%Y-%m-%d %H:%M") if post and post.create_time else None,
+            "create_time": format_beijing(post.create_time) if post else None,
         },
         "risk": risk,
         "topic": topic,
@@ -218,11 +219,11 @@ def get_warning(warning_id):
         "handling": {
             "status": w.status,
             "handled_by": w.handled_by,
-            "handled_at": w.handled_at.strftime("%Y-%m-%d %H:%M") if w.handled_at else None,
+            "handled_at": format_beijing(w.handled_at),
             "handle_remark": w.handle_remark,
         },
         "replies": [{"content": r.content} for r in replies],
-        "create_time": w.create_time.strftime("%Y-%m-%d %H:%M") if w.create_time else None,
+        "create_time": format_beijing(w.create_time),
     })
 
 
@@ -346,7 +347,7 @@ def get_feedback(warning_id):
         "actual_emergency": f.actual_emergency,
         "actual_topic": f.actual_topic,
         "remark": f.remark,
-        "review_time": f.review_time.strftime("%Y-%m-%d %H:%M") if f.review_time else None,
+        "review_time": format_beijing(f.review_time),
     } for f in items]})
 
 
