@@ -6,9 +6,10 @@ from urllib.request import ProxyHandler, Request, build_opener
 
 
 FROZEN_VERSIONS = {
-    "sentiment": "v3_multidomain",
+    # 2026-12-20 冻结基线：风险关注阈值 0.001 → 版本后缀 _attention_v2；回复使用线性头 reply_linear_v3
+    "sentiment": "v3_multidomain_attention_v2",
     "topic": "topic_fusion_v3_human_lr",
-    "reply": "v1",
+    "reply": "reply_linear_v3",
     "search": "hybrid_search_v1",
 }
 
