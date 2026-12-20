@@ -7,6 +7,8 @@ export function saveAuth(data) {
 }
 
 export function clearAuth() {
+  try{sessionStorage.removeItem('recent-search-'+localStorage.getItem('userId'))}catch{}
+  try{for(const k of Object.keys(sessionStorage))if(k.startsWith('reply-draft-'+localStorage.getItem('userId')+'-'))sessionStorage.removeItem(k)}catch{}
   localStorage.removeItem('token')
   localStorage.removeItem('role')
   localStorage.removeItem('name')

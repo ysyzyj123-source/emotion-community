@@ -1,4 +1,10 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
+import {useRouteError, Link} from 'react-router-dom'
+import '../assets/refine.css'
+function Failure(){
+  const error=useRouteError()
+  return <main className="safe-error"><h2>{error?.status===404?'找不到这个页面':'页面暂时无法显示'}</h2><button onClick={()=>location.reload()}>重新加载</button> <Link to="/">回到首页</Link></main>
+}
 import App from '../App'
 import Login from '../pages/Login'
 import Register from '../pages/Register'
@@ -28,14 +34,15 @@ function ProfileRoute(){
 const router = createBrowserRouter([
   {
     path: '/login',
-    element: <Login />,
+    errorElement:<Failure/>, element: <Login />,
   },
   {
     path: '/register',
-    element: <Register />,
+    errorElement:<Failure/>, element: <Register />,
   },
   {
     path: '/',
+    errorElement:<Failure/>,
     element: (
       <RequireAuth>
         <App />

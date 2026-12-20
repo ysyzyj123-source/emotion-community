@@ -139,8 +139,8 @@ export function MediaComposer({ media, setMedia, disabled, onRecording = () => {
   </div>
 }
 
-function PublishedMedia({ item, mediaBase, eager }) {
-  const dialog=useRef(null)
+function PublishedMedia({ item, mediaBase, eager, open }) {
+
   const loadingMarker=useRef(null)
   const [src, setSrc] = useState('')
   const [error, setError] = useState(false)
@@ -173,11 +173,44 @@ function PublishedMedia({ item, mediaBase, eager }) {
   if (item.status !== 'approved') return <small>历史附件不可用</small>
   if (error) return <small>附件加载失败 <button type="button" onClick={()=>{setError(false);setAttempt(n=>n+1)}}>重试</button></small>
   if (!src) return <small ref={loadingMarker}>附件加载中…</small>
-  return item.kind === 'image' ? <><button type="button" className="zoom" onClick={()=>dialog.current.showModal()} aria-label="查看大图"><img className="published-image" src={src} alt="社区分享图片" /></button><dialog className="photo" ref={dialog} onCancel={e=>e.stopPropagation()} onClick={()=>dialog.current.close()}><button type="button">关闭大图</button><img src={src} alt="社区分享图片"/></dialog></> : <audio controls preload="metadata" src={src} />
+  return item.kind==='image'?<button type="button" className="zoom" onClick={()=>open(item)} aria-label="查看大图"><img className="published-image" src={src} alt="社区分享图片"/></button>:<audio controls preload="metadata" src={src}/>
 }
 
-export function MediaDisplay({ media, mediaBase='/post/media', eager=false }) {
-  if (!media?.length) return null
-  return <div className="media-attachments" onClick={e => e.stopPropagation()}>{media.map(item => <PublishedMedia key={`${mediaBase}/${item.id}`} item={item} mediaBase={mediaBase} eager={eager} />)}</div>
+function Viewer({images,index,base,close}){
+  const dialog=useRef(null),start=useRef(null)
+  const [pos,move]=useState(index),[zoom,scale]=useState(1),[url,setUrl]=useState('')
+  const id=images[pos]?.id
+  function step(n){move(p=>(p+n+images.length)%images.length)}
+  useEffect(()=>{const el=dialog.current;el.showModal();return ()=>el.close()},[])
+  useEffect(()=>{
+    const controller=new AbortController()
+    let src
+    setUrl('');scale(1)
+    request.get(base+'/'+encodeURIComponent(id),{responseType:'blob',signal:controller.signal}).then(blob=>{
+      if(!controller.signal.aborted){src=URL.createObjectURL(blob);setUrl(src)}
+    }).catch(()=>{if(!controller.signal.aborted)setUrl(null)})
+    return ()=>{controller.abort();if(src)URL.revokeObjectURL(src)}
+  },[id,base])
+  return <dialog className="image-stage" aria-label="图片预览" ref={dialog} onCancel={e=>{e.preventDefault();close()}} onKeyDown={e=>{if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)}}>
+    <div className="image-controls">
+      {images.length>1&&<><button type="button" onClick={()=>step(-1)}>上一张</button>{pos+1}/{images.length}<button type="button" onClick={()=>step(1)}>下一张</button></>}
+      <button type="button" aria-label="缩小" disabled={zoom<=1} onClick={()=>scale(zoom-.5)}>−</button>
+      <button type="button" onClick={()=>scale(1)}>{zoom*100}%</button>
+      <button type="button" aria-label="放大" disabled={zoom>=3} onClick={()=>scale(zoom+.5)}>＋</button>
+      <button type="button" onClick={close}>关闭</button>
+    </div>
+    <div className="image-scroll" onTouchStart={e=>start.current=e.touches[0].clientX} onTouchEnd={e=>{const dx=e.changedTouches[0].clientX-start.current;if(zoom===1&&Math.abs(dx)>55)step(dx>0?-1:1)}}>
+      {url?<img style={{width:zoom*100+'%',height:zoom*100+'%',maxWidth:'none',maxHeight:'none',objectFit:'contain'}} src={url} alt="分享图片"/>:url===null?'图片加载失败':'加载中…'}
+    </div>
+  </dialog>
 }
-
+export function MediaDisplay({media,mediaBase='/post/media',eager=false}){
+  const [id,select]=useState(null)
+  if(!media?.length)return null
+  const images=media.filter(i=>i.kind==='image'&&i.status==='approved')
+  const index=images.findIndex(i=>i.id===id)
+  return <div className="media-attachments" onClick={e=>e.stopPropagation()}>
+    {media.map(item=><PublishedMedia key={mediaBase+'/'+item.id} item={item} mediaBase={mediaBase} eager={eager} open={i=>select(i.id)}/>)}
+    {index>=0&&<Viewer images={images} index={index} base={mediaBase} close={()=>select(null)}/>}
+  </div>
+}

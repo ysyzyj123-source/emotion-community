@@ -68,7 +68,7 @@ function ReplyItem({ reply, actions, onReplyTarget, targetId, canDelete, handleD
           {children.slice(0, shown).map((c) => (
             <div key={c.reply_id} id={`reply-${c.reply_id}`} style={{ padding: '4px 0', scrollMarginTop: 80,
               outline: highlighted === c.reply_id ? '2px solid #4a90d9' : undefined }}>
-              <header className="reply-head"><ReplyIdentity appearance={c.appearance} name={c.author_nickname}/>{c.is_mine&&<b>我</b>}{c.reply_to_nickname&&<small>回复 {c.reply_to_nickname}</small>}<time>{c.create_time}</time></header>
+              <header className="reply-head"><ReplyIdentity appearance={c.appearance} name={c.author_nickname}/>{c.is_mine&&<b>我</b>}{c.reply_to_nickname&&<a href={'#reply-'+c.parent_id} onClick={e=>{const target=document.getElementById('reply-'+c.parent_id);if(target){e.preventDefault();target.scrollIntoView({block:'center'});target.animate([{outline:'2px solid var(--accent)'},{outline:'2px solid transparent'}],1200)}}}>回复 {c.reply_to_nickname}</a>}<time>{c.create_time}</time></header>
               <p
                 className={[c.appearance?.bubble?.id, c.appearance?.font?.id].filter(Boolean).join(' ')}
                 style={{ margin: '0 0 2px', background: targetId === c.reply_id ? 'var(--mist)' : undefined, padding: '2px 6px', borderRadius: 4, whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}
@@ -178,7 +178,7 @@ export default function PostDetail() {
     setError('')
     setMsg('')
     setReplyTarget(null)
-    setReplyContent('')
+    try{setReplyContent(sessionStorage.getItem('reply-draft-'+auth?.userId+'-'+id)||'')}catch{setReplyContent('')}
     setReplyMedia([])
     setProgressDraft(null)
     setJustRepliedId(null)
@@ -233,7 +233,7 @@ export default function PostDetail() {
     if(!reason?.trim())return
     try{
       await request.post('/user/reports',{target_type,target_id:Number(target_id),reason})
-      alert('举报已提交，等待管理员审核')
+      setMsg('举报已提交')
     }catch(e){alert(e.response?.data?.msg||'提交失败')}
   }
   async function withdraw(){
@@ -274,6 +274,7 @@ export default function PostDetail() {
     setSubmitting(true)
     try {
       const res = await createReply(id, replyContent, replyTarget?.reply_id, replyMedia)
+      try{sessionStorage.removeItem('reply-draft-'+auth?.userId+'-'+id)}catch{}
       setReplyContent('')
       setReplyMedia([])
       setReplyTarget(null)
@@ -307,7 +308,7 @@ export default function PostDetail() {
   }
 
   if (error && !post) return <p style={{ color: '#e74c3c' }}>{error}</p>
-  if (!post) return <p>加载中...</p>
+  if (!post) return <div role="status" className="loading-lines" aria-label="正在加载帖子"><i/><i/><i/></div>
 
   return (
     <div className="thread">
@@ -443,7 +444,7 @@ export default function PostDetail() {
             placeholder={replyTarget ? '回复这条评论...' : '写下你的回应...'}
             value={replyContent}
             rows={3}
-            onChange={(e) => setReplyContent(e.target.value)}
+            onChange={e=>{setReplyContent(e.target.value);try{sessionStorage.setItem('reply-draft-'+auth?.userId+'-'+id,e.target.value)}catch{}}}
             onKeyDown={(e) => {
               // Ctrl+Enter 发送；Enter 单独换行
               if ((e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing && e.key === 'Enter') {

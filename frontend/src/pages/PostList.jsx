@@ -25,7 +25,14 @@ function Save({post}) {
     {error?'重试':busy?'保存中':saved?'已收藏':'收藏'}</button>
 }
 
+function Highlight({value,q}){
+  if(!q||!value)return value
+  return value.split(q).map((part,i)=><span key={i}>{i>0&&<mark>{q}</mark>}{part}</span>)
+}
 export default function PostList(){
+  const historyKey='recent-search-'+getAuth()?.userId
+  const [recent,setRecent]=useState(()=>{try{const a=JSON.parse(sessionStorage.getItem(historyKey));return Array.isArray(a)?a.filter(x=>typeof x==='string'):[]}catch{return []}})
+  function remember(items){setRecent(items);try{sessionStorage.setItem(historyKey,JSON.stringify(items))}catch{}}
   const [params,setParams]=useSearchParams()
   const location=useLocation()
   const query=params.get('q')||''
@@ -82,8 +89,10 @@ export default function PostList(){
   return <div className="hub">
     <header className="hub-head">
       <h1>互助社区</h1>
-      <form role="search" onSubmit={e=>{e.preventDefault();change({q:draft.trim()})}}>
-        <input ref={input} type="search" value={draft} onChange={e=>setDraft(e.target.value)} maxLength={100} placeholder="搜索话题、帖子或感受" aria-label="搜索帖子"/>
+      <form role="search" onSubmit={e=>{e.preventDefault();const term=draft.trim();if(term)remember([term,...recent.filter(x=>x!==term)].slice(0,6));change({q:term})}}>
+        <datalist id="recent-terms">{recent.map(t=><option key={t} value={t}/>)}</datalist>
+        {recent.length>0&&!draft&&<button type="button" onClick={()=>remember([])}>清空历史</button>}
+        <input list="recent-terms" ref={input} type="search" value={draft} onChange={e=>setDraft(e.target.value)} maxLength={100} placeholder="搜索话题、帖子或感受" aria-label="搜索帖子"/>
         {query&&<button type="button" onClick={()=>{setDraft('');change({q:null})}}>清除</button>}
         <button type="submit">搜索</button>
       </form>
@@ -100,14 +109,14 @@ export default function PostList(){
           <option value={0}>全部板块</option>{cats.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
         {(query||category>0||filter)&&<div className="results"><span>{query&&'“'+query+'” '}{cats.find(c=>c.id===category)?.name} {data&&'共 '+data.total+' 篇'} {data?.mode==='keyword'?' · 关键词匹配':data?.mode?' · 智能搜索前 100 条':''}</span><button onClick={reset}>重置筛选</button></div>}
-        {failed?<div className="blank" role="alert">帖子加载失败 <button onClick={()=>setRetry(n=>n+1)}>重新加载</button></div>:!data?<div role="status" className="skeleton">正在加载帖子…</div>:!data.items.length?<div className="blank"><h3>这里暂时没有帖子</h3><button onClick={reset}>浏览全部分享</button></div>:data.items.map(p=>{
+        {failed?<div className="blank" role="alert">帖子加载失败 <button onClick={()=>setRetry(n=>n+1)}>重新加载</button></div>:!data?<div role="status" className="loading-lines" aria-label="正在加载帖子"><i/><i/><i/></div>:!data.items.length?<div className="blank"><h3>这里暂时没有帖子</h3><button onClick={reset}>浏览全部分享</button></div>:data.items.map(p=>{
           const to='/post/'+p.post_id
           const categoryName=cats.find(c=>c.id===p.category_id)?.name||p.category
           return <article className="entry" id={"entry-"+p.post_id} key={p.post_id}>
             <header><Portrait name={p.author_nickname}/><div><strong>{p.author_nickname}</strong><time>{p.create_time}</time></div>
               {categoryName&&<button className="chip" onClick={()=>change({category:p.category_id})}>{categoryName}</button>}</header>
             <Link className="read" to={to} state={{source,anchor:p.post_id}}>
-              <h2>{p.title}</h2>{p.content&&<p>{p.content}{p.truncated?'…':''}</p>}
+              <h2><Highlight value={p.title} q={query}/></h2>{p.content&&<p><Highlight value={p.content} q={query}/>{p.truncated?'…':''}</p>}
             </Link>
             <MediaDisplay media={p.media}/>
             {(visiblePostTags(p.tags)||p.seeking_support||p.support_intent||p.support_status)&&<div className="tags">{p.support_intent&&<span className="mutual-badge">{intents[p.support_intent]}</span>}{p.support_status?<b>{statuses[p.support_status]}</b>:p.seeking_support&&<b>想听听建议</b>} {visiblePostTags(p.tags)}</div>}
