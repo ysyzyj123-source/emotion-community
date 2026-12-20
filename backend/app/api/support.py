@@ -62,7 +62,9 @@ def owner_case(role, uid, case_id, lock=False):
 
 def serialize_case(row, role):
     teacher = db.session.get(Teacher, row.teacher_id)
-    result = dict(id=row.id, teacher=teacher.name, student=scoped_alias("support", row.id, row.student_id), origin=row.origin,
+    student = db.session.get(User, row.student_id) if row.origin == "request" else None
+    name = student.nickname if student else scoped_alias("support", row.id, row.student_id)
+    result = dict(id=row.id, teacher=teacher.name, student=name, origin=row.origin,
                   status=row.status, introduction=row.introduction, created=stamp(row.created),
                   updated=stamp(row.updated), unread=row.student_unread if role=="student" else row.teacher_unread,
                   rating=row.rating, feedback=row.feedback)

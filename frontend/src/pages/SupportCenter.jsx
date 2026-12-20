@@ -152,7 +152,7 @@ export default function SupportCenter(){
           {['active','closed'].includes(activeCase.status)&&<>
             <div onScroll={e=>{const b=e.currentTarget;follow.current=b.scrollHeight-b.scrollTop-b.clientHeight<64}} className="support-chat" role="log" aria-label="师生私密会话">
               {!activeCase.messages.length&&<p>会话已建立，可以开始沟通。</p>}
-              {activeCase.messages.map(m=><article key={m.id} className={m.sender===(isTeacher?'teacher':'student')?'mine':''}><small>{m.sender===(isTeacher?'teacher':'student')?'我':m.sender==='teacher'?activeCase.teacher:activeCase.student} · {fmt(m.created)}</small><p className="support-text">{m.content}</p></article>)}
+              {activeCase.messages.map(m=><article key={m.id} className={m.sender===(isTeacher?'teacher':'student')?'mine':''}><small>{m.sender===(isTeacher?'teacher':'student')?(m.sender==='student'&&activeCase.origin==='request'?activeCase.student+'（我）':'我'):m.sender==='teacher'?activeCase.teacher:activeCase.student} · {fmt(m.created)}</small><p className="support-text">{m.content}</p></article>)}
               <div ref={chatEnd}/>
             </div>
             {activeCase.status==='active'&&<><form className="chat-write" onSubmit={e=>{e.preventDefault();act(async()=>{await request.post(api('cases/'+selected+'/messages'),{content:message});follow.current=true;setMessage('')},'消息已发送')}}>

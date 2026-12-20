@@ -48,6 +48,11 @@ class SupportTests(TestCase):
     def test_request_consent_messages_and_feedback(self):
         case=self.create_case()
         path=f"cases/{case}"
+        self.assertEqual(self.call("GET",path,role="teacher")["student"], "学生甲")
+        db.session.get(User,1).nickname = "星空的海洋"
+        db.session.commit()
+        self.assertEqual(self.call("GET",path)["student"], "星空的海洋")
+        self.assertEqual(self.call("GET","cases",role="teacher")["items"][0]["student"], "星空的海洋")
         self.call("POST","cases",{"teacher_id":1,"introduction":"重复"},status=409)
         self.call("GET",path,uid=2,status=404)
         self.call("GET",path,role="teacher",uid=2,status=404)
