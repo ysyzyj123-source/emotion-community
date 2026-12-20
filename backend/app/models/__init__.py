@@ -1,5 +1,6 @@
 """数据模型汇总导入。"""
 from .user import User, Teacher, Admin
+from .teacher_application import TeacherApplication
 from .post import Category, Post, Reply, Collect, PostSentimentState, PostFollow, PostReturn, PostSupport, ReplyReaction
 from .analysis import SentimentResult, TopicResult, RiskRecheckRecord, ModelFeedback
 from .incentive import PointRecord, Report, Feedback, Notice, Inbox, ReplyLike, RewardClaim, HelpCredit, RewardUnlock

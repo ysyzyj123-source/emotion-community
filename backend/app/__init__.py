@@ -76,6 +76,7 @@ def create_app(config_class=Config):
     from .api.wellbeing import wellbeing_bp
     from .api.support import support_bp
 
+    from .api import teacher_application  # register certification routes
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(user_bp, url_prefix="/api/user")
     app.register_blueprint(post_bp, url_prefix="/api/post")

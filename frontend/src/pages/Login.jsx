@@ -15,7 +15,7 @@ export default function Login() {
   const navigate = useNavigate()
   const location = useLocation()
   const [nickname,setNickname] = useState(() => parseName(location.state?.nickname))
-  const [role, setRole] = useState('student')
+  const [role, setRole] = useState(location.state?.role==='teacher'?'teacher':'student')
   const [account, setAccount] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -82,6 +82,7 @@ export default function Login() {
           </button>
         </form>
 
+        {role === 'teacher' && <p className="switch"><Link to="/teacher-application">申请心理老师认证？</Link></p>}
         {role === 'student' && (
           <p className="switch">
             还没有账号？<Link to="/register">立即注册</Link>

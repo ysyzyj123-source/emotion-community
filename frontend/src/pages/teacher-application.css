@@ -1,0 +1,17 @@
+ .teacher-application-card{max-width:520px;width:100%}
+.teacher-application-card fieldset{border:0;padding:0;margin:0;min-width:0;display:grid;gap:12px}
+.teacher-application-card label{display:grid;gap:5px;font-size:14px;color:var(--ink)}
+.teacher-application-card input,.teacher-application-card textarea{box-sizing:border-box;width:100%;margin:0!important;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--canvas);color:var(--ink);font-size:16px}
+.teacher-application-card textarea{resize:vertical}
+.cert-dialog{border:1px solid var(--border);background:var(--surface);color:var(--ink);border-radius:22px;max-width:min(420px,86vw);padding:24px}
+.cert-dialog::backdrop{background:#12342d80}
+.cert-dialog a,.cert-dialog button{margin:6px}
+.teacher-review{display:grid;gap:12px}
+.teacher-review article{padding:18px;border:1px solid var(--border);border-radius:16px}
+.teacher-review summary{cursor:pointer;color:var(--accent);font-weight:600}
+.teacher-review dl{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;overflow-wrap:anywhere}
+.teacher-review dt{color:var(--muted)}
+.teacher-review dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.teacher-review textarea{width:100%;box-sizing:border-box;min-height:70px;margin:12px 0}
+.teacher-review .review-actions{display:flex;gap:10px;flex-wrap:wrap}
+.teacher-review .mail-error{color:var(--danger)}

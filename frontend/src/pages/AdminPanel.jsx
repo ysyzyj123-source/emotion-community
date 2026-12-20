@@ -6,8 +6,9 @@ import {groupDiscussion} from './adminDiscussion'
 import Dashboard from './Dashboard'
 import './management.css'
 import ModelCenter from './ModelCenter'
+import TeacherReview from './TeacherReview'
 
-const tabs={home:'数据看板',reports:'举报处理',users:'学生账号',posts:'内容管理',categories:'社区板块',points:'积分规则',models:'模型中心',logs:'操作日志'}
+const tabs={home:'数据看板',reports:'举报处理',users:'学生账号','teacher-applications':'教师认证',posts:'内容管理',categories:'社区板块',points:'积分规则',models:'模型中心',logs:'操作日志'}
 const contentTabs={posts:'帖子',replies:'评论'}
 const isContent=k=>k==='posts'||k==='replies'
 const urls={users:'users',posts:'posts/audit',points:'config/points','stats/board':'stats/board'}
@@ -127,6 +128,8 @@ export default function AdminPanel(){
   const [data,set]=useState(null),[stats,board]=useState({}),[revision,reload]=useState(0)
   const [error,fail]=useState(''),[picked,pick]=useState([]),[modal,open]=useState(null),[busy,lock]=useState(false)
   const [notice,say]=useState('')
+  const [pendingApplications,setPendingApplications]=useState(0)
+  useEffect(()=>{let live=true;const load=()=>get('teacher-applications',{status:'pending',page_size:1}).then(r=>{if(live)setPendingApplications(r.pending)}).catch(()=>{});load();const timer=setInterval(load,30000);return ()=>{live=false;clearInterval(timer)}},[revision])
   const refresh=()=>reload(n=>n+1)
   function jump(k,state=''){if(k!==tab)set(null);select(k);filter(state);go(1);search('');apply('');pick([]);open(null);say('')}
   useEffect(()=>{if(!notice)return;const t=setTimeout(()=>say(''),3000);return ()=>clearTimeout(t)},[notice])
@@ -164,7 +167,7 @@ export default function AdminPanel(){
   return <section className="management ops">
     <div className="ops-line ops-page-heading"><h2>{tabs[tab]}</h2><button onClick={refresh}>刷新</button></div>
     <div className="ops-box">
-    <nav aria-label="管理模块">{Object.entries(tabs).map(([key,name])=><button key={key} aria-pressed={tab===key} onClick={()=>jump(key)}>{name}</button>)}</nav>
+    <nav aria-label="管理模块">{Object.entries(tabs).map(([key,name])=><button key={key} aria-pressed={tab===key} onClick={()=>jump(key)}>{name}{key==='teacher-applications'&&pendingApplications>0?' ('+pendingApplications+')':''}</button>)}</nav>
     {tab==='home'&&<><Dashboard embedded revision={revision} adminStats={stats} onNavigate={jump}/>{stats.failed&&<p className="ops-empty" role="alert">管理统计加载失败，请刷新</p>}</>}
     {hints[tab]&&<form className="ops-line ops-tools" onSubmit={e=>{e.preventDefault();apply(keyword.trim());go(1)}}>
       <input type="search" aria-label="关键词" value={keyword} placeholder={'搜索'+hints[tab]} onChange={e=>search(e.target.value)}/>
@@ -173,7 +176,7 @@ export default function AdminPanel(){
       {tab==='logs'&&<select aria-label="操作类型" value={['user ','report ','points ','category ','replies ','post '].includes(query)?query:''} onChange={e=>{search(e.target.value);apply(e.target.value);go(1)}}><option value="">全部操作</option>{['user ','report ','points ','category ','replies ','post '].map((v,i)=><option key={v} value={v}>{['账号','举报','积分','板块','评论','帖子'][i]}</option>)}</select>}
     </form>}
     {notice&&<output>{notice}</output>}
-    {error?<div className="ops-empty">{error} <button onClick={refresh}>重试</button></div>:!data?<div className="ops-empty">正在加载…</div>:tab==='models'?<ModelCenter data={data}/>:tab==='home'?<div className="ops-home">
+    {error?<div className="ops-empty">{error} <button onClick={refresh}>重试</button></div>:!data?<div className="ops-empty">正在加载…</div>:tab==='teacher-applications'?<TeacherReview data={data} refresh={refresh} status={status} filter={filter} page={page} pages={pages} go={go}/>:tab==='models'?<ModelCenter data={data}/>:tab==='home'?<div className="ops-home">
       {['reports','logs'].map((key,i)=><section key={key}><div className="ops-line"><h3>{i?'最近操作':'待处理举报'}</h3><button onClick={()=>jump(key,i?'':'0')}>查看全部 →</button></div>
         {!data[i].items.length&&<div className="ops-empty">{i?'暂无操作记录':'当前没有待处理的举报'}</div>}
         {data[i].items.map(item=><button key={item.id} className="ops-event" onClick={()=>inspect(key,item)}><strong>{title(key,item)}</strong><small>{i?item.title+' · '+item.create_time:item.content}</small></button>)}

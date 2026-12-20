@@ -7,6 +7,7 @@ function Failure(){
 }
 import App from '../App'
 import Login from '../pages/Login'
+import TeacherApplication from '../pages/TeacherApplication'
 import Register from '../pages/Register'
 import PostList from '../pages/PostList'
 import PostDetail from '../pages/PostDetail'
@@ -35,6 +36,10 @@ const router = createBrowserRouter([
   {
     path: '/login',
     errorElement:<Failure/>, element: <Login />,
+  },
+  {
+    path: '/teacher-application',
+    errorElement:<Failure/>, element: <TeacherApplication/>,
   },
   {
     path: '/register',
