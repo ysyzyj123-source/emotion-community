@@ -5,8 +5,9 @@ import {Portrait} from './PostList'
 import {groupDiscussion} from './adminDiscussion'
 import Dashboard from './Dashboard'
 import './management.css'
+import ModelCenter from './ModelCenter'
 
-const tabs={home:'数据看板',reports:'举报处理',users:'学生账号',posts:'内容管理',categories:'社区板块',points:'积分规则',logs:'操作日志'}
+const tabs={home:'数据看板',reports:'举报处理',users:'学生账号',posts:'内容管理',categories:'社区板块',points:'积分规则',models:'模型中心',logs:'操作日志'}
 const contentTabs={posts:'帖子',replies:'评论'}
 const isContent=k=>k==='posts'||k==='replies'
 const urls={users:'users',posts:'posts/audit',points:'config/points','stats/board':'stats/board'}
@@ -172,7 +173,7 @@ export default function AdminPanel(){
       {tab==='logs'&&<select aria-label="操作类型" value={['user ','report ','points ','category ','replies ','post '].includes(query)?query:''} onChange={e=>{search(e.target.value);apply(e.target.value);go(1)}}><option value="">全部操作</option>{['user ','report ','points ','category ','replies ','post '].map((v,i)=><option key={v} value={v}>{['账号','举报','积分','板块','评论','帖子'][i]}</option>)}</select>}
     </form>}
     {notice&&<output>{notice}</output>}
-    {error?<div className="ops-empty">{error} <button onClick={refresh}>重试</button></div>:!data?<div className="ops-empty">正在加载…</div>:tab==='home'?<div className="ops-home">
+    {error?<div className="ops-empty">{error} <button onClick={refresh}>重试</button></div>:!data?<div className="ops-empty">正在加载…</div>:tab==='models'?<ModelCenter data={data}/>:tab==='home'?<div className="ops-home">
       {['reports','logs'].map((key,i)=><section key={key}><div className="ops-line"><h3>{i?'最近操作':'待处理举报'}</h3><button onClick={()=>jump(key,i?'':'0')}>查看全部 →</button></div>
         {!data[i].items.length&&<div className="ops-empty">{i?'暂无操作记录':'当前没有待处理的举报'}</div>}
         {data[i].items.map(item=><button key={item.id} className="ops-event" onClick={()=>inspect(key,item)}><strong>{title(key,item)}</strong><small>{i?item.title+' · '+item.create_time:item.content}</small></button>)}

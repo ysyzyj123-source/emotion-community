@@ -34,6 +34,41 @@ def _fail(msg, http=400):
     return jsonify({"code": 1, "msg": msg}), http
 
 
+@admin_bp.get('/manage/models')
+def model_overview():
+    import json
+    from pathlib import Path
+    from urllib.parse import urlsplit
+    from concurrent.futures import ThreadPoolExecutor
+    import requests
+
+    def fetch(item):
+        name, url = item
+        row = dict(name=name, online=False)
+        try:
+            address = urlsplit(url or '')
+            if address.hostname not in ('localhost','127.0.0.1') or address.scheme != 'http':
+                return row
+            with requests.Session() as client:
+                client.trust_env = False
+                res = client.get('http://127.0.0.1:%d/internal/metrics' % address.port,
+                                 timeout=.7, allow_redirects=False)
+                if res.status_code == 200:
+                    info = res.json()
+                    if isinstance(info.get('version'),str):
+                        row.update(online=True, **{k:info.get(k) for k in ('version','mean_ms','rss_mb','samples')})
+        except (requests.RequestException, ValueError, TypeError, AttributeError):
+            pass
+        return row
+
+    services = [(name,current_app.config.get('ML_'+key+'_URL')) for name,key in
+                [('情感与风险','SENTIMENT'),('话题分类','TOPIC'),('回复友善度','REPLY'),('语义检索','SEARCH')]]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        rows = list(pool.map(fetch,services))
+    report = Path(__file__).with_name('model_eval.json')
+    return _ok(dict(services=rows, evaluation=json.loads(report.read_text(encoding='utf8'))))
+
+
 @admin_bp.put("/password")
 def change_password():
     from werkzeug.security import check_password_hash, generate_password_hash

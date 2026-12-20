@@ -387,7 +387,11 @@ SENT_CONF_THRESHOLD = 0.60
 # 紧急三级阈值校准（不再 argmax / 不再 EMG_CONF_THRESHOLD）
 # 在 risk_val+boundary_val 搜索：URGENT=0.5 ATTENTION=0.4，EmgMacroF1=0.896，UrgentRecall/Prec=1.0
 URGENT_THRESHOLD = 0.5      # p_urgent >= 此值 -> 紧急
-ATTENTION_THRESHOLD = 0.4   # p_attention >= 此值 -> 关注，否则正常
+ATTENTION_THRESHOLD = 0.4
+if MODEL_VERSION == 'v3_multidomain' and os.getenv('EMPATHIA_RISK_LEGACY') != '1':
+    # Calibration changes the review queue only. Urgent threshold is unchanged.
+    ATTENTION_THRESHOLD = 0.001
+    MODEL_VERSION += '_attention_v2'
 
 # ===== 大模型二次筛选（低置信度/高危负向时复核，防止误判并回写训练集） =====
 import requests as _req, json as _json, os as _os
@@ -508,5 +512,8 @@ def log_correction(text, orig_sent, llm_sent, orig_emg):
 
 
 if __name__ == "__main__":
+    sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    from model_metrics import register_metrics
+    register_metrics(app, lambda: MODEL_VERSION)
     load_model()
     app.run(host=os.getenv("ML_SERVICE_HOST", "127.0.0.1"), port=5051, debug=False)

@@ -45,6 +45,9 @@ def warmup():
 
 
 if __name__ == "__main__":
+    sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    from model_metrics import register_metrics
+    register_metrics(app, lambda: MODEL_VERSION)
     warmup()
     print("[Topic] topic_fusion_v3_human_lr service ready on 5052")
     app.run(host=os.getenv("ML_SERVICE_HOST", "127.0.0.1"), port=5052, debug=False)

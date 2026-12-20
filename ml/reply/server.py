@@ -13,6 +13,8 @@
 """
 import os
 import sys
+from pathlib import Path
+import numpy as np
 
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 sys.path.append(os.path.dirname(__file__))
@@ -31,15 +33,31 @@ V2 = os.getenv("REPLY_CANDIDATE") == "v2"
 AUGMENT = V2 and os.getenv("REPLY_AUGMENT") == "1"
 CANDIDATE = "reply_bert_v2_augmented" if AUGMENT else "reply_bert_v2_candidate"
 MODEL_DIR = os.path.join(BASE, "data", "models", CANDIDATE if V2 else "reply_bert")
+head = None
+
+
+def version():
+    return CANDIDATE if V2 else ('reply_linear_v3' if head is not None else 'v1')
 
 
 def load_model():
-    global tokenizer, model
+    global tokenizer, model, head
     tokenizer = AutoTokenizer.from_pretrained(MODEL_DIR)
     config = BertConfig.from_pretrained(MODEL_DIR)
     model = ReplyBert.from_pretrained(MODEL_DIR, config=config)
     model.to(device)
     model.eval()
+    head = None
+    path = Path(BASE)/'data/models/reply_linear_v3.npz'
+    if not V2 and os.getenv('EMPATHIA_REPLY_LEGACY') != '1' and path.is_file():
+        try:
+            with np.load(path, allow_pickle=False) as params:
+                w,b = params['coef'],params['bias']
+                if w.shape != (3,config.hidden_size) or b.shape != (3,) or not (np.isfinite(w).all() and np.isfinite(b).all()):
+                    raise ValueError('invalid classifier')
+                head = (torch.tensor(w,dtype=torch.float32,device=device),torch.tensor(b,dtype=torch.float32,device=device))
+        except Exception:
+            app.logger.exception('Reply classifier unavailable, using v1')
     print(f"回复友善度模型已加载, 设备: {device}")
 
 
@@ -62,21 +80,25 @@ def predict():
     pair = ((data.get("context") or "")[:512], text) if V2 else (text,)
     inputs = tokenizer(*pair, truncation=True, padding=True, max_length=128, return_tensors="pt")
     inputs = {k: v.to(device) for k, v in inputs.items()}
-    with torch.no_grad():
-        out = model(**inputs)
-
-    aggression = float(out["aggression"][0].item())
-    sunshine = float(out["sunshine"][0].item())
-    label = label_of(aggression, sunshine)
+    with torch.inference_mode():
+        pooled = model.bert(**inputs)[1]
+        aggression = model.aggression_head(pooled).sigmoid().item()
+        sunshine = model.sunshine_head(pooled).sigmoid().item()
+        label = label_of(aggression, sunshine)
+        if head is not None:
+            label = ('中性','友善','攻击')[torch.nn.functional.linear(pooled,*head).argmax().item()]
 
     return jsonify({
         "aggression": round(aggression, 4),
         "sunshine": round(sunshine, 4),
         "label": label,
-        "model_version": CANDIDATE if V2 else "v1",
+        "model_version": version(),
     })
 
 
 if __name__ == "__main__":
+    sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    from model_metrics import register_metrics
+    register_metrics(app, version)
     load_model()
     app.run(host=os.getenv("ML_SERVICE_HOST", "127.0.0.1"), port=5053, debug=False)

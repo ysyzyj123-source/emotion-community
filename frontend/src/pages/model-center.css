@@ -1,0 +1,10 @@
+.model-center{padding:12px 18px 24px}
+.model-center h3{margin:20px 0 12px;font-size:16px}
+.model-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr));gap:14px}
+.model-grid article{background:var(--soft);padding:18px;border-radius:14px;overflow-wrap:anywhere}
+.model-grid p{margin:10px 0;font-variant-numeric:tabular-nums}
+.model-grid small{color:var(--muted)}
+.model-grid strong,.model-grid summary{color:var(--accent)}
+.model-grid summary{cursor:pointer}
+.model-grid table{width:100%;margin-top:10px;text-align:center;font-size:13px}
+.model-grid td,.model-grid th{padding:6px;border-bottom:1px solid var(--border)}

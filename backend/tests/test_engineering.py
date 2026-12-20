@@ -27,6 +27,20 @@ class TestConfig(Config):
 
 
 class EngineeringTests(unittest.TestCase):
+    def test_model_center_admin_only(self):
+        url = '/api/admin/manage/models'
+        for role in ('teacher','student'):
+            self.assertEqual(self.client.get(url,headers=self.headers(role)).status_code,403)
+        with patch('requests.Session.get',return_value=Mock(status_code=200,
+                   json=lambda:dict(version='local',samples=8,mean_ms=25,rss_mb=412,text='private'))):
+            response = self.client.get(url,headers=self.headers('admin'))
+            self.assertEqual(response.status_code,200)
+            data = response.json['data']
+            self.assertEqual(len(data['services']),4)
+            self.assertTrue(data['services'][0]['online'])
+            self.assertNotIn('text',data['services'][0])
+            self.assertEqual(set(data['evaluation']),{'risk','reply'})
+
     def setUp(self):
         self.app = create_app(TestConfig)
         self.ctx = self.app.app_context()
