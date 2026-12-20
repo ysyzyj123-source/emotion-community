@@ -11,6 +11,7 @@ import HugActions from './HugActions'
 import TeacherResponses from './TeacherResponses'
 import { MediaComposer, MediaDisplay } from '../components/CommunityMedia'
 import {Checkin,RelatedLink,intents,statuses} from '../components/MutualSupport'
+import {visiblePostTags} from './postTags'
 
 // 长文本展开（>50字，自动换行）
 function LongText({ text, maxLen = 50 }) {
@@ -395,8 +396,8 @@ export default function PostDetail() {
           </div>
         </div>
       )}
-      {post.tags && (
-        <p style={{ color: 'var(--accent)', fontSize: 13, marginTop: 6 }}>{post.tags}</p>
+      {visiblePostTags(post.tags) && (
+        <p style={{ color: 'var(--accent)', fontSize: 13, marginTop: 6 }}>{visiblePostTags(post.tags)}</p>
       )}
 
       {post.is_warning && (

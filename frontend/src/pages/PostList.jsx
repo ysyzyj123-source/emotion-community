@@ -5,6 +5,7 @@ import {collectPost} from '../api/user'
 import {getAuth} from '../store/auth'
 import {MediaDisplay} from '../components/CommunityMedia'
 import {intents,statuses} from '../components/MutualSupport'
+import {visiblePostTags} from './postTags'
 
 export function Portrait({name}) {
   const key=Array.from(name||'').reduce((n,c)=>n+c.codePointAt(0),0)
@@ -109,7 +110,7 @@ export default function PostList(){
               <h2>{p.title}</h2>{p.content&&<p>{p.content}{p.truncated?'…':''}</p>}
             </Link>
             <MediaDisplay media={p.media}/>
-            {(p.tags||p.seeking_support||p.support_intent||p.support_status)&&<div className="tags">{p.support_intent&&<span className="mutual-badge">{intents[p.support_intent]}</span>}{p.support_status?<b>{statuses[p.support_status]}</b>:p.seeking_support&&<b>想听听建议</b>} {p.tags}</div>}
+            {(visiblePostTags(p.tags)||p.seeking_support||p.support_intent||p.support_status)&&<div className="tags">{p.support_intent&&<span className="mutual-badge">{intents[p.support_intent]}</span>}{p.support_status?<b>{statuses[p.support_status]}</b>:p.seeking_support&&<b>想听听建议</b>} {visiblePostTags(p.tags)}</div>}
             {!student&&<small>情感 {p.sentiment} · {p.emergency} · 情感值 {p.emotion_value}</small>}
             <footer><Link to={to+'#responses'} state={{source,anchor:p.post_id}}>{p.responses?p.responses+' 条他人回应':'成为第一个回应的人'}　→</Link>
               {student&&<Save post={p}/>}</footer>
