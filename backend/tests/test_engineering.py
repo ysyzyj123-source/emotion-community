@@ -27,6 +27,17 @@ class TestConfig(Config):
 
 
 class EngineeringTests(unittest.TestCase):
+    def test_model_history_permissions(self):
+        for route in ('feedback','integrity'):
+            for role in ('student','teacher'):
+                self.assertEqual(self.client.get('/api/admin/models/'+route,headers=self.headers(role)).status_code,403)
+        from app.models.analysis import ModelFeedback
+        db.session.add(ModelFeedback(post_id=1,remark='private',pred_emergency='关注',actual_emergency='正常'))
+        db.session.commit()
+        result=self.client.get('/api/admin/models/feedback',headers=self.headers('admin')).json['data']
+        self.assertEqual(result['items'][0]['actual_emergency'],'正常')
+        self.assertNotIn('remark',result['items'][0])
+
     def test_model_center_admin_only(self):
         url = '/api/admin/manage/models'
         for role in ('teacher','student'):

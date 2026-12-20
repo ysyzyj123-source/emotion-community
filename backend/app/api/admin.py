@@ -65,8 +65,47 @@ def model_overview():
                 [('情感与风险','SENTIMENT'),('话题分类','TOPIC'),('回复友善度','REPLY'),('语义检索','SEARCH')]]
     with ThreadPoolExecutor(max_workers=4) as pool:
         rows = list(pool.map(fetch,services))
+    if request.args.get('live') == '1':
+        return _ok(dict(services=rows))
     report = Path(__file__).with_name('model_eval.json')
-    return _ok(dict(services=rows, evaluation=json.loads(report.read_text(encoding='utf8'))))
+    return _ok(dict(services=rows, evaluation=json.loads(report.read_text(encoding='utf8')),
+                    history=json.loads(report.with_name('model_history.json').read_text(encoding='utf8'))))
+
+
+_check_lock = threading.Lock()
+
+
+@admin_bp.get('/models/integrity')
+def verify_frozen():
+    import hashlib, json
+    from pathlib import Path
+    if not _check_lock.acquire(blocking=False):
+        return _fail('校验进行中，请稍后重试',409)
+    try:
+        root = Path(__file__).resolve().parents[3]
+        manifest = json.loads((root/'docs/model-freeze-20261220.json').read_text(encoding='utf8'))
+        changed = []
+        for name,digest in manifest.items():
+            try:
+                with (root/name).open('rb') as stream:
+                    if hashlib.file_digest(stream,'sha256').hexdigest() != digest:
+                        changed.append(name)
+            except OSError:
+                changed.append(name)
+        return _ok(dict(total=len(manifest),changed=changed))
+    finally:
+        _check_lock.release()
+
+
+@admin_bp.get('/models/feedback')
+def model_feedback_log():
+    from ..models.analysis import ModelFeedback
+    page=max(1,request.args.get('page',1,type=int))
+    query=ModelFeedback.query.order_by(ModelFeedback.review_time.desc(),ModelFeedback.id.desc())
+    fields=('pred_sentiment','actual_sentiment','pred_emergency','actual_emergency','pred_topic','actual_topic','model_version')
+    rows=[dict({k:getattr(r,k) for k in fields},time=r.review_time.isoformat()+'Z' if r.review_time else None)
+          for r in query.offset((page-1)*10).limit(10)]
+    return _ok(dict(items=rows,total=query.count()))
 
 
 @admin_bp.put("/password")
