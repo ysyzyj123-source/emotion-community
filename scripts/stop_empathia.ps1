@@ -1,4 +1,4 @@
-param([switch]$Preview)
+param([switch]$Preview, [switch]$NoElevation)
 
 $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath((Split-Path $PSScriptRoot -Parent))
@@ -56,7 +56,7 @@ try {
 
     if ($targets.Count) {
         $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
-        if (!$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+        if (!$NoElevation -and !$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
             # User-initiated shortcut: approve Windows UAC before stopping services.
             Write-Host 'Approve the Windows administrator prompt to stop Empathia.'
             $elevated = Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" `
