@@ -1,8 +1,7 @@
-import {Capacitor} from '@capacitor/core'
+import {Capacitor,registerPlugin} from '@capacitor/core'
 import {App} from '@capacitor/app'
 import {Share} from '@capacitor/share'
 import {Haptics} from '@capacitor/haptics'
-import {StatusBar,Style} from '@capacitor/status-bar'
 import {LocalNotifications} from '@capacitor/local-notifications'
 const native=Capacitor.getPlatform()==='android'
 if(native){
@@ -15,8 +14,8 @@ if(native){
     else if(!['/','/login'].includes(location.pathname))location.replace('/')
     else App.minimizeApp()
   })
-  StatusBar.setOverlaysWebView({overlay:false}).catch(()=>{})
-  const syncTheme=()=>StatusBar.setStyle({style:getComputedStyle(document.documentElement).colorScheme==='dark'?Style.Dark:Style.Light}).catch(()=>{})
+  const chrome=registerPlugin('SystemChrome')
+  const syncTheme=()=>chrome.setTheme({dark:document.documentElement.dataset.theme==='dark'}).catch(()=>{})
   new MutationObserver(syncTheme).observe(document.documentElement,{attributeFilter:['data-theme','class']})
   syncTheme()
   document.addEventListener('click',e=>{

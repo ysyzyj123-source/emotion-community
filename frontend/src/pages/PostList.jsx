@@ -1,4 +1,5 @@
 import {sharePost} from '../phone'
+import {Icon} from '../Brand'
 import {useEffect,useState,useRef} from 'react'
 import {Link,useSearchParams,useLocation} from 'react-router-dom'
 import {listPosts,listCategories,searchPosts} from '../api/post'
@@ -135,7 +136,6 @@ export default function PostList(){
       <button onClick={()=>sharePost(menu.post_id).then(()=>showMenu(null)).catch(()=>showMenu(null))}>分享链接</button>
       {student&&<Save post={menu}/>}<button onClick={()=>showMenu(null)}>取消</button>
     </dialog>}
-    {student&&<nav className="phone-links"><Link to="/wellbeing">心灵空间</Link><Link to="/profile?tab=messages">消息</Link></nav>}
     <header className="hub-head">
       <h1>互助社区</h1>
       <form role="search" onSubmit={e=>{e.preventDefault();const term=draft.trim();if(term)remember([term,...recent.filter(x=>x!==term)].slice(0,6));change({q:term})}}>
@@ -148,7 +148,7 @@ export default function PostList(){
     </header>
     <div className="hub-grid">
       <section className="river">
-        {student&&!query&&!category&&!filter&&page===1&&<div className="lake"><h2>{hour<6?'夜深了':hour<12?'早上好':hour<18?'下午好':'晚上好'}，今天过得怎么样？</h2><Link to="/post/new" state={{source}}>＋ 分享心情</Link></div>}
+        {student&&!query&&!category&&!filter&&page===1&&<div className="lake"><h2>{hour<6?'夜深了':hour<12?'早上好':hour<18?'下午好':'晚上好'}，今天过得怎么样？</h2><div className="lake-actions"><Link to="/post/new" state={{source}}>＋ 分享心情</Link><Link className="lake-wellbeing" to="/wellbeing"><span className="lake-leaf"><Icon to="/wellbeing"/></span><span>心灵空间</span><span aria-hidden="true" className="lake-chevron">›</span></Link></div></div>}
         <nav className="feed-tabs" aria-label="回应状态">
           {[['','最新分享'],['waiting','等待回应'],['seeking','征求建议']].map(([key,label])=>
           <button key={key} aria-pressed={key===filter} onClick={()=>change({support:key})}>{label}</button>)}

@@ -9,6 +9,7 @@ export function Welcome(){
 export function Icon({to}){
   const paths={
     '/':'M3 10 12 3l9 7v10H15v-7H9v7H3Z',
+    '/messages':'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',
     '/wellbeing':'M4 20 15 9M6 18C0 7 12 5 21 3c-1 12-4 19-15 15Z',
     '/support':'M12 21 4 13C-2 6 7 1 12 7c5-6 14-1 8 6Z',
     '/rewards/points':'M3 8h18v4H3zM5 12v9h14v-9M12 21V8C0 8 8-3 12 8c4-11 12 0 0 0',

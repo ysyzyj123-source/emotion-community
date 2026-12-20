@@ -74,6 +74,10 @@ export default function App() {
     <div className={role==="student"?"app student-shell":"app staff-shell"}>
       <header className="app-header">
         <Link to="/" style={{ textDecoration: 'none', color: 'inherit' }} className="app-title"><Brand/></Link>
+        {role==='student'&&<Link className="phone-inbox" to="/profile?tab=messages" aria-label={unread>0?'消息，'+unread+'条未读':'消息'}>
+          <span className="phone-inbox-icon"><Icon to="/messages"/>{unread>0&&<span className="phone-inbox-badge">{unread>99?'99+':unread}</span>}</span>
+          <span>消息</span>
+        </Link>}
         <nav className="app-nav" aria-label="主导航">
           {navItems.map((n) => (
             <NavLink key={n.to} to={n.to} end className={({isActive})=>isActive||(n.to==='/rewards/points'&&location.pathname==='/rewards/help')?'active':undefined}>{<Icon to={n.to}/>}{n.label}</NavLink>
@@ -88,7 +92,7 @@ export default function App() {
         )}
       </header>
       {role==='student'&&<nav className="phone-tabs" aria-label="手机导航">
-        {[[ '/', '社区'],['/resonance','共鸣'],['/post/new','发布'],['/support','关怀',supportCount],['/profile','我的',unread]].map(([to,title,count])=>
+        {[[ '/', '社区'],['/resonance','共鸣'],['/post/new','发布'],['/support','关怀',supportCount],['/profile','我的']].map(([to,title,count])=>
           <NavLink key={to} end to={to} aria-label={title} className={to==='/post/new'?'publish-tab':''}>
             {to==='/post/new'?<strong>＋</strong>:<><Icon to={to}/>{title}</>}
             {count>0&&<sup>{count>99?'99+':count}</sup>}

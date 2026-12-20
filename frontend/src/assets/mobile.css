@@ -47,3 +47,34 @@
   .hub dialog::backdrop{background:#12272170}
   .hub dialog :is(a,button){margin:6px;min-height:44px}
 }
+
+/* Native insets are applied to the WebView; these rules also fit mobile browsers. */
+.phone-inbox,.lake .lake-wellbeing{display:none}
+@media(max-width:760px){
+  .student-shell .app-header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:8px 16px 10px;align-items:center;background:var(--surface)}
+  .student-shell .app-title{min-width:0;justify-self:start}
+  .student-shell .app-header .brand{font-size:22px;gap:5px;white-space:nowrap}
+  .student-shell .app-header .brand img{height:48px;width:48px;flex-basis:48px}
+  .student-shell .app-user{grid-column:1/-1;justify-content:space-between;width:100%;gap:8px;padding-top:3px}
+  .phone-inbox{display:flex;gap:7px;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--border);border-radius:15px;padding:7px 11px;color:var(--accent);background:var(--soft);font-size:13px;font-weight:600;text-decoration:none}
+  .phone-inbox-icon{display:flex;position:relative;align-items:center;justify-content:center}
+  .phone-inbox-icon svg{width:22px;height:22px}
+  .phone-inbox-badge{position:absolute;top:-8px;right:-8px;min-width:17px;height:17px;border-radius:10px;padding:0 4px;background:#b64539;color:#fff;font-size:10px;line-height:17px;text-align:center;border:1px solid var(--surface)}
+  .hub .hub-head{margin-top:4px}
+  .hub .lake{padding:20px 16px;border-radius:22px}
+  .hub .lake h2{line-height:1.4;font-size:clamp(18px,4.8vw,24px);margin-bottom:18px}
+  .hub .lake-actions{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap}
+  .hub .lake-actions>a{display:flex;align-items:center;justify-content:center;min-height:45px;padding:10px 15px;font-size:14px;font-weight:600;text-decoration:none;border-radius:13px}
+  .hub .lake-actions .lake-wellbeing{gap:8px;background:#f4fff0d9;border:1px solid #fff9;color:#075e59;box-shadow:0 3px 12px #163c3020;backdrop-filter:blur(9px)}
+  .lake-leaf{display:flex;align-items:center;justify-content:center;width:22px;height:22px}
+  .lake-leaf svg{width:21px;height:21px}
+  .lake-chevron{font-size:20px;line-height:1;opacity:.75}
+  :root[data-theme=dark] .hub .lake-actions .lake-wellbeing{background:#183b2de6;border-color:#8cba9a66;color:#d1f3da}
+  .phone-inbox:active,.hub .lake-actions a:active{transform:scale(.97)}
+}
+@media(max-width:345px){
+  .student-shell .app-header{padding-inline:10px}
+  .student-shell .app-header .brand{font-size:19px}
+  .phone-inbox{padding-inline:8px}
+  .hub .lake-actions>a{flex:1 1 100%}
+}
