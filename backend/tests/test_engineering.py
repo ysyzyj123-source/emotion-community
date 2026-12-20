@@ -367,6 +367,44 @@ class EngineeringTests(unittest.TestCase):
         db.session.commit()
         self.assertEqual(self.client.put(child_path, headers=owner).status_code, 404)
 
+    def test_equipped_avatar_is_shared_and_exclusive(self):
+        from app.models import Reply
+        user = db.session.get(User, 1)
+        user.points = 100
+        post = Post(user_id=1, category_id=1, title="头像检查", content="头像检查")
+        db.session.add(post)
+        db.session.flush()
+        db.session.add(Reply(post_id=post.id, user_id=1, content="回复"))
+        db.session.commit()
+        auth = self.headers("student")
+        shop = "/api/user/rewards/points/"
+        def appearances():
+            def get(path, headers=auth):
+                response = self.client.get(path, headers=headers)
+                self.assertEqual(response.status_code, 200, response.json)
+                return response.json["data"]
+            with patch('app.api.search.ml_search', return_value=([], 0)):
+                return [
+                    get("/api/user/profile")["appearance"],
+                    next(p for p in get("/api/post/list")["items"] if p["post_id"] == post.id)["appearance"],
+                    get(f"/api/post/{post.id}")["appearance"],
+                    get("/api/post/search?q=头像检查")["items"][0]["appearance"],
+                    get("/api/search/posts?q=头像检查")["items"][0]["appearance"],
+                    get(f"/api/reply/post/{post.id}")["items"][0]["appearance"],
+                    get(f"/api/admin/posts/{post.id}/replies", self.headers("admin"))["items"][0]["appearance"],
+                ]
+        self.assertTrue(all(not a for a in appearances()))
+        for item in ("avatar_sprout", "avatar_otter", "frame_mint"):
+            self.assertEqual(self.client.post(shop + item, headers=auth).status_code, 200)
+        self.assertTrue(all(not a for a in appearances()))
+        for item in ("avatar_sprout", "avatar_otter", "frame_mint"):
+            self.assertEqual(self.client.put(shop + item, headers=auth, json={"equipped":True}).status_code, 200)
+        self.assertTrue(all(a["avatar"]["id"] == "avatar_otter" and a["frame"]["id"] == "frame_mint" for a in appearances()))
+        owned = self.client.get(shop.rstrip("/"), headers=auth).json["data"]["items"]
+        self.assertEqual([i["id"] for i in owned if i["kind"]=="avatar" and i["equipped"]], ["avatar_otter"])
+        self.assertEqual(self.client.put(shop + "avatar_otter", headers=auth, json={"equipped":False}).status_code, 200)
+        self.assertTrue(all("avatar" not in a and a["frame"]["id"] == "frame_mint" for a in appearances()))
+
     def test_reward_wallets_and_pair_abuse(self):
         from app.models import Reply, HelpCredit, PointRecord
         from app.services.point_service import add_points

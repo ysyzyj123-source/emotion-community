@@ -1,5 +1,5 @@
 import {warmModels} from '../api/post'
-import {Portrait} from './PostList'
+import Avatar from '../components/Avatar'
 import request from '../api/request'
 import { useEffect, useRef, useState } from 'react'
 import { useParams, Link, useLocation } from 'react-router-dom'
@@ -42,7 +42,7 @@ function ReplyItem({ reply, actions, onReplyTarget, targetId, canDelete, handleD
   return (
     <div id={`reply-${reply.reply_id}`} style={{ border: '1px solid var(--border)', padding: 10, marginBottom: 8,
       borderRadius: 4, scrollMarginTop: 80, outline: highlighted === reply.reply_id ? '2px solid #4a90d9' : undefined }}>
-      <header className="reply-head"><Portrait name={reply.author_nickname}/><ReplyIdentity appearance={reply.appearance} name={reply.author_nickname}/>{reply.is_mine&&<b>我</b>}<time>{reply.create_time}</time></header>
+      <header className="reply-head"><ReplyIdentity appearance={reply.appearance} name={reply.author_nickname}/>{reply.is_mine&&<b>我</b>}<time>{reply.create_time}</time></header>
       <p
         className={[reply.appearance?.bubble?.id, reply.appearance?.font?.id].filter(Boolean).join(' ')}
         style={{
@@ -319,7 +319,7 @@ export default function PostDetail() {
     <div className="thread">
       <Link to={state?.source||'/'} state={{anchor:state?.anchor}}>← 返回社区</Link>
       <h2>{post.title}</h2>
-      <div className="byline"><Portrait name={post.author_nickname}/><div><strong>{post.author_nickname}</strong><time>{post.create_time}　{post.category}</time></div>
+      <div className="byline"><Avatar appearance={post.appearance}/><div><strong>{post.author_nickname}</strong><time>{post.create_time}　{post.category}</time></div>
       <span className="tools">
       {auth?.role==="student"&&<button onClick={()=>{textareaRef.current?.focus();if(!matchMedia('(max-width:760px)').matches)textareaRef.current?.scrollIntoView({block:"center"})}}>写回应</button>}
       {auth?.role==='student'&&(post.is_mine?<button onClick={withdraw}>删除帖子</button>:

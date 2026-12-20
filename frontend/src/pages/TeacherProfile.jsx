@@ -1,3 +1,4 @@
+import Avatar from '../components/Avatar'
 import Badge, {useCounts} from '../Badge'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -59,7 +60,7 @@ export default function TeacherProfile() {
     <h2>个人中心</h2>
     <div className="teacher-profile-grid">
       <section className="teacher-profile-card teacher-identity">
-        <div className="teacher-avatar" aria-hidden="true">{name.slice(0,1)}</div>
+        <Avatar className="teacher-avatar"/>
         <div><h3>{name}</h3><span className="teacher-role">心理辅导老师</span></div>
         <dl><dt>教师账号</dt><dd>{profile?.account || '—'}</dd></dl>
       </section>

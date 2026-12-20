@@ -15,6 +15,7 @@ from flask_jwt_extended import jwt_required
 from .. import db
 from ..models import Post, Category, SentimentResult, TopicResult, WarningRecord, RiskRecheckRecord
 from ..services.ml_service import analyze_sentiment, analyze_topic
+from ..services.rewards import appearance_for
 from ..utils.auth_util import current_identity
 from ..models.user import User
 from ..models.media import CommunityMedia
@@ -321,6 +322,7 @@ def search_posts():
 
     from ..models.user import User
     names = author_names(p.user_id for p in posts)
+    appearances = appearance_for({p.user_id for p in posts})
     def _item(p, matched_on):
         return {
             "post_id": p.id,
@@ -329,6 +331,7 @@ def search_posts():
             "content": p.content[:80],
             "category": display_label(p.category_label),
             "author_nickname": names.get(p.user_id, "已注销用户"),
+            "appearance": appearances.get(p.user_id, {}),
             "create_time": p.create_time.strftime("%Y-%m-%d %H:%M") if p.create_time else None,
             "matched_on": matched_on,  # tag/title/content
         }
@@ -369,6 +372,7 @@ def get_post(post_id):
         "category_id": post.category_id,
         "category": display_label(Category.query.get(post.category_id).name) if post.category_id else None,
         "author_nickname": author_names([post.user_id]).get(post.user_id, "已注销用户"),
+        "appearance": appearance_for([post.user_id]).get(post.user_id, {}),
         "sentiment": post.sentiment_label,
         "emergency": post.emergency,
         "topic_label": display_label(topi.topic_label) if topi else None,

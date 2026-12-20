@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import request from '../api/request'
 import './rewards.css'
+import Avatar from '../components/Avatar'
 
 const groups = { avatar: '头像', frame: '头像框', bubble: '聊天气泡', font: '字体', title: '称号' }
 
@@ -10,9 +11,9 @@ export function RewardPreview({ item, className = '' }) {
 }
 
 export function ReplyIdentity({ appearance = {}, name }) {
-  const { avatar, frame, title } = appearance
+  const { title } = appearance || {}
   return <span className="reply-identity">
-    {(avatar || frame) && <span aria-hidden="true" className={`reply-avatar ${frame?.id || ''}`}>{avatar?.preview || '◉'}</span>}
+    <Avatar appearance={appearance}/>
     {name}
     {title && <RewardPreview item={title} />}
   </span>

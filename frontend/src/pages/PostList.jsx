@@ -1,3 +1,4 @@
+import Avatar from '../components/Avatar'
 import {warmModels} from '../api/post'
 import {sharePost} from '../phone'
 import {Icon} from '../Brand'
@@ -10,10 +11,7 @@ import {MediaDisplay} from '../components/CommunityMedia'
 import {intents,statuses} from '../components/MutualSupport'
 import {visiblePostTags} from './postTags'
 
-export function Portrait({name}) {
-  const key=Array.from(name||'').reduce((n,c)=>n+c.codePointAt(0),0)
-  return <span className={'portrait tint'+key%5} aria-hidden="true">{Array.from(name||'同')[0]}</span>
-}
+
 function Save({post}) {
   const [saved,setSaved]=useState(post.collected)
   const [busy,setBusy]=useState(false)
@@ -166,7 +164,7 @@ export default function PostList(){
             onClickCapture={e=>{if(e.target.closest('a')){sessionStorage.setItem('feed-pos-'+location.key,p.post_id);sessionStorage.setItem('feed-page-'+p.post_id,cursor.current)}}}
             onTouchStart={e=>{if(phone&&!e.target.closest('button,img,audio'))hold.current=setTimeout(()=>showMenu(p),550)}}
             onContextMenu={e=>{if(phone)e.preventDefault()}}>
-            <header><Portrait name={p.author_nickname}/><div><strong>{p.author_nickname}</strong><time>{p.create_time}</time></div>
+            <header><Avatar appearance={p.appearance}/><div><strong>{p.author_nickname}</strong><time>{p.create_time}</time></div>
               {categoryName&&<button className="chip" onClick={()=>change({category:p.category_id})}>{categoryName}</button>}</header>
             <Link className="read" to={to} state={{source,anchor:p.post_id}}>
               <h2><Highlight value={p.title} q={query}/></h2>{p.content&&<p><Highlight value={p.content} q={query}/>{p.truncated?'…':''}</p>}

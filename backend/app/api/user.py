@@ -8,7 +8,7 @@ from flask_jwt_extended import jwt_required
 
 from ..models import User, PointRecord, Teacher
 from ..utils.auth_util import current_identity
-from ..services.rewards import CATALOG, gallery
+from ..services.rewards import CATALOG, gallery, appearance_for
 from ..models import RewardUnlock
 
 user_bp = Blueprint("user", __name__)
@@ -46,6 +46,7 @@ def profile():
         "user_id": user.id,
         "role": role,
         "name": user.nickname,
+        "appearance": appearance_for([uid]).get(uid, {}),
         "points": user.points or 0,
         "level": user.level or 1,
     })

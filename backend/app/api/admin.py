@@ -258,11 +258,14 @@ def review_post_replies(post_id):
     replies = Reply.query.filter_by(post_id=post_id).order_by(Reply.create_time.asc(), Reply.id.asc()).all()
     user_ids = {r.user_id for r in replies}
     authors = dict(db.session.query(User.id, User.nickname).filter(User.id.in_(user_ids)).all()) if user_ids else {}
+    from ..services.rewards import appearance_for
+    appearances = appearance_for(user_ids)
     attachments = media_map(post_id, [r.id for r in replies])
     return _ok({"items": [{
         "reply_id": r.id,
         "parent_id": r.parent_id,
         "author_nickname": authors.get(r.user_id, "未知用户"),
+        "appearance": appearances.get(r.user_id, {}),
         "content": r.content,
         "media": attachments.get(r.id, []),
         "hidden": bool(r.hidden),

@@ -1,3 +1,4 @@
+import Avatar from '../components/Avatar'
 import Badge, {useCounts} from '../Badge'
 import request from '../api/request'
 import {clearAuth} from '../store/auth'
@@ -77,7 +78,7 @@ export default function Profile() {
       }}/> 应用运行时通知新消息</label>}
     <nav className="phone-links"><Link to="/profile?tab=messages">我的消息<Badge count={unread}/></Link><Link to="/rewards/points">互助成长</Link><Link to="/wellbeing">心灵空间</Link><Link to="/support">教师支持<Badge count={supportCount}/></Link></nav>
     <header>
-      <h2>{profile?.name || '个人中心'}</h2>
+      <div className="profile-identity"><Avatar appearance={profile?.appearance}/><h2>{profile?.name || '个人中心'}</h2></div>
 
       <details className="password-change"><summary>修改密码</summary>
         <form onSubmit={async e=>{

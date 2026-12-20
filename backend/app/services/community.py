@@ -16,14 +16,17 @@ def author_names(ids):
 def feed_metadata(posts):
     from ..models import Collect
     from ..utils.auth_util import current_identity
-    names = author_names(p.user_id for p in posts)
+    from .rewards import appearance_for
+    ids = {p.user_id for p in posts}
+    names = author_names(ids)
+    appearances = appearance_for(ids)
     role, uid = current_identity()
     saved = set()
     if posts and role == "student":
         saved = {r.post_id for r in Collect.query.filter(
             Collect.user_id == uid, Collect.post_id.in_([p.id for p in posts])).all()}
     return {p.id: dict(author_nickname=names.get(p.user_id, "已注销用户"),
-                       collected=p.id in saved) for p in posts}
+                       appearance=appearances.get(p.user_id, {}), collected=p.id in saved) for p in posts}
 
 
 def scoped_alias(scope, object_id, uid):

@@ -2,7 +2,7 @@ import Badge from '../Badge'
 import {useEffect,useRef,useState} from 'react'
 import request from '../api/request'
 import {MediaDisplay} from '../components/CommunityMedia'
-import {Portrait} from './PostList'
+import Avatar from '../components/Avatar'
 import {groupDiscussion} from './adminDiscussion'
 import Dashboard from './Dashboard'
 import './management.css'
@@ -47,7 +47,7 @@ function Modal({close,children,wide=false}){
 function ReviewComment({reply,mediaBase,working,onModerate,nested=false}){
   const name=reply.author_nickname||'未知用户'
   return <div className={'ops-discussion-comment'+(nested?' nested':'')}>
-    <div className="reply-head"><Portrait name={name}/><strong>{name}</strong>{reply.reply_to_nickname&&<small>回复 {reply.reply_to_nickname}</small>}<time>{reply.create_time}</time>{reply.hidden&&<span className="ops-state s0">已隐藏</span>}</div>
+    <div className="reply-head"><Avatar appearance={reply.appearance}/><strong>{name}</strong>{reply.reply_to_nickname&&<small>回复 {reply.reply_to_nickname}</small>}<time>{reply.create_time}</time>{reply.hidden&&<span className="ops-state s0">已隐藏</span>}</div>
     {reply.content&&<div className="ops-comment-body">{reply.content}</div>}
     <MediaDisplay media={reply.media} mediaBase={mediaBase}/>
     <div className="ops-comment-actions"><span>{reply.pinned?'置顶 · ':''}{reply.adopted?'已采纳 · ':''}{reply.like_count??0} 个赞</span><button disabled={working} onClick={()=>onModerate(reply)}>{reply.hidden?'恢复评论':'隐藏评论'}</button></div>

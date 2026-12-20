@@ -22,8 +22,7 @@
 .reward-stage .reward-preview { font-size: 22px; }
 .reward-stage [class*="avatar_"] { font-size: 40px; }
 .reply-identity { display: inline-flex; gap: 5px; align-items: center; }
-.reply-avatar, [class*="frame_"] { display: inline-grid; place-items: center; box-sizing: border-box; border-radius: 50%; }
-.reply-avatar { width: 1.65rem; height: 1.65rem; border: 2px solid #dde6e2; }
+[class*="frame_"] { display: inline-grid; place-items: center; box-sizing: border-box; border-radius: 50%; }
 .reward-stage [class*="frame_"] { width: 48px; height: 48px; border: 3px solid; }
 .frame_mint { border-color: #398c73 !important; color: #23584a; background: #d6f2e5; }
 .frame_berry { border-color: #bd6793 !important; color: #753450; background: #f9e2ef; }
