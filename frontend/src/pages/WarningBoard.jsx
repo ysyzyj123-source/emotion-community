@@ -1,3 +1,4 @@
+import Badge from '../Badge'
 import { useEffect, useState, useRef } from 'react'
 import {Link,useSearchParams} from 'react-router-dom'
 import request from '../api/request'
@@ -131,7 +132,7 @@ export default function WarningBoard() {
       {/* 筛选 */}
       <div style={{ marginBottom: 12, display: 'flex', gap: 8 }}>
         {[['', '全部'], ['review', '待人工复核'], ['pending', '待处理'], ['following', '跟进中'], ['resolved', '已处理']].map(([v, label]) => (
-          <button key={v} onClick={() => setFilter(v)} style={{ fontWeight: filter === v ? 700 : 400 }}>{label}</button>
+          <button key={v} onClick={() => setFilter(v)} style={{ fontWeight: filter === v ? 700 : 400 }}>{label}<Badge count={['review','pending'].includes(v)?stats[v]:0}/></button>
         ))}
       </div>
 

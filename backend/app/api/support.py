@@ -84,6 +84,7 @@ def mark_changed(row, sender):
 @support_bp.get("/summary")
 @allowed("student", "teacher")
 def summary(role, uid):
+    bookings = 0
     if role == "teacher":
         Teacher.query.filter_by(id=uid).with_for_update().one()
         presence = TeacherPresence.query.filter_by(teacher_id=uid).with_for_update().first()
@@ -93,12 +94,12 @@ def summary(role, uid):
             db.session.add(TeacherPresence(teacher_id=uid))
         db.session.commit()
         count = SupportCase.query.filter_by(teacher_id=uid, teacher_unread=True).count()
-        count += ConsultationBooking.query.join(ConsultationSlot).filter(
+        bookings = ConsultationBooking.query.join(ConsultationSlot).filter(
             ConsultationSlot.teacher_id==uid, ConsultationBooking.status=="pending",
             ConsultationSlot.starts_at>datetime.utcnow()).count()
     else:
         count = SupportCase.query.filter_by(student_id=uid, student_unread=True).count()
-    return ok(dict(count=count))
+    return ok(dict(count=count+bookings, cases=count, bookings=bookings))
 
 
 @support_bp.get("/teachers")

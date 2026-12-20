@@ -1,0 +1,26 @@
+sup.entry-count {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-width:18px; height:18px; padding:0 5px; margin-inline-start:4px;
+  border-radius:99px; background:#bf3949; color:white; font:700 11px/1 system-ui;
+  vertical-align:middle; position:static; box-sizing:border-box; flex:none;
+}
+.student-profile > nav.phone-links {
+  display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:0 0 14px;
+}
+.student-profile > nav.phone-links a {
+  display:flex; justify-content:center; align-items:center; padding:10px 2px;
+  border-radius:12px; background:var(--soft); color:var(--primary); font-size:14px;
+}
+.student-profile > header {gap:10px; align-items:center}
+.student-profile > header h2 {order:-2; margin:0; overflow-wrap:anywhere}
+.student-profile > header > span {order:-1; color:var(--muted); font-size:14px}
+.student-profile > header details[open] {flex-basis:100%;order:2}
+@media(max-width:640px) {
+  .student-profile > nav.phone-links {grid-template-columns:repeat(2,1fr)}
+  .student-profile > nav[aria-label] {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .student-profile > nav[aria-label] button {padding:8px 0;font-size:13px;min-height:42px}
+  .student-profile > header {display:grid;grid-template-columns:1fr auto;padding:14px}
+  .student-profile > header h2 {font-size:19px}
+  .student-profile > header details[open] {grid-column:1/-1}
+  .student-profile > header summary,.student-profile > header button {font-size:13px}
+}

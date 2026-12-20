@@ -1,3 +1,4 @@
+import Badge, {useCounts} from '../Badge'
 import {useEffect,useRef,useState} from 'react'
 import {Link,useSearchParams} from 'react-router-dom'
 import request from '../api/request'
@@ -18,6 +19,7 @@ function Action({label,action,busy,onAction,confirmText}) {
 }
 
 export default function SupportCenter(){
+  const {caseCount,bookingCount}=useCounts()
   const isTeacher=getAuth()?.role==='teacher'
   const [params,setParams]=useSearchParams()
   const tab=params.get('tab')==='appointments'?'appointments':'cases'
@@ -82,6 +84,7 @@ export default function SupportCenter(){
         const r=await request.get(api('cases/'+selected))
         if(!alive)return
         setDetail(r.data)
+        setCases(rows=>rows.map(c=>c.id===r.data.id?{...c,...r.data}:c))
         refreshNav()
       }catch(e){if(alive){setError(errorText(e))}}
       finally{if(alive)timer=setTimeout(load,5000)}
@@ -116,7 +119,7 @@ export default function SupportCenter(){
   return <section className="support-page">
     <header className="support-header"><div><h2>{isTeacher?'师生关怀工作台':'教师支持'}</h2><p>{isTeacher?'处理求助、关怀会话和咨询预约。':'主动寻求老师的支持，选择适合自己的沟通方式。'}</p></div>{isTeacher&&<Link to="/warning">返回预警工作台</Link>}</header>
     {isTeacher&&!loading&&!error&&<Desk cases={cases} bookings={bookings} open={openCase} appointments={()=>{choose('');switchTab('appointments')}}/>}
-    <nav className="support-tabs"><button aria-pressed={tab==='cases'} onClick={()=>switchTab('cases')}>{isTeacher?'求助与关怀':'我的求助'}</button><button aria-pressed={tab==='appointments'} onClick={()=>switchTab('appointments')}>咨询预约</button></nav>
+    <nav className="support-tabs"><button aria-pressed={tab==='cases'} onClick={()=>switchTab('cases')}>{isTeacher?'求助与关怀':'我的求助'}<Badge count={caseCount??cases.filter(c=>c.unread).length}/></button><button aria-pressed={tab==='appointments'} onClick={()=>switchTab('appointments')}>咨询预约<Badge count={bookingCount}/></button></nav>
     {error&&<p role="alert" className="support-error">{error} <button onClick={update}>重试</button></p>}
     {notice&&<p role="status">{notice}</p>}
     {loading&&<p>正在加载…</p>}
@@ -135,7 +138,7 @@ export default function SupportCenter(){
         <label>状态 <select value={filters} onChange={e=>setFilters(e.target.value)}><option value="all">全部</option>{Object.entries(CASE_STATUS).map(([key,value])=><option key={key} value={key}>{value}</option>)}</select></label>
         {!visibleCases.length&&!loading&&<p>暂无记录</p>}
         {visibleCases.map(c=><button className="support-list-item" key={c.id} aria-pressed={selected===c.id} onClick={()=>openCase(c.id)}>
-          <strong>{isTeacher?c.student:c.teacher}{c.unread?' · 新动态':''}</strong><span>{c.origin==='request'?'主动求助':'关怀邀请'} · {CASE_STATUS[c.status]}</span><small>{fmt(c.updated)}</small>
+          <strong>{isTeacher?c.student:c.teacher}<Badge count={c.unread?1:0}/></strong><span>{c.origin==='request'?'主动求助':'关怀邀请'} · {CASE_STATUS[c.status]}</span><small>{fmt(c.updated)}</small>
         </button>)}
       </aside><section className={'support-card support-detail'+(activeCase?' in-chat':'')}>
         {activeCase&&<header className="phone-only chat-title"><button onClick={()=>switchTab('cases')}>‹ 返回</button><strong>{isTeacher?activeCase.student:activeCase.teacher}</strong></header>}

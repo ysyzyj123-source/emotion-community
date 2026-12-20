@@ -17,7 +17,8 @@ export default function App() {
   const role = auth?.role
 
   const [unread, setUnread] = useState(0)
-  const [supportCount, setSupportCount] = useState(0)
+  const [summary,setSummary] = useState({count:0})
+  const supportCount=summary.count
   const previous=useRef(null)
   useEffect(()=>{
     const total=unread+supportCount
@@ -28,7 +29,9 @@ export default function App() {
   useEffect(() => {
     if (role !== 'student') return
     let active = true
+    let seq=0
     const refresh = () => {
+      const id=++seq
       getProfile().then(r=>{
         if(!active || !r.data?.name) return
         const current=getAuth()
@@ -37,7 +40,7 @@ export default function App() {
           setDisplayName(r.data.name)
         }
       }).catch(()=>{})
-      getUnread().then(r => { if(active) setUnread(r.data.count) }).catch(()=>{})
+      getUnread().then(r => { if(active&&id===seq) setUnread(r.data.count) }).catch(()=>{})
     }
     refresh()
     const timer = setInterval(refresh, 30000)
@@ -52,7 +55,11 @@ export default function App() {
   useEffect(() => {
     if (!['student','teacher'].includes(role)) return
     let active=true
-    const refresh=()=>request.get('/support/summary').then(r=>{if(active)setSupportCount(r.data.count)}).catch(()=>{})
+    let seq=0
+    const refresh=()=>{
+      const id=++seq
+      request.get('/support/summary').then(r=>{if(active&&id===seq)setSummary(r.data)}).catch(()=>{})
+    }
     refresh()
     const timer=setInterval(refresh,30000)
     window.addEventListener('support-update',refresh)
@@ -92,14 +99,14 @@ export default function App() {
         )}
       </header>
       {role==='student'&&<nav className="phone-tabs" aria-label="手机导航">
-        {[[ '/', '社区'],['/resonance','共鸣'],['/post/new','发布'],['/support','关怀',supportCount],['/profile','我的']].map(([to,title,count])=>
+        {[[ '/', '社区'],['/resonance','共鸣'],['/post/new','发布'],['/support','关怀',supportCount],['/profile','我的',unread]].map(([to,title,count])=>
           <NavLink key={to} end to={to} aria-label={title} className={to==='/post/new'?'publish-tab':''}>
             {to==='/post/new'?<strong>＋</strong>:<><Icon to={to}/>{title}</>}
             {count>0&&<sup>{count>99?'99+':count}</sup>}
           </NavLink>)}
       </nav>}
       <main className="app-main">
-        <Outlet />
+        <Outlet context={{unread,supportCount,caseCount:summary.cases,bookingCount:summary.bookings}} />
       </main>
     </div>
   )

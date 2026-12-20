@@ -1,3 +1,4 @@
+import Badge, {useCounts} from '../Badge'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { getProfile } from '../api/user'
@@ -18,6 +19,7 @@ const shortcuts = [
 ]
 
 export default function TeacherProfile() {
+  const {caseCount,bookingCount}=useCounts()
   const navigate = useNavigate()
   const [profile, setProfile] = useState(null)
   const [loadError, setLoadError] = useState(false)
@@ -73,7 +75,7 @@ export default function TeacherProfile() {
       </section>
       <section className="teacher-profile-card teacher-shortcuts">
         <h3>常用功能</h3>
-        <div>{shortcuts.map(([label,to])=><Link key={to} to={to}>{label}<span aria-hidden="true">›</span></Link>)}</div>
+        <div>{shortcuts.map(([label,to])=><Link key={to} to={to}>{label}<Badge count={to==="/support"?caseCount:to==="/support?tab=appointments"?bookingCount:0}/><span aria-hidden="true">›</span></Link>)}</div>
       </section>
       <section className="teacher-profile-card teacher-security">
         <h3>账号设置</h3>

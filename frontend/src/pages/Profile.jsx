@@ -1,3 +1,4 @@
+import Badge, {useCounts} from '../Badge'
 import request from '../api/request'
 import {clearAuth} from '../store/auth'
 import './management.css'
@@ -10,10 +11,11 @@ import { getAuth, saveAuth } from '../store/auth'
 import NicknameFields, {emptyName, parseName, formatName, validName, NAME_HELP} from '../components/NicknameFields'
 import TeacherProfile from './TeacherProfile'
 
-const tabs = {posts:'我的帖子', replies:'我的回复', collections:'收藏', messages:'消息', points:'积分明细', following:'我关注的进展'}
+const tabs = {posts:'我的帖子', replies:'我的回复', collections:'收藏', messages:'消息', points:'积分明细', following:'关注进展'}
 const notify = () => window.dispatchEvent(new Event('profile-update'))
 
 export default function Profile() {
+  const {unread,supportCount}=useCounts()
   const [params,setParams] = useSearchParams()
   const tab = Object.hasOwn(tabs,params.get('tab')) ? params.get('tab') : 'posts'
   const page = Math.max(1,parseInt(params.get('page'),10)||1)
@@ -38,7 +40,7 @@ export default function Profile() {
         setResult(r.data)
       }).catch(()=>{ if(active) setError('加载失败，请重试') })
     return ()=>{ active=false }
-  },[tab,page,refresh,auth?.role])
+  },[tab,page,refresh,auth?.role,tab==='messages'?unread:null])
 
   async function save(e) {
     e.preventDefault()
@@ -73,10 +75,10 @@ export default function Profile() {
         el.checked=el.checked&&await notifications(true).catch(()=>false)
         localStorage.setItem('notify-'+auth.userId,el.checked?'1':'0')
       }}/> 应用运行时通知新消息</label>}
-    <nav className="phone-links"><Link to="/profile?tab=messages">我的消息</Link><Link to="/rewards/points">互助成长</Link><Link to="/wellbeing">心灵空间</Link></nav>
+    <nav className="phone-links"><Link to="/profile?tab=messages">我的消息<Badge count={unread}/></Link><Link to="/rewards/points">互助成长</Link><Link to="/wellbeing">心灵空间</Link><Link to="/support">教师支持<Badge count={supportCount}/></Link></nav>
     <header>
       <h2>{profile?.name || '个人中心'}</h2>
-      <Link to="/wellbeing">心灵空间</Link> <Link to="/support">教师支持</Link>
+
       <details className="password-change"><summary>修改密码</summary>
         <form onSubmit={async e=>{
           e.preventDefault()
@@ -103,7 +105,7 @@ export default function Profile() {
     </form>}
     <nav aria-label="个人中心栏目">
       {Object.entries(tabs).map(([key,name])=>
-        <button key={key} aria-pressed={tab===key} onClick={()=>setParams({tab:key})}>{name}</button>)}
+        <button key={key} aria-pressed={tab===key} onClick={()=>setParams({tab:key})}>{name}{key==='messages'&&<Badge count={unread}/>}</button>)}
     </nav>
     {error && <p role="alert">{error} <button onClick={()=>setRefresh(n=>n+1)}>重新加载</button></p>}
     {!error && !result && <p>加载中…</p>}
