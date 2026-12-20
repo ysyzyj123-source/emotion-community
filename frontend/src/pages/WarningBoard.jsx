@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
-import {Link} from 'react-router-dom'
+import {Link,useSearchParams} from 'react-router-dom'
 import request from '../api/request'
 import {getAuth} from '../store/auth'
 import { listWarnings, warningStats, getWarning, updateWarningStatus, submitFeedback } from '../api/warning'
@@ -12,7 +12,8 @@ const TREND_MAP = { improved: '讨论更积极', stable: '基本稳定', worsene
 const TREND_COLOR = { improved: '#2e8b57', stable: '#888', worsened: '#d33' }
 
 export default function WarningBoard() {
-  const [filter, setFilter] = useState('')
+  const [params]=useSearchParams()
+  const [filter, setFilter] = useState(params.get('filter')==='review'?'review':'')
   const [items, setItems] = useState([])
   const [stats, setStats] = useState({})
   const [selected, setSelected] = useState(null)
@@ -71,6 +72,10 @@ export default function WarningBoard() {
     }).catch(() => setMsg("详情加载失败，请重试"))
   }
 
+  useEffect(()=>{
+    const id=Number(params.get('case'))
+    if(Number.isSafeInteger(id)&&id>0)openDetail(id)
+  },[params])
   const save = async () => {
     setSaving(true)
     detailRequest.current++

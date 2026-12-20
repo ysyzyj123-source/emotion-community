@@ -1,0 +1,7 @@
+.care-desk{margin:14px 0}.care-row{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:10px 0}
+.care-row strong{color:var(--danger)}.care-row a,.care-log summary{color:var(--accent);cursor:pointer}
+.care-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}
+.care-month button{display:grid;min-height:55px;place-content:center;font-variant-numeric:tabular-nums}
+.care-month small{font-size:12px}.care-month button[aria-pressed=true]{background:var(--primary);color:var(--on-primary)}
+.care-log{margin:12px 0}.care-log li{border-left:2px solid var(--border);padding:6px 12px;list-style:none}
+@media(max-width:640px){.app-main .care-month button:not([style*=background]){padding:3px!important;font-size:12px}.care-month{gap:2px}}

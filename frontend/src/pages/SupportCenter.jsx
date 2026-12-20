@@ -3,6 +3,8 @@ import {Link,useSearchParams} from 'react-router-dom'
 import request from '../api/request'
 import {getAuth} from '../store/auth'
 import './support.css'
+import {Desk,Calendar,Timeline} from './CareDesk'
+import {day} from './care'
 
 const CASE_STATUS={pending:'等待回应',active:'沟通中',closed:'已结束',declined:'已婉拒',cancelled:'已撤回'}
 const BOOK_STATUS={pending:'待老师确认',confirmed:'已确认',declined:'未接受',cancelled:'已取消',completed:'已完成'}
@@ -20,6 +22,7 @@ export default function SupportCenter(){
   const [params,setParams]=useSearchParams()
   const tab=params.get('tab')==='appointments'?'appointments':'cases'
   const selected=Number(params.get('case')||0)
+  const [date,choose]=useState('')
   const [cases,setCases]=useState([])
   const [teachers,setTeachers]=useState([])
   const [slots,setSlots]=useState([])
@@ -46,7 +49,11 @@ export default function SupportCenter(){
     let alive=true, timer
     async function load(){
       try {
-        if(tab==='cases'){
+        if(isTeacher){
+          const [c,b,s]=await Promise.all(['cases','bookings','slots'].map(k=>request.get(api(k))))
+          if(!alive)return
+          setCases(c.data.items);setBookings(b.data.items);setSlots(s.data.items)
+        }else if(tab==='cases'){
           const [c,t]=await Promise.all([request.get(api('cases')),isTeacher?Promise.resolve(null):request.get(api('teachers'))])
           if(!alive)return
           setCases(c.data.items)
@@ -93,14 +100,17 @@ export default function SupportCenter(){
     finally{actionLock.current=false;setBusy(false)}
   }
   const switchTab=t=>{setNotice('');setError('');setParams({tab:t})}
-  const openCase=id=>{setNotice('');setParams({tab:'cases',case:String(id)})}
+  const openCase=id=>{setFilters('all');setNotice('');setParams({tab:'cases',case:String(id)})}
   const caseAction=action=>act(()=>request.put(api('cases/'+selected+'/status'),{action}))
   const bookingAction=(id,action)=>act(()=>request.put(api('bookings/'+id+'/status'),{action}))
   const recipient=activeCase&&(activeCase.origin==='request'?isTeacher:!isTeacher)
+  const matches=r=>!isTeacher||!date||day(r.starts_at)===date
+  const shownSlots=slots.filter(matches),shownBookings=bookings.filter(matches)
   const visibleCases=cases.filter(c=>filters==='all'||c.status===filters)
 
   return <section className="support-page">
     <header className="support-header"><div><h2>{isTeacher?'师生关怀工作台':'教师支持'}</h2><p>{isTeacher?'处理求助、关怀会话和咨询预约。':'主动寻求老师的支持，选择适合自己的沟通方式。'}</p></div>{isTeacher&&<Link to="/warning">返回预警工作台</Link>}</header>
+    {isTeacher&&!loading&&!error&&<Desk cases={cases} bookings={bookings} open={openCase} appointments={()=>{choose('');switchTab('appointments')}}/>}
     <nav className="support-tabs"><button aria-pressed={tab==='cases'} onClick={()=>switchTab('cases')}>{isTeacher?'求助与关怀':'我的求助'}</button><button aria-pressed={tab==='appointments'} onClick={()=>switchTab('appointments')}>咨询预约</button></nav>
     {error&&<p role="alert" className="support-error">{error} <button onClick={update}>重试</button></p>}
     {notice&&<p role="status">{notice}</p>}
@@ -127,7 +137,8 @@ export default function SupportCenter(){
           <h3>{activeCase.origin==='request'?'主动求助':'关怀邀请'} · {CASE_STATUS[activeCase.status]}</h3>
           <p className="support-text">{activeCase.introduction}</p>
           <small>{fmt(activeCase.created)}</small>
-          {isTeacher&&activeCase.warning_id&&<p><Link to="/warning">关联预警 #{activeCase.warning_id}（原预警流程独立处理）</Link></p>}
+          {isTeacher&&<Timeline item={activeCase} fmt={fmt} status={CASE_STATUS[activeCase.status]}/>}
+          {isTeacher&&activeCase.warning_id&&<p><Link to={'/warning?case='+activeCase.warning_id}>查看关联预警</Link></p>}
           {activeCase.status==='pending'&&<div className="support-actions">
             {recipient?<><Action label="接受并建立会话" action="accept" busy={busy} onAction={caseAction}/><Action label="婉拒" action="decline" confirmText="确认婉拒本次邀请或求助？" busy={busy} onAction={caseAction}/></>:<Action label="撤回" action="cancel" confirmText="确认撤回？" busy={busy} onAction={caseAction}/>}
           </div>}
@@ -152,6 +163,7 @@ export default function SupportCenter(){
       </section></div>
     </>}
     {tab==='appointments'&&<>
+      {isTeacher&&<Calendar slots={slots} bookings={bookings} date={date} choose={choose}/>}
       <section className="support-card"><h3>{isTeacher?'发布咨询时间':'选择预约时间'}</h3>
         {isTeacher?<form onSubmit={e=>{
           e.preventDefault();const f=e.currentTarget;const data=Object.fromEntries(new FormData(f))
@@ -166,12 +178,12 @@ export default function SupportCenter(){
           <textarea name="reason" maxLength={1000} rows={3} placeholder="预约说明（可选，仅预约老师可见）" aria-label="预约说明"/>
           <button disabled={busy||!slots.length}>申请预约</button>
         </form>}
-        {isTeacher&&slots.map(s=><article key={s.id} className="support-slot"><span>{fmt(s.starts_at)} · {s.mode} · {s.available?'可预约':'已占用或关闭'}</span>{s.available&&<button disabled={busy} onClick={()=>act(()=>request.delete(api('slots/'+s.id)),'时段已关闭')}>关闭时段</button>}</article>)}
-        {!slots.length&&!loading&&<p>暂无可预约时段。</p>}
+        {isTeacher&&shownSlots.map(s=><article key={s.id} className="support-slot"><span>{fmt(s.starts_at)} · {s.mode} · {s.available?'可预约':'已占用或关闭'}</span>{s.available&&<button disabled={busy} onClick={()=>act(()=>request.delete(api('slots/'+s.id)),'时段已关闭')}>关闭时段</button>}</article>)}
+        {!shownSlots.length&&!loading&&<p>暂无可预约时段。</p>}
       </section>
       <section className="support-card"><h3>{isTeacher?'学生预约申请':'我的预约记录'}</h3>
-        {!bookings.length&&!loading&&<p>暂无预约</p>}
-        {bookings.map(b=><article key={b.id} className="support-slot"><div><strong>{isTeacher?b.student:b.teacher} · {BOOK_STATUS[b.status]}</strong><p>{fmt(b.starts_at)} – {fmt(b.ends_at)}（北京时间）</p><p>{b.mode}</p><p className="support-text">{b.reason}</p></div><div className="support-actions">
+        {!shownBookings.length&&!loading&&<p>暂无预约</p>}
+        {shownBookings.map(b=><article key={b.id} className="support-slot"><div><strong>{isTeacher?b.student:b.teacher} · {BOOK_STATUS[b.status]}</strong><p>{fmt(b.starts_at)} – {fmt(b.ends_at)}（北京时间）</p><p>{b.mode}</p><p className="support-text">{b.reason}</p></div><div className="support-actions">
           {isTeacher&&b.status==='pending'&&<><Action label="确认预约" action="confirm" busy={busy} onAction={a=>bookingAction(b.id,a)}/><Action label="婉拒" action="decline" busy={busy} onAction={a=>bookingAction(b.id,a)}/></>}
           {['pending','confirmed'].includes(b.status)&&<Action label="取消" action="cancel" busy={busy} confirmText="确定取消预约？" onAction={a=>bookingAction(b.id,a)}/>}
           {isTeacher&&b.status==='confirmed'&&new Date(b.starts_at)<=new Date()&&<Action label="标记完成" action="complete" busy={busy} onAction={a=>bookingAction(b.id,a)}/>}
