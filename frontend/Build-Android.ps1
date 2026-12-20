@@ -42,7 +42,7 @@ if (!(Test-Path $private)) {
     if($LASTEXITCODE){throw 'Signing key generation failed'}
 }
 if (!(Test-Path $store) -or !(Test-Path $pass)) {throw 'Restore original signing material before updating'}
-$out=Join-Path $parent 'Empathia-1.0.3.apk'
+$out=Join-Path $parent 'Empathia-1.0.4.apk'
 & "$tools\apksigner.bat" sign --ks $store --ks-pass "file:$pass" --out $out $unsigned
 if($LASTEXITCODE){throw 'Signing failed'}
 & "$tools\apksigner.bat" verify --verbose $out
