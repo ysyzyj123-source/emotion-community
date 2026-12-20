@@ -6,7 +6,7 @@ import request from '../api/request'
 import {getAuth} from '../store/auth'
 import './support.css'
 import {Desk,Calendar,Timeline} from './CareDesk'
-import {day} from './care'
+import {day,messageSender} from './care'
 
 const CASE_STATUS={pending:'等待回应',active:'沟通中',closed:'已结束',declined:'已婉拒',cancelled:'已撤回'}
 const BOOK_STATUS={pending:'待老师确认',confirmed:'已确认',declined:'未接受',cancelled:'已取消',completed:'已完成'}
@@ -21,7 +21,8 @@ function Action({label,action,busy,onAction,confirmText}) {
 
 export default function SupportCenter(){
   const {caseCount,bookingCount}=useCounts()
-  const isTeacher=getAuth()?.role==='teacher'
+  const auth=getAuth()
+  const isTeacher=auth?.role==='teacher'
   const [params,setParams]=useSearchParams()
   const tab=params.get('tab')==='appointments'?'appointments':'cases'
   const selected=Number(params.get('case')||0)
@@ -156,7 +157,7 @@ export default function SupportCenter(){
           {['active','closed'].includes(activeCase.status)&&<>
             <div onScroll={e=>{const b=e.currentTarget;follow.current=b.scrollHeight-b.scrollTop-b.clientHeight<64}} className="support-chat" role="log" aria-label="师生私密会话">
               {!activeCase.messages.length&&<p>会话已建立，可以开始沟通。</p>}
-              {activeCase.messages.map(m=><article key={m.id} className={m.sender===(isTeacher?'teacher':'student')?'mine':''}><small className="chat-meta">{m.sender===(isTeacher?'teacher':'student')?(m.sender==='student'&&activeCase.origin==='request'?activeCase.student+'（我）':'我'):m.sender==='teacher'?activeCase.teacher:activeCase.student} · {fmt(m.created)}</small><p className="support-text">{m.content}</p></article>)}
+              {activeCase.messages.map(m=><article key={m.id} className={m.sender===(isTeacher?'teacher':'student')?'mine':''}><small className="chat-meta">{messageSender(m,activeCase,auth)} · {fmt(m.created)}</small><p className="support-text">{m.content}</p></article>)}
               <div ref={chatEnd}/>
             </div>
             {activeCase.status==='active'&&<><form className="chat-write" onSubmit={e=>{e.preventDefault();act(async()=>{await request.post(api('cases/'+selected+'/messages'),{content:message});follow.current=true;setMessage('')},'消息已发送')}}>

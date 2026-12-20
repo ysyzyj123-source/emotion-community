@@ -11,3 +11,11 @@ export function summary(cases,bookings,now){
     closed:cases.filter(c=>c.status==='closed').length,count:ratings.length,
     average:ratings.length?(ratings.reduce((s,c)=>s+Number(c.rating),0)/ratings.length).toFixed(1):null}
 }
+
+export function messageSender(message, conversation, auth) {
+  if (message.sender === auth?.role) {
+    const name = auth.name || (message.sender === 'teacher' ? conversation.teacher : conversation.student)
+    return name ? name + '（我）' : '我'
+  }
+  return message.sender === 'teacher' ? conversation.teacher : conversation.student
+}
