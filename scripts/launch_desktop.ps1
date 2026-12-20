@@ -128,18 +128,9 @@ try {
     $health = Invoke-RestMethod -Uri "$address/api/health" -TimeoutSec 5
     if ($health.status -ne 'ok') { throw 'The local web service did not pass the Empathia health check.' }
 
-    Write-Host 'Checking the four model services...'
-    $check = Join-Path $PSScriptRoot 'check_model_services.py'
-    $deadline = [DateTime]::UtcNow.AddSeconds(90)
-    $ready = $false
-    do {
-        $result = & $model -B $check --timeout 5 --frozen
-        $ready = $LASTEXITCODE -eq 0
-        if (!$ready) { Start-Sleep -Seconds 2 }
-    } until ($ready -or [DateTime]::UtcNow -ge $deadline)
-    if (!$ready) {
-        $result | Write-Host
-        throw 'A model service did not become ready.'
+    foreach ($port in 5051,5052,5053,5054) {
+        $state = Invoke-RestMethod -Uri "http://127.0.0.1:$port/health" -TimeoutSec 5
+        if (!$state.data.idle_seconds) { throw 'Stop old model services with Stop-Empathia.cmd and relaunch.' }
     }
 
     Write-Host "Empathia is ready at $address"

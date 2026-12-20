@@ -11,8 +11,8 @@ from flask import current_app
 from .rule_analyzer import analyze_sentiment as rule_sentiment
 from .rule_analyzer import analyze_topic as rule_topic
 
-# 模型服务请求超时（多任务推理首次加载较慢，放宽到 15s）
-TIMEOUT = 15
+# 模型服务请求超时（多任务推理首次加载较慢，放宽到 60s）
+TIMEOUT = 60
 
 
 def analyze_sentiment(text: str) -> dict:
@@ -86,7 +86,7 @@ def search_posts(query: str, page=1, page_size=20, top_k=50):
     if not url:
         return [], 0
     try:
-        resp = requests.post(url, json={"q": query, "top_k": top_k}, timeout=(2, 8))
+        resp = requests.post(url, json={"q": query, "top_k": top_k}, timeout=(2, 60))
         resp.raise_for_status()
         data = resp.json().get("data") or {}
         items = data.get("items") or []

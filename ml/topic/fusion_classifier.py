@@ -45,7 +45,7 @@ def _load_semantic():
     if _sem_model is None:
         from sentence_transformers import SentenceTransformer
         import joblib
-        _sem_model = SentenceTransformer(MODEL_NAME)
+        _sem_model = SentenceTransformer(os.getenv("TEXT2VEC_MODEL_PATH") or MODEL_NAME)
         lr_dir = os.path.join(BASE, "data", "models", "topic_semantic_multi", "lr_v2")
         _clf = joblib.load(os.path.join(lr_dir, "clf.joblib"))
         _meta = json.load(open(os.path.join(lr_dir, "meta.json"), encoding="utf-8"))

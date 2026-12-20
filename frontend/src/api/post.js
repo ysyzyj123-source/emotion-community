@@ -21,5 +21,5 @@ export function listCategories() {
 }
 
 export function searchPosts(params) {
-  return request.get('/search/posts', {params, timeout: 35000})
+  return request.get('/search/posts', {params, timeout: 70000})
 }

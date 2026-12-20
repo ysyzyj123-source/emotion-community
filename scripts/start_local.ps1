@@ -110,7 +110,7 @@ try {
   if (!$WithoutModels) {
     $modelPorts = [ordered]@{sentiment=5051;topic=5052;reply=5053;search=5054}
     foreach ($part in $modelPorts.Keys) {
-      Start-CommunityProcess $part $ModelPython '-u server.py' "$root\ml\$part" $modelPorts[$part]
+      Start-CommunityProcess $part $ModelPython "-u ../lazy_server.py $part" "$root\ml\$part" $modelPorts[$part]
     }
   }
   if ($PublicWeb) {
