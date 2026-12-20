@@ -66,6 +66,7 @@ export default function Profile() {
   if(auth?.role==='teacher') return <TeacherProfile/>
   if(auth?.role!=='student') return <h2>{auth?.name} · 个人中心</h2>
   return <section className="student-profile">
+    <nav className="phone-links"><Link to="/profile?tab=messages">我的消息</Link><Link to="/rewards/points">互助成长</Link><Link to="/wellbeing">心灵空间</Link></nav>
     <header>
       <h2>{profile?.name || '个人中心'}</h2>
       <Link to="/wellbeing">心灵空间</Link> <Link to="/support">教师支持</Link>

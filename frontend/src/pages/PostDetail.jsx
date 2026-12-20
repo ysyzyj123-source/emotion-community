@@ -129,6 +129,7 @@ export default function PostDetail() {
   const [submitting, setSubmitting] = useState(false)
   const [justRepliedId, setJustRepliedId] = useState(null) // 本次进入刚回复的id(临时置顶,仅本会话)
   const textareaRef = useRef(null)
+  const [expanded,expand]=useState(false)
 
   const [busy, setBusy] = useState(false)
   const [warmIds, setWarmIds] = useState(null)
@@ -275,6 +276,8 @@ export default function PostDetail() {
     try {
       const res = await createReply(id, replyContent, replyTarget?.reply_id, replyMedia)
       try{sessionStorage.removeItem('reply-draft-'+auth?.userId+'-'+id)}catch{}
+      expand(false)
+      textareaRef.current?.blur()
       setReplyContent('')
       setReplyMedia([])
       setReplyTarget(null)
@@ -298,6 +301,7 @@ export default function PostDetail() {
     setReplyTarget(isSame ? null : { reply_id: replyId, content })
     if (!isSame) {
       // 点击评论后：聚焦输入框，用户可直接打字
+      if(matchMedia('(max-width:760px)').matches){expand(true);textareaRef.current?.focus();return}
       setTimeout(() => {
         if (textareaRef.current) {
           textareaRef.current.focus()
@@ -316,7 +320,7 @@ export default function PostDetail() {
       <h2>{post.title}</h2>
       <div className="byline"><Portrait name={post.author_nickname}/><div><strong>{post.author_nickname}</strong><time>{post.create_time}　{post.category}</time></div>
       <span className="tools">
-      {auth?.role==="student"&&<button onClick={()=>{textareaRef.current?.focus();textareaRef.current?.scrollIntoView({block:"center"})}}>写回应</button>}
+      {auth?.role==="student"&&<button onClick={()=>{textareaRef.current?.focus();if(!matchMedia('(max-width:760px)').matches)textareaRef.current?.scrollIntoView({block:"center"})}}>写回应</button>}
       {auth?.role==='student'&&(post.is_mine?<button onClick={withdraw}>删除帖子</button>:
         <button onClick={e=>report(e,'post',id)}>举报帖子</button>)}
       {auth?.role === 'student' && <button className="collect-action" disabled={busy}
@@ -430,7 +434,7 @@ export default function PostDetail() {
       })()}
 
       {auth?.role === "student" && <form
-        className="respond" onSubmit={handleReply}
+        className={'respond'+(expanded?' expanded':'')} onSubmit={handleReply}
       >
         {replyTarget && (
           <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 6 }}>
@@ -440,7 +444,7 @@ export default function PostDetail() {
         )}
         <div style={{ position: 'relative' }}>
           <textarea
-            ref={textareaRef}
+            onFocus={()=>expand(true)} ref={textareaRef}
             placeholder={replyTarget ? '回复这条评论...' : '写下你的回应...'}
             value={replyContent}
             rows={3}
@@ -456,6 +460,7 @@ export default function PostDetail() {
           />
 
         </div>
+        <button type="button" className="phone-only fold" disabled={recording} onClick={()=>expand(!expanded)}>{expanded?'收起':'附件'}</button>
         <MediaComposer key={id} media={replyMedia} setMedia={setReplyMedia} disabled={submitting} onRecording={setRecording} />
         <div className="send-line"><small>以 {auth.name} 回应 · Ctrl + Enter 发送</small><button type="submit" disabled={submitting||recording||(!replyContent.trim()&&!replyMedia.length)}>{submitting?"发送中…":"发送回应"}</button></div>
         {msg && <p role="status">{msg}</p>}

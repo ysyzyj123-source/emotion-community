@@ -1,3 +1,4 @@
+import {sharePost} from '../phone'
 import {useEffect,useState,useRef} from 'react'
 import {Link,useSearchParams,useLocation} from 'react-router-dom'
 import {listPosts,listCategories,searchPosts} from '../api/post'
@@ -45,6 +46,15 @@ export default function PostList(){
   const [failed,setFailed]=useState(false)
   const [retry,setRetry]=useState(0)
   const [catError,setCatError]=useState(false)
+  const [phone,setPhone]=useState(()=>matchMedia('(max-width:760px)').matches)
+  const [more,setMore]=useState(''),[pull,setPull]=useState(0),[menu,showMenu]=useState(null)
+  const cursor=useRef(page),edge=useRef(),gesture=useRef(),hold=useRef(),restore=useRef(null)
+  useEffect(()=>{
+    const mq=matchMedia('(max-width:760px)')
+    const sync=()=>setPhone(mq.matches)
+    mq.addEventListener('change',sync)
+    return ()=>{mq.removeEventListener('change',sync);clearTimeout(hold.current)}
+  },[])
   const input=useRef()
   const student=getAuth()?.role==='student'
   const hour=new Date().getHours()
@@ -63,16 +73,19 @@ export default function PostList(){
   },[retry])
   useEffect(()=>{
     let live=true
+    cursor.current=page;setMore('')
+    restore.current=location.state?.anchor||sessionStorage.getItem('feed-pos-'+location.key)
     setData(null);setFailed(false)
     const options={page,support:filter||undefined,category_id:category||undefined}
     const task=query?searchPosts({...options,q:query,page_size:20}):listPosts({...options,per_page:20})
     task.then(r=>{if(live)setData(r.data)}).catch(()=>{if(live)setFailed(true)})
     return ()=>{live=false}
-  },[query,page,filter,category,retry])
+  },[query,page,filter,category,retry,phone,location.key])
   useEffect(()=>{
     if(!data)return
-    const pos=location.state?.anchor
-    const id=requestAnimationFrame(()=>{if(pos)document.getElementById('entry-'+pos)?.scrollIntoView({block:'center'})})
+    const target=document.getElementById('entry-'+restore.current)
+    if(!target)return
+    const id=requestAnimationFrame(()=>{target.scrollIntoView({block:'center'});restore.current=null})
     return ()=>cancelAnimationFrame(id)
   },[data,location.key])
   useEffect(()=>{
@@ -84,9 +97,45 @@ export default function PostList(){
     window.addEventListener('keydown',handler)
     return ()=>window.removeEventListener('keydown',handler)
   },[])
+  useEffect(()=>{
+    if(!phone||!data||cursor.current>=data.pages||more==='failed')return
+    let live=true,loading=false
+    const next=async()=>{
+      if(loading||!live)return
+      loading=true;setMore('loading')
+      const n=cursor.current+1
+      const opts={page:n,support:filter||undefined,category_id:category||undefined}
+      try{
+        const r=await (query?searchPosts({...opts,q:query,page_size:20}):listPosts({...opts,per_page:20}))
+        if(!live)return
+        const seen=new Set(data.items.map(p=>p.post_id))
+        const items=r.data.items.filter(p=>!seen.has(p.post_id))
+        cursor.current=n
+        setData({...r.data,items:[...data.items,...items]});setMore('')
+      }catch{if(live)setMore('failed')}
+    }
+    const observer=new IntersectionObserver(entries=>{if(entries[0]?.isIntersecting)next()},{rootMargin:'300px'})
+    if(edge.current)observer.observe(edge.current)
+    if(restore.current&&!document.getElementById('entry-'+restore.current)&&cursor.current<Number(sessionStorage.getItem('feed-page-'+restore.current)))next()
+    return ()=>{live=false;observer.disconnect()}
+  },[phone,data,more==='failed',query,filter,category,page,retry])
   const reset=()=>{setDraft('');setParams({})}
   const source=location.pathname+location.search
-  return <div className="hub">
+  return <div className="hub" onTouchStart={e=>{
+    gesture.current=phone&&!scrollY&&e.touches.length===1?e.touches[0].clientY:null
+  }} onTouchMove={e=>{
+    clearTimeout(hold.current)
+    if(gesture.current!=null)setPull(Math.min(75,Math.max(0,(e.touches[0].clientY-gesture.current)/2)))
+  }} onTouchCancel={()=>{clearTimeout(hold.current);setPull(0)}} onTouchEnd={()=>{
+    clearTimeout(hold.current);if(pull>=50)setRetry(v=>v+1);setPull(0)
+  }}>
+    {pull>0&&<div style={{height:pull,textAlign:'center'}}>{pull>=50?'松开刷新':'下拉刷新'}</div>}
+    {menu&&<dialog ref={el=>{if(el&&!el.open)el.showModal()}} onClose={()=>showMenu(null)}>
+      <h3>{menu.title}</h3><Link to={'/post/'+menu.post_id}>查看帖子</Link>
+      <button onClick={()=>sharePost(menu.post_id).then(()=>showMenu(null)).catch(()=>showMenu(null))}>分享链接</button>
+      {student&&<Save post={menu}/>}<button onClick={()=>showMenu(null)}>取消</button>
+    </dialog>}
+    {student&&<nav className="phone-links"><Link to="/wellbeing">心灵空间</Link><Link to="/profile?tab=messages">消息</Link></nav>}
     <header className="hub-head">
       <h1>互助社区</h1>
       <form role="search" onSubmit={e=>{e.preventDefault();const term=draft.trim();if(term)remember([term,...recent.filter(x=>x!==term)].slice(0,6));change({q:term})}}>
@@ -112,7 +161,10 @@ export default function PostList(){
         {failed?<div className="blank" role="alert">帖子加载失败 <button onClick={()=>setRetry(n=>n+1)}>重新加载</button></div>:!data?<div role="status" className="loading-lines" aria-label="正在加载帖子"><i/><i/><i/></div>:!data.items.length?<div className="blank"><h3>这里暂时没有帖子</h3><button onClick={reset}>浏览全部分享</button></div>:data.items.map(p=>{
           const to='/post/'+p.post_id
           const categoryName=cats.find(c=>c.id===p.category_id)?.name||p.category
-          return <article className="entry" id={"entry-"+p.post_id} key={p.post_id}>
+          return <article className="entry" id={"entry-"+p.post_id} key={p.post_id}
+            onClickCapture={e=>{if(e.target.closest('a')){sessionStorage.setItem('feed-pos-'+location.key,p.post_id);sessionStorage.setItem('feed-page-'+p.post_id,cursor.current)}}}
+            onTouchStart={e=>{if(phone&&!e.target.closest('button,img,audio'))hold.current=setTimeout(()=>showMenu(p),550)}}
+            onContextMenu={e=>{if(phone)e.preventDefault()}}>
             <header><Portrait name={p.author_nickname}/><div><strong>{p.author_nickname}</strong><time>{p.create_time}</time></div>
               {categoryName&&<button className="chip" onClick={()=>change({category:p.category_id})}>{categoryName}</button>}</header>
             <Link className="read" to={to} state={{source,anchor:p.post_id}}>
@@ -125,7 +177,8 @@ export default function PostList(){
               {student&&<Save post={p}/>}</footer>
           </article>
         })}
-        {data?.pages>1&&<nav className="pages"><button disabled={page<=1} onClick={()=>change({page:page-1})}>上一页</button>{page} / {data.pages}<button disabled={page>=data.pages} onClick={()=>change({page:page+1})}>下一页</button></nav>}
+        {phone&&data&&cursor.current<data.pages&&<div ref={edge} className="phone-more" role="status">{more==='failed'?<button onClick={()=>setMore('')}>重试加载</button>:'加载中…'}</div>}
+        {(!phone||page>1)&&data?.pages>1&&<nav className="pages"><button disabled={page<=1} onClick={()=>change({page:page-1})}>上一页</button>{page} / {data.pages}<button disabled={page>=data.pages} onClick={()=>change({page:page+1})}>下一页</button></nav>}
       </section>
       <aside className="rail">
         <section className="channels"><h3>浏览板块</h3>

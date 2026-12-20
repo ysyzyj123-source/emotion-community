@@ -1,0 +1,49 @@
+.phone-tabs,.phone-links,.phone-only{display:none}
+@media(max-width:760px){
+  .student-shell .app-header .app-nav,.student-shell:has(.thread,.compose,.support-detail.in-chat) .phone-tabs,
+  .student-shell:has(.compose) .app-header,.student-shell:has(textarea:focus,input:focus) .phone-tabs{display:none}
+  .phone-tabs{display:flex;position:fixed;inset:auto 0 0;z-index:30;background:var(--surface,#fff);border-top:1px solid var(--border);padding:6px 0 calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px #173b300a}
+  .phone-tabs a{position:relative;flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;text-decoration:none;color:var(--muted);font-size:12px;min-height:48px}
+  .phone-tabs svg{width:22px;height:22px}
+  .phone-tabs a.active{color:var(--accent);font-weight:700}
+  .phone-tabs strong{border-radius:16px;background:#07685d;color:#fff;font-size:28px;line-height:44px;width:48px;text-align:center}
+  .phone-tabs sup{position:absolute;top:0;left:56%;font-size:11px;background:#b64539;color:white;border-radius:20px;padding:1px 5px}
+  .phone-links{display:flex;justify-content:space-evenly;gap:8px;margin:8px 0 14px}
+  .phone-links a{color:var(--accent);background:var(--soft,#ecf6f2);border-radius:16px;padding:12px;font-size:14px;text-decoration:none}
+  .phone-only{display:inline-flex;align-items:center;justify-content:center;min-height:42px}
+  .app input,.app textarea,.auth-page input{font-size:16px}
+  .app button:active,.phone-tabs a:active{transform:scale(.96)}
+  .hub .feed-tabs>a{display:none}
+  .hub{overscroll-behavior-y:contain}
+  html:has(.hub){overscroll-behavior-y:contain}
+  .phone-more{width:100%;margin:12px 0}
+}
+
+@media(min-width:761px){.media-tools label.phone-only,.media-tile .phone-only{display:none}}
+@media(max-width:760px){
+  .app .compose{min-height:90dvh;padding:6px}
+  .compose header{position:sticky;top:0;z-index:8;background:var(--canvas);padding:8px 0;display:flex;align-items:center;gap:8px}
+  .compose header h2{font-size:18px;flex:1}
+  .compose #publish>button[type=submit]{display:none}
+  .compose textarea{min-height:32dvh}
+  .app .thread{padding-bottom:110px}
+  .thread form.respond{position:fixed;inset:auto 0 var(--keyboard,0px);z-index:32;margin:0;border-radius:20px 20px 0 0;box-shadow:0 -6px 24px #15383014;padding:10px 12px calc(10px + env(safe-area-inset-bottom));max-height:55dvh;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center}
+  .respond>p,.respond .community-media-composer,.respond.expanded>div:first-of-type{grid-column:1/-1}
+  .thread .respond:not(.expanded) .community-media-composer,.thread .respond .send-line small{display:none}
+  .respond:not(.expanded) textarea{height:44px!important;min-height:0!important;resize:none!important;padding:9px!important}
+  .respond .send-line{margin:0;justify-self:end}
+  .respond .send-line button,.respond .fold{font-size:14px;padding:10px;white-space:nowrap}
+  .respond.expanded .fold{grid-column:1;justify-self:start}
+  .respond.expanded .send-line{grid-column:2/4}
+  .app .support-detail.in-chat{position:fixed;inset:0 0 var(--keyboard,0px);z-index:60;background:var(--canvas);border:0;border-radius:0;overflow:auto;overscroll-behavior:contain;padding:0 14px calc(18px + env(safe-area-inset-bottom))}
+  body:has(.in-chat){overflow:hidden}
+  .chat-title{position:sticky;top:0;z-index:3;display:flex;gap:18px;background:var(--canvas);padding:10px 0;border-bottom:1px solid var(--border)}
+  .support-detail.in-chat .support-chat{height:clamp(180px,calc(100dvh - var(--keyboard,0px) - 240px),80dvh);max-height:none;overscroll-behavior:contain;background:var(--soft)}
+  .support-detail .support-chat article{flex-shrink:0}
+  .support-detail.in-chat .chat-write{display:flex;flex-direction:row;position:sticky;bottom:0;padding:8px 0;background:var(--canvas);align-items:center;gap:8px}
+  .chat-write textarea{height:54px;min-height:0;flex:1;min-width:0}
+  .chat-write button{width:auto;white-space:nowrap}
+  .hub dialog{color:var(--ink);background:var(--surface);border:0;border-radius:22px;padding:22px;max-width:86vw}
+  .hub dialog::backdrop{background:#12272170}
+  .hub dialog :is(a,button){margin:6px;min-height:44px}
+}

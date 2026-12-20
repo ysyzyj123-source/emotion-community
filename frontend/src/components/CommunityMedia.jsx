@@ -69,6 +69,11 @@ export function MediaComposer({ media, setMedia, disabled, onRecording = () => {
     alive.current = true
     return () => { alive.current = false; clearTimeout(timer.current); stream.current?.getTracks().forEach(t => t.stop()) }
   }, [])
+  const moving=useRef(null)
+  function move(from,to){
+    if(disabled||recording||processing||from==null||from===to||to<0||to>=media.length)return
+    setMedia(old=>{const items=[...old];items.splice(to,0,...items.splice(from,1));return items})
+  }
   const stop = () => { if (recorder.current?.state === 'recording') recorder.current.stop() }
   async function addFiles(event, kind) {
     const files = Array.from(event.target.files || [])
@@ -126,13 +131,19 @@ export function MediaComposer({ media, setMedia, disabled, onRecording = () => {
   }
   return <div className="community-media-composer">
     <div className="media-tools">
+      <label className="phone-only">拍照<input type="file" accept="image/*" capture="environment" disabled={disabled||recording||processing} onChange={e=>addFiles(e,'image')}/></label>
       <label>{processing ? '处理附件中…' : '添加图片'}<input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={disabled || recording || processing || media.filter(x => x.kind === 'image').length >= 3} onChange={e => addFiles(e, 'image')} /></label>
       <button type="button" disabled={disabled || processing} onClick={recording ? stop : start}>{recording ? '结束录音' : '录音'}</button>
       <label>上传语音<input type="file" accept="audio/webm,audio/ogg,audio/mp4,audio/wav,audio/mpeg,audio/x-m4a,audio/x-wav" disabled={disabled || recording || processing} onChange={e => addFiles(e, 'audio')} /></label>
     </div>
     <small>最多 3 张图片（原图每张 20 MB，自动压缩）和 1 条语音（8 MB）。录音最长 60 秒。</small>
-    <div className="media-attachments">{media.map((item, i) => <div className="media-tile" key={`${item.kind}-${i}`}>
+    <div className="media-attachments">{media.map((item, i) => <div className="media-tile" data-tile={i} key={`${item.kind}-${i}`}>
       {item.kind === 'image' ? <img src={`data:${item.mime};base64,${item.data}`} alt="待审核图片" /> : <audio src={`data:${item.mime};base64,${item.data}`} controls preload="metadata" />}
+      {media.length>1&&<button type="button" className="phone-only move-tile" aria-label="拖动排序或点击换位" style={{touchAction:'none'}}
+        onPointerDown={e=>{moving.current=i;e.currentTarget.setPointerCapture(e.pointerId)}}
+        onPointerCancel={()=>moving.current=null}
+        onPointerUp={e=>{const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-tile]');if(el&&e.currentTarget.closest('.media-attachments').contains(el))move(moving.current,Number(el.dataset.tile)===i?(i+1)%media.length:Number(el.dataset.tile));moving.current=null}}
+        onClick={e=>{if(e.detail===0)move(i,(i+1)%media.length)}}>换位</button>}
       <button type="button" disabled={disabled || recording || processing} onClick={() => setMedia(old => old.filter((_, n) => n !== i))}>移除</button>
     </div>)}</div>
     {error && <p role="alert">{error}</p>}

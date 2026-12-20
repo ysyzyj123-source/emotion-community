@@ -83,14 +83,19 @@ export default function SupportCenter(){
         if(!alive)return
         setDetail(r.data)
         refreshNav()
-      }catch(e){if(alive){setDetail(null);setError(errorText(e))}}
+      }catch(e){if(alive){setError(errorText(e))}}
       finally{if(alive)timer=setTimeout(load,5000)}
     }
     load()
     return()=>{alive=false;clearTimeout(timer)}
   },[selected,tab,revision])
   useEffect(()=>{setNote(detail?.teacher_note||'')},[detail?.id,detail?.teacher_note])
-  useEffect(()=>{chatEnd.current?.scrollIntoView({block:'nearest'})},[activeCase?.id,activeCase?.messages?.length])
+  const follow=useRef(true)
+  useEffect(()=>{follow.current=true},[selected])
+  useEffect(()=>{
+    const box=chatEnd.current?.parentElement
+    if(box&&follow.current)box.scrollTop=box.scrollHeight
+  },[activeCase?.id,activeCase?.messages?.length])
 
   async function act(fn,success='操作成功'){
     if(actionLock.current)return
@@ -132,7 +137,9 @@ export default function SupportCenter(){
         {visibleCases.map(c=><button className="support-list-item" key={c.id} aria-pressed={selected===c.id} onClick={()=>openCase(c.id)}>
           <strong>{isTeacher?c.student:c.teacher}{c.unread?' · 新动态':''}</strong><span>{c.origin==='request'?'主动求助':'关怀邀请'} · {CASE_STATUS[c.status]}</span><small>{fmt(c.updated)}</small>
         </button>)}
-      </aside><section className="support-card support-detail">
+      </aside><section className={'support-card support-detail'+(activeCase?' in-chat':'')}>
+        {activeCase&&<header className="phone-only chat-title"><button onClick={()=>switchTab('cases')}>‹ 返回</button><strong>{isTeacher?activeCase.student:activeCase.teacher}</strong></header>}
+        {activeCase&&error&&<p className="phone-only" role="alert">{error}</p>}
         {!activeCase?<p>{selected?'正在读取会话…':'选择一条求助记录，查看处理进度或会话。'}</p>:<>
           <h3>{activeCase.origin==='request'?'主动求助':'关怀邀请'} · {CASE_STATUS[activeCase.status]}</h3>
           <p className="support-text">{activeCase.introduction}</p>
@@ -143,13 +150,13 @@ export default function SupportCenter(){
             {recipient?<><Action label="接受并建立会话" action="accept" busy={busy} onAction={caseAction}/><Action label="婉拒" action="decline" confirmText="确认婉拒本次邀请或求助？" busy={busy} onAction={caseAction}/></>:<Action label="撤回" action="cancel" confirmText="确认撤回？" busy={busy} onAction={caseAction}/>}
           </div>}
           {['active','closed'].includes(activeCase.status)&&<>
-            <div className="support-chat" role="log" aria-label="师生私密会话">
+            <div onScroll={e=>{const b=e.currentTarget;follow.current=b.scrollHeight-b.scrollTop-b.clientHeight<64}} className="support-chat" role="log" aria-label="师生私密会话">
               {!activeCase.messages.length&&<p>会话已建立，可以开始沟通。</p>}
               {activeCase.messages.map(m=><article key={m.id} className={m.sender===(isTeacher?'teacher':'student')?'mine':''}><small>{m.sender===(isTeacher?'teacher':'student')?'我':m.sender==='teacher'?activeCase.teacher:activeCase.student} · {fmt(m.created)}</small><p className="support-text">{m.content}</p></article>)}
               <div ref={chatEnd}/>
             </div>
-            {activeCase.status==='active'&&<><form onSubmit={e=>{e.preventDefault();act(async()=>{await request.post(api('cases/'+selected+'/messages'),{content:message});setMessage('')},'消息已发送')}}>
-              <textarea aria-label="私密消息" rows={3} required maxLength={3000} value={message} onChange={e=>setMessage(e.target.value)} placeholder="输入消息…"/>
+            {activeCase.status==='active'&&<><form className="chat-write" onSubmit={e=>{e.preventDefault();act(async()=>{await request.post(api('cases/'+selected+'/messages'),{content:message});follow.current=true;setMessage('')},'消息已发送')}}>
+              <textarea disabled={busy} aria-label="私密消息" rows={3} required maxLength={3000} value={message} onChange={e=>setMessage(e.target.value)} placeholder="输入消息…"/>
               <button disabled={busy||!message.trim()}>发送</button>
             </form><Action label="结束本次求助" action="close" confirmText="结束后无法继续发送消息，需要时可以重新发起求助。确定结束？" busy={busy} onAction={caseAction}/></>}
             {isTeacher&&<form onSubmit={e=>{e.preventDefault();act(()=>request.put(api('cases/'+selected+'/note'),{note}),'辅导备注已保存')}}><h4>辅导过程记录（仅本老师可见）</h4><textarea aria-label="辅导过程记录" rows={4} maxLength={4000} value={note} onChange={e=>setNote(e.target.value)}/><button disabled={busy}>保存记录</button></form>}

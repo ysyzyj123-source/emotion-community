@@ -1,8 +1,8 @@
 import request from './request'
 
 // 发帖
-export function createPost(data) {
-  return request.post('/post', data, { timeout: 180000 })
+export function createPost(data,onUploadProgress) {
+  return request.post('/post', data, { timeout: 180000,onUploadProgress })
 }
 
 // 帖子列表（支持板块/分页）

@@ -80,6 +80,13 @@ export default function App() {
           </span>
         )}
       </header>
+      {role==='student'&&<nav className="phone-tabs" aria-label="手机导航">
+        {[[ '/', '社区'],['/resonance','共鸣'],['/post/new','发布'],['/support','关怀',supportCount],['/profile','我的',unread]].map(([to,title,count])=>
+          <NavLink key={to} end to={to} aria-label={title} className={to==='/post/new'?'publish-tab':''}>
+            {to==='/post/new'?<strong>＋</strong>:<><Icon to={to}/>{title}</>}
+            {count>0&&<sup>{count>99?'99+':count}</sup>}
+          </NavLink>)}
+      </nav>}
       <main className="app-main">
         <Outlet />
       </main>

@@ -13,6 +13,7 @@ const writingPrompts = [
 
 export default function CreatePost() {
   const contentRef = useRef(null)
+  const [percent,progress]=useState(0)
   const posting = useRef(false)
   const key = `empathia:post-draft:${getAuth()?.userId}`
   const [draft] = useState(() => {
@@ -60,10 +61,10 @@ export default function CreatePost() {
       setError('请填写标题，并添加正文或附件')
       return
     }
-    posting.current = true
+    progress(0);posting.current = true
     setLoading(true)
     try {
-      const res = await createPost({ title, content, seeking_support: seeking, support_intent:intent||null, media })
+      const res = await createPost({ title, content, seeking_support: seeking, support_intent:intent||null, media },e=>{if(e.total)progress(Math.round(100*e.loaded/e.total))})
       try { localStorage.removeItem(key) } catch {}
       setMedia([])
       setResult(res.data)
@@ -77,9 +78,10 @@ export default function CreatePost() {
   return (
     <div className="compose">
       <Link to={state?.source||'/'}>← 返回社区</Link>
-      <header><h2>分享心情</h2><button type="button" aria-pressed={preview} onClick={()=>setPreview(v=>!v)}>{preview?'继续编辑':'预览帖子'}</button></header>
+      <header><h2>分享心情</h2>
+        <button className="phone-only" form="publish" disabled={loading||recording||!title.trim()||(!content.trim()&&!media.length)}>{result?'已发布':loading?(percent===100?'处理中':percent+'%'):'发布'}</button><button type="button" aria-pressed={preview} onClick={()=>setPreview(v=>!v)}>{preview?'继续编辑':'预览帖子'}</button></header>
       {preview&&<article className="review"><strong>{getAuth()?.name}</strong><h2>{title||'未填写标题'}</h2><p>{content||'暂无正文'}</p><small>{media.length} 个附件 {seeking?' · 想听听建议':''}</small></article>}
-      <form onSubmit={handleSubmit}>
+      <form id="publish" onSubmit={handleSubmit}>
         <div hidden={preview}>
         <div style={{ marginBottom: 12 }}>
           <input
