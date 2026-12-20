@@ -79,7 +79,7 @@ export default function CreatePost() {
     <div className="compose">
       <Link to={state?.source||'/'}>← 返回社区</Link>
       <header><h2>分享心情</h2>
-        <button className="phone-only" form="publish" disabled={loading||recording||!title.trim()||(!content.trim()&&!media.length)}>{result?'已发布':loading?(percent===100?'处理中':percent+'%'):'发布'}</button><button type="button" aria-pressed={preview} onClick={()=>setPreview(v=>!v)}>{preview?'继续编辑':'预览帖子'}</button></header>
+        <button className="phone-only" form="publish" disabled={loading||recording||!title.trim()||(!content.trim()&&!media.length)}>{result?'已发布':loading?(!percent?'发布中':percent===100?'处理中':percent+'%'):'发布'}</button><button type="button" aria-pressed={preview} onClick={()=>setPreview(v=>!v)}>{preview?'继续编辑':'预览帖子'}</button></header>
       {preview&&<article className="review"><strong>{getAuth()?.name}</strong><h2>{title||'未填写标题'}</h2><p>{content||'暂无正文'}</p><small>{media.length} 个附件 {seeking?' · 想听听建议':''}</small></article>}
       <form id="publish" onSubmit={handleSubmit}>
         <div hidden={preview}>

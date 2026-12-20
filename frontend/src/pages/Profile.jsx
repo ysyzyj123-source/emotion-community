@@ -2,6 +2,8 @@ import request from '../api/request'
 import {clearAuth} from '../store/auth'
 import './management.css'
 import { useEffect, useState } from 'react'
+import {notifications} from '../phone'
+import {Capacitor} from '@capacitor/core'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getProfile, getPointRecords, getActivity, markRead, renameProfile } from '../api/user'
 import { getAuth, saveAuth } from '../store/auth'
@@ -66,6 +68,11 @@ export default function Profile() {
   if(auth?.role==='teacher') return <TeacherProfile/>
   if(auth?.role!=='student') return <h2>{auth?.name} · 个人中心</h2>
   return <section className="student-profile">
+     {Capacitor.getPlatform()==='android'&&<label><input type="checkbox" defaultChecked={localStorage.getItem('notify-'+auth.userId)==='1'} onChange={async e=>{
+        const el=e.target
+        el.checked=el.checked&&await notifications(true).catch(()=>false)
+        localStorage.setItem('notify-'+auth.userId,el.checked?'1':'0')
+      }}/> 应用运行时通知新消息</label>}
     <nav className="phone-links"><Link to="/profile?tab=messages">我的消息</Link><Link to="/rewards/points">互助成长</Link><Link to="/wellbeing">心灵空间</Link></nav>
     <header>
       <h2>{profile?.name || '个人中心'}</h2>

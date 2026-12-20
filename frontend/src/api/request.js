@@ -1,9 +1,30 @@
 import {clearAuth} from '../store/auth'
 import axios from 'axios'
+import {Capacitor,CapacitorHttp} from '@capacitor/core'
+
+async function androidRequest(config){
+  const url=axios.getUri(config)
+  if(new URL(url).origin!=='https://empathia.top')throw Error('无效的服务地址')
+  const binary=config.responseType==='blob'
+  const options={url,method:config.method.toUpperCase(),headers:config.headers.toJSON(),
+    connectTimeout:10000,readTimeout:config.timeout,responseType:binary?'blob':'json',disableRedirects:true}
+  if(config.data!=null)options.data=typeof config.data==='string'?JSON.parse(config.data):config.data
+  const r=await CapacitorHttp.request(options)
+  const response={...r,config,statusText:String(r.status)}
+  if(r.status<200||r.status>=300)throw new axios.AxiosError('HTTP '+r.status,'ERR_BAD_RESPONSE',config,null,response)
+  if(binary){
+    const raw=atob(r.data)
+    const bytes=new Uint8Array(raw.length)
+    for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+    response.data=new Blob([bytes],{type:r.headers['Content-Type']||r.headers['content-type']||'application/octet-stream'})
+  }
+  return response
+}
 
 // 统一 axios 实例：后端通过 Vite 代理转发
 const request = axios.create({
   baseURL: '/api',
+  ...(Capacitor.getPlatform()==='android'?{baseURL:'https://empathia.top/api',adapter:androidRequest}:{}),
   timeout: 10000,
 })
 

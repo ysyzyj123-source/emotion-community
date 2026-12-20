@@ -243,7 +243,7 @@ export default function PostDetail() {
     catch(e){alert(e.response?.data?.msg||'删除失败')}
   }
   const actions = r => <span className="reply-actions">
-    {auth?.role==="student"&&<button onClick={()=>onReplyTarget(r.reply_id,r.content)}>回复</button>}
+    {auth?.role==="student"&&<button onClick={()=>onReplyTarget(r.reply_id,r.content||'',r.author_nickname)}>回复</button>}
     {auth?.role==='student'&&!r.is_mine&&<button onClick={e=>report(e,'reply',r.reply_id)}>举报</button>}
     {auth?.role === 'student' && warmIds && <button disabled={busy} aria-pressed={warmIds.has(r.reply_id)} onClick={()=>interact(async()=>{
       const path='/wellbeing/favorites/'+r.reply_id
@@ -296,9 +296,9 @@ export default function PostDetail() {
     }
   }
 
-  const onReplyTarget = (replyId, content) => {
+  const onReplyTarget = (replyId, content, author) => {
     const isSame = replyId === replyTarget?.reply_id
-    setReplyTarget(isSame ? null : { reply_id: replyId, content })
+    setReplyTarget(isSame ? null : { reply_id: replyId, content, author })
     if (!isSame) {
       // 点击评论后：聚焦输入框，用户可直接打字
       if(matchMedia('(max-width:760px)').matches){expand(true);textareaRef.current?.focus();return}
@@ -438,7 +438,7 @@ export default function PostDetail() {
       >
         {replyTarget && (
           <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 6 }}>
-            正在回复「{replyTarget.content.length > 20 ? replyTarget.content.slice(0, 20) + '...' : replyTarget.content}」
+            正在回复 {replyTarget.author}「{replyTarget.content.length > 20 ? replyTarget.content.slice(0, 20) + '...' : replyTarget.content}」
             <span onClick={() => setReplyTarget(null)} style={{ color: 'var(--accent)', cursor: 'pointer', marginLeft: 8 }}>取消</span>
           </p>
         )}

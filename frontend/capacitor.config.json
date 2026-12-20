@@ -1,0 +1,10 @@
+{
+  "appId": "top.empathia.mobile",
+  "appName": "Empathia",
+  "webDir": "dist",
+  "android": {"allowMixedContent": false},
+  "plugins": {
+    "Keyboard": {"resizeOnFullScreen": true},
+    "SplashScreen": {"backgroundColor": "#edf8f4", "launchShowDuration": 900, "launchFadeOutDuration": 300}
+  }
+}

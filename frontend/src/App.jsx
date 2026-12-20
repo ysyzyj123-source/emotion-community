@@ -1,6 +1,7 @@
+import {notifyUnread} from './phone'
 import { ThemeControl } from './ThemeControl'
 import {Brand, Icon} from './Brand'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { getUnread, getProfile } from './api/user'
 import request from './api/request'
 import { Outlet, useNavigate, useLocation, Link, NavLink } from 'react-router-dom'
@@ -17,6 +18,12 @@ export default function App() {
 
   const [unread, setUnread] = useState(0)
   const [supportCount, setSupportCount] = useState(0)
+  const previous=useRef(null)
+  useEffect(()=>{
+    const total=unread+supportCount
+    if(previous.current?.id===auth?.userId&&total>(previous.current?.total??Infinity)&&localStorage.getItem('notify-'+auth?.userId)==='1')notifyUnread().catch(()=>{})
+    previous.current={id:auth?.userId,total}
+  },[unread,supportCount,auth?.userId])
   const [displayName, setDisplayName] = useState(auth?.name)
   useEffect(() => {
     if (role !== 'student') return
