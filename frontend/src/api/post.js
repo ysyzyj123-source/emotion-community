@@ -1,5 +1,13 @@
 import request from './request'
 
+const lastWarm = new Map()
+export function warmModels(action) {
+  const now = Date.now()
+  if (now - (lastWarm.get(action) || 0) < 30000) return
+  lastWarm.set(action, now)
+  request.post('/post/warm/' + action, {}, {timeout: 3000}).catch(() => lastWarm.delete(action))
+}
+
 // 发帖
 export function createPost(data,onUploadProgress) {
   return request.post('/post', data, { timeout: 180000,onUploadProgress })

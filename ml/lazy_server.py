@@ -26,6 +26,7 @@ def worker(name, pipe):
             server.engine.load_index()
         except Exception:
             server.engine.build_index()
+        server.engine._load_model()
         version = 'hybrid_search_v1'
     elif name == 'topic':
         server.warmup()
@@ -74,32 +75,45 @@ class Runtime:
             raise TimeoutError('Model worker timed out')
         return self.pipe.recv()
 
+    def warm(self):
+        if not self.lock.acquire(blocking=False):
+            return
+        try:
+            self.dispatch(None, None)
+        finally:
+            self.lock.release()
+
     def call(self, path, body):
         with self.lock:
-            try:
-                if not self.proc or not self.proc.is_alive():
-                    self.stop()
-                    ctx = mp.get_context('spawn')
-                    self.pipe, child = ctx.Pipe()
-                    self.proc = ctx.Process(target=self.target, args=(self.name, child), daemon=True)
-                    try:
-                        self.proc.start()
-                    finally:
-                        child.close()
-                    self.version = self.receive()
-                rebuild = self.name == 'search' and self.dirty.exists()
-                self.pipe.send((path, body, rebuild))
-                result = self.receive()
-                if result[1] >= 500:
-                    self.stop()
-                elif rebuild:
-                    self.dirty.unlink(missing_ok=True)
-                return result
-            except Exception:
+            return self.dispatch(path, body)
+
+    def dispatch(self, path, body):
+        try:
+            if not self.proc or not self.proc.is_alive():
                 self.stop()
-                raise
-            finally:
-                self.last = time.monotonic()
+                ctx = mp.get_context('spawn')
+                self.pipe, child = ctx.Pipe()
+                self.proc = ctx.Process(target=self.target, args=(self.name, child), daemon=True)
+                try:
+                    self.proc.start()
+                finally:
+                    child.close()
+                self.version = self.receive()
+            if path is None:
+                return
+            rebuild = self.name == 'search' and self.dirty.exists()
+            self.pipe.send((path, body, rebuild))
+            result = self.receive()
+            if result[1] >= 500:
+                self.stop()
+            elif rebuild:
+                self.dirty.unlink(missing_ok=True)
+            return result
+        except Exception:
+            self.stop()
+            raise
+        finally:
+            self.last = time.monotonic()
 
 
 def create_app(rt):
@@ -110,6 +124,11 @@ def create_app(rt):
     def health():
         return dict(code=0, data=dict(status='up', service=rt.name, version=rt.version,
                                       idle_seconds=rt.idle, loaded=rt.proc is not None))
+
+    @app.post('/internal/warm')
+    def warm():
+        threading.Thread(target=rt.warm, daemon=True).start()
+        return dict(accepted=True), 202
 
     def predict():
         if not isinstance(request.get_json(), dict):
@@ -138,7 +157,7 @@ def create_app(rt):
 
 if __name__ == '__main__':
     name = sys.argv[1]
-    runtime = Runtime(name, max(1, int(os.getenv('EMPATHIA_MODEL_IDLE_SECONDS', '300'))))
+    runtime = Runtime(name, max(1, int(os.getenv('EMPATHIA_MODEL_IDLE_SECONDS', '600'))))
     def sweep():
         while True:
             time.sleep(min(runtime.idle, 5))

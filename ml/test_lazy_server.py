@@ -41,6 +41,21 @@ class Lifecycle(unittest.TestCase):
         rt.call('/predict', b'{}')
         self.assertIsNot(old, rt.proc)
 
+    def test_warm_reuses_worker_until_ten_minutes(self):
+        rt = Runtime('reply', 600, fake)
+        self.addCleanup(rt.stop)
+        rt.warm()
+        old = rt.proc
+        rt.warm()
+        rt.call('/predict', b'{}')
+        self.assertIs(old, rt.proc)
+        rt.last -= 590
+        rt.expire()
+        self.assertTrue(old.is_alive())
+        rt.last -= 11
+        rt.expire()
+        self.assertFalse(old.is_alive())
+
     def test_index_is_deferred(self):
         rt = Runtime('search', 300, fake)
         self.addCleanup(rt.stop)

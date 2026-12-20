@@ -1,3 +1,4 @@
+import {warmModels} from '../api/post'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, Link, useLocation } from 'react-router-dom'
 import { createPost } from '../api/post'
@@ -12,6 +13,7 @@ const writingPrompts = [
 ]
 
 export default function CreatePost() {
+  useEffect(() => { warmModels('publish') }, [])
   const contentRef = useRef(null)
   const [percent,progress]=useState(0)
   const posting = useRef(false)

@@ -30,6 +30,17 @@ class MutualSupportTests(TestCase):
         defaults=dict(user_id=1,category_id=1,title='考研困扰',content='期末焦虑',seeking_support=True,create_time=datetime.utcnow()-timedelta(days=2))
         p=Post(**(defaults|kw));db.session.add(p);db.session.commit();return p.id
 
+    def test_prewarm_local_only(self):
+        self.app.config.update(ML_SENTIMENT_URL="http://127.0.0.1:5051/predict",
+                               ML_TOPIC_URL="http://127.0.0.1:5052/predict",
+                               ML_SEARCH_URL="https://example.org/search")
+        with patch('app.api.post.requests.Session.post') as send:
+            self.call('POST','post/warm/publish',status=202)
+            self.call('POST','post/warm/search',status=202)
+            self.call('POST','post/warm/invalid',status=403)
+            self.assertEqual([c.args[0] for c in send.call_args_list],
+                             ['http://127.0.0.1:5051/internal/warm','http://127.0.0.1:5052/internal/warm'])
+
     def test_checkin_and_private_feedback(self):
         pid=self.post()
         for _ in range(2): self.call('GET','user/unread')
@@ -85,7 +96,16 @@ class MutualSupportTests(TestCase):
         from unittest.mock import Mock
         self.call('POST','post',data={'title':'考试','content':'复习压力','support_intent':'unknown'},status=400)
         analysis={'sentiment':'负向','emergency':'正常','valence':-4,'final_valence':-.4,'final_sentiment':'负向'}
-        with patch('app.api.post.analyze_sentiment',return_value=analysis),patch('app.services.sentiment_fusion.sentiment_fusion',return_value=analysis),patch('app.services.risk_recheck.apply_risk_recheck',return_value=analysis),patch('app.api.post.analyze_topic',return_value={'final_category':'学业'}),patch('app.services.review.queue_review',return_value=False),patch('threading.Thread',return_value=Mock()):
+        from threading import Barrier
+        gate = Barrier(2, timeout=3)
+
+        def concurrent(value):
+            def analyze(text):
+                gate.wait()
+                return value
+            return analyze
+
+        with patch('app.api.post.analyze_sentiment',side_effect=concurrent(analysis)),patch('app.services.sentiment_fusion.sentiment_fusion',return_value=analysis),patch('app.services.risk_recheck.apply_risk_recheck',return_value=analysis),patch('app.api.post.analyze_topic',side_effect=concurrent({'final_category':'学业'})),patch('app.services.review.queue_review',return_value=False),patch('threading.Thread',return_value=Mock()):
             data=self.call('POST','post',data={'title':'考试','content':'复习压力','support_intent':'comfort'},status=201)
         pid=data['post_id']; p=db.session.get(Post,pid)
         self.assertTrue(p.seeking_support)

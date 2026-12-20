@@ -1,6 +1,10 @@
 from ..services.community import author_names, feed_metadata, categories, support_filter, support
 """帖子路由：发帖（触发智能流水线）、浏览、详情。"""
 import json
+from concurrent.futures import Future
+from threading import Thread
+from urllib.parse import urlsplit
+import requests
 from datetime import datetime, timedelta
 from ..models import PostFollow, PostReturn
 from ..models.incentive import Inbox
@@ -34,6 +38,43 @@ def _fail(msg, code=1, http=400):
 def _category_id_by_name(name):
     cat = Category.query.filter_by(name=name,status=1).first()
     return cat.id if cat else None
+
+
+@post_bp.post("/warm/<action>")
+@jwt_required()
+def warm_models(action):
+    role, _ = current_identity()
+    targets = {"publish": ("SENTIMENT", "TOPIC"), "reply": ("REPLY",), "search": ("SEARCH",)}
+    if action not in targets or role not in ("student", "teacher") or (action == "publish" and role != "student"):
+        return _fail("无效操作", http=403)
+    with requests.Session() as client:
+        client.trust_env = False
+        for key in targets[action]:
+            url = urlsplit(current_app.config.get("ML_" + key + "_URL") or "")
+            if url.scheme != "http" or url.hostname not in ("127.0.0.1", "localhost"):
+                continue
+            try:
+                client.post(f"http://127.0.0.1:{url.port}/internal/warm",
+                            timeout=0.5, allow_redirects=False)
+            except requests.RequestException:
+                pass  # Ordinary inference still loads a cold worker.
+    return _ok(http=202)
+
+
+def _topic_async(text):
+    app = current_app._get_current_object()
+    result = Future()
+
+    def run():
+        try:
+            with app.app_context():
+                value = analyze_topic(text)
+            result.set_result(value)
+        except Exception as exc:
+            result.set_exception(exc)
+
+    Thread(target=run, daemon=True).start()
+    return result
 
 
 @post_bp.post("")
@@ -73,6 +114,7 @@ def create_post():
         return _fail(str(exc))
     post_text = f"{title}\n{content}"
     # 正文用于情感评分，风险复核与分流也读取标题。
+    pending_topic = _topic_async(post_text)
     senti = analyze_sentiment(content)
     # 情感决策融合：BERT 主判断 + 证据规则交叉验证 + 强冲突触发复核，修正 final_sentiment/final_valence
     try:
@@ -87,7 +129,7 @@ def create_post():
         senti = apply_risk_recheck(post_text, senti)
     except Exception:
         pass
-    topic = analyze_topic(post_text)
+    topic = pending_topic.result()
     if senti.get("emergency") == "紧急" and senti.get("decision_source") == "current_crisis":
         topic = dict(topic, final_category="心理", decision_source="current_crisis", uncertain=False)
     internal = route_topic(post_text, topic.get('final_category') or topic.get('category', '生活'), intent, senti.get('emergency'))

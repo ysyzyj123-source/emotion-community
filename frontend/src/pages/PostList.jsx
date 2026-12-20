@@ -1,3 +1,4 @@
+import {warmModels} from '../api/post'
 import {sharePost} from '../phone'
 import {Icon} from '../Brand'
 import {useEffect,useState,useRef} from 'react'
@@ -141,7 +142,7 @@ export default function PostList(){
       <form role="search" onSubmit={e=>{e.preventDefault();const term=draft.trim();if(term)remember([term,...recent.filter(x=>x!==term)].slice(0,6));change({q:term})}}>
         <datalist id="recent-terms">{recent.map(t=><option key={t} value={t}/>)}</datalist>
         {recent.length>0&&!draft&&<button type="button" onClick={()=>remember([])}>清空历史</button>}
-        <input list="recent-terms" ref={input} type="search" value={draft} onChange={e=>setDraft(e.target.value)} maxLength={100} placeholder="搜索话题、帖子或感受" aria-label="搜索帖子"/>
+        <input list="recent-terms" ref={input} type="search" onFocus={()=>warmModels('search')} value={draft} onChange={e=>setDraft(e.target.value)} maxLength={100} placeholder="搜索话题、帖子或感受" aria-label="搜索帖子"/>
         {query&&<button type="button" onClick={()=>{setDraft('');change({q:null})}}>清除</button>}
         <button type="submit">搜索</button>
       </form>

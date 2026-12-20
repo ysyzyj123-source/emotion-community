@@ -1,3 +1,4 @@
+import {warmModels} from '../api/post'
 import {Portrait} from './PostList'
 import request from '../api/request'
 import { useEffect, useRef, useState } from 'react'
@@ -444,7 +445,7 @@ export default function PostDetail() {
         )}
         <div style={{ position: 'relative' }}>
           <textarea
-            onFocus={()=>expand(true)} ref={textareaRef}
+            onFocus={()=>{expand(true);warmModels('reply')}} ref={textareaRef}
             placeholder={replyTarget ? '回复这条评论...' : '写下你的回应...'}
             value={replyContent}
             rows={3}
