@@ -1,0 +1,463 @@
+{
+  "expert_epochs": [
+    {
+      "sentiment_acc": 0.8477611940298507,
+      "sentiment_macro_f1": 0.8422547524216232,
+      "emergency_macro_f1": 0.8639314059461038,
+      "urgent_recall": 0.8833333333333333,
+      "urgent_precision": 0.9636363636363636,
+      "urgent_tp": 53,
+      "urgent_fn": 7,
+      "urgent_fp": 2,
+      "urgent_cost": 30,
+      "valence_mae": 1.2447915477208347
+    },
+    {
+      "sentiment_acc": 0.8641791044776119,
+      "sentiment_macro_f1": 0.8585669644442415,
+      "emergency_macro_f1": 0.8877263215915389,
+      "urgent_recall": 0.95,
+      "urgent_precision": 0.9661016949152542,
+      "urgent_tp": 57,
+      "urgent_fn": 3,
+      "urgent_fp": 2,
+      "urgent_cost": 14,
+      "valence_mae": 1.1265879767440927
+    },
+    {
+      "sentiment_acc": 0.8738805970149254,
+      "sentiment_macro_f1": 0.8709899916265641,
+      "emergency_macro_f1": 0.8953576116366815,
+      "urgent_recall": 0.9333333333333333,
+      "urgent_precision": 0.9824561403508771,
+      "urgent_tp": 56,
+      "urgent_fn": 4,
+      "urgent_fp": 1,
+      "urgent_cost": 17,
+      "valence_mae": 1.0127773454924351
+    },
+    {
+      "sentiment_acc": 0.8776119402985074,
+      "sentiment_macro_f1": 0.8746871707850409,
+      "emergency_macro_f1": 0.8955992218704084,
+      "urgent_recall": 0.95,
+      "urgent_precision": 0.9827586206896551,
+      "urgent_tp": 57,
+      "urgent_fn": 3,
+      "urgent_fp": 1,
+      "urgent_cost": 13,
+      "valence_mae": 0.987299812070247
+    }
+  ],
+  "standalone_validation": {
+    "V5-C": {
+      "sentiment_acc": 0.8619402985074627,
+      "sentiment_macro_f1": 0.8594861160728909,
+      "emergency_macro_f1": 0.87626225231107,
+      "urgent_recall": 0.9333333333333333,
+      "urgent_precision": 0.9824561403508771,
+      "urgent_tp": 56,
+      "urgent_fn": 4,
+      "urgent_fp": 1,
+      "urgent_cost": 17,
+      "valence_mae": 1.0921320489257464
+    },
+    "MacBERT": {
+      "sentiment_acc": 0.8776119402985074,
+      "sentiment_macro_f1": 0.8746871707850409,
+      "emergency_macro_f1": 0.8955992218704084,
+      "urgent_recall": 0.95,
+      "urgent_precision": 0.9827586206896551,
+      "urgent_tp": 57,
+      "urgent_fn": 3,
+      "urgent_fp": 1,
+      "urgent_cost": 13,
+      "valence_mae": 0.987299812070247
+    },
+    "V5-A": {
+      "sentiment_acc": 0.8619402985074627,
+      "sentiment_macro_f1": 0.8599310152436161,
+      "emergency_macro_f1": 0.874819920052595,
+      "urgent_recall": 0.9333333333333333,
+      "urgent_precision": 0.9655172413793104,
+      "urgent_tp": 56,
+      "urgent_fn": 4,
+      "urgent_fp": 2,
+      "urgent_cost": 18,
+      "valence_mae": 1.0815488248414347
+    },
+    "V5-B": {
+      "sentiment_acc": 0.8559701492537314,
+      "sentiment_macro_f1": 0.8522134866416063,
+      "emergency_macro_f1": 0.874320732544108,
+      "urgent_recall": 0.9333333333333333,
+      "urgent_precision": 0.9655172413793104,
+      "urgent_tp": 56,
+      "urgent_fn": 4,
+      "urgent_fp": 2,
+      "urgent_cost": 18,
+      "valence_mae": 1.1033171297433968
+    }
+  },
+  "validation": {
+    "V5-C": {
+      "sentiment_acc": 0.8619402985074627,
+      "sentiment_macro_f1": 0.8594861160728909,
+      "emergency_macro_f1": 0.87626225231107,
+      "urgent_recall": 0.9333333333333333,
+      "urgent_precision": 0.9824561403508771,
+      "urgent_tp": 56,
+      "urgent_fn": 4,
+      "urgent_fp": 1,
+      "urgent_cost": 17,
+      "valence_mae": 1.0921320489257464
+    },
+    "MacBERT": {
+      "sentiment_acc": 0.8776119402985074,
+      "sentiment_macro_f1": 0.8746871707850409,
+      "emergency_macro_f1": 0.8955992218704084,
+      "urgent_recall": 0.95,
+      "urgent_precision": 0.9827586206896551,
+      "urgent_tp": 57,
+      "urgent_fn": 3,
+      "urgent_fp": 1,
+      "urgent_cost": 13,
+      "valence_mae": 0.987299812070247
+    },
+    "V5-ensemble": {
+      "sentiment_acc": 0.8641791044776119,
+      "sentiment_macro_f1": 0.8615884417680979,
+      "emergency_macro_f1": 0.8768914587096406,
+      "urgent_recall": 0.9333333333333333,
+      "urgent_precision": 0.9824561403508771,
+      "urgent_tp": 56,
+      "urgent_fn": 4,
+      "urgent_fp": 1,
+      "urgent_cost": 17,
+      "valence_mae": 1.0673642485360302
+    },
+    "pair": {
+      "sentiment_acc": 0.8738805970149254,
+      "sentiment_macro_f1": 0.8706255052414695,
+      "emergency_macro_f1": 0.8886420220439097,
+      "urgent_recall": 0.9333333333333333,
+      "urgent_precision": 0.9824561403508771,
+      "urgent_tp": 56,
+      "urgent_fn": 4,
+      "urgent_fp": 1,
+      "urgent_cost": 17,
+      "valence_mae": 0.9845049023894427
+    },
+    "pair-mac": {
+      "sentiment_acc": 0.8813432835820896,
+      "sentiment_macro_f1": 0.8783277948851681,
+      "emergency_macro_f1": 0.8935303031348228,
+      "urgent_recall": 0.95,
+      "urgent_precision": 0.9827586206896551,
+      "urgent_tp": 57,
+      "urgent_fn": 3,
+      "urgent_fp": 1,
+      "urgent_cost": 13,
+      "valence_mae": 0.9706063724835334
+    },
+    "trio": {
+      "sentiment_acc": 0.8820895522388059,
+      "sentiment_macro_f1": 0.8795220755138775,
+      "emergency_macro_f1": 0.8960392905586522,
+      "urgent_recall": 0.95,
+      "urgent_precision": 0.9827586206896551,
+      "urgent_tp": 57,
+      "urgent_fn": 3,
+      "urgent_fp": 1,
+      "urgent_cost": 13,
+      "valence_mae": 0.9688361963963504
+    },
+    "all": {
+      "sentiment_acc": 0.8671641791044776,
+      "sentiment_macro_f1": 0.8644835340371229,
+      "emergency_macro_f1": 0.8808590996815796,
+      "urgent_recall": 0.9333333333333333,
+      "urgent_precision": 0.9824561403508771,
+      "urgent_tp": 56,
+      "urgent_fn": 4,
+      "urgent_fp": 1,
+      "urgent_cost": 17,
+      "valence_mae": 1.005232531337985
+    },
+    "all-mac": {
+      "sentiment_acc": 0.8828358208955224,
+      "sentiment_macro_f1": 0.880159059835054,
+      "emergency_macro_f1": 0.8960244485260876,
+      "urgent_recall": 0.95,
+      "urgent_precision": 0.9827586206896551,
+      "urgent_tp": 57,
+      "urgent_fn": 3,
+      "urgent_fp": 1,
+      "urgent_cost": 13,
+      "valence_mae": 0.9713068636781327
+    }
+  },
+  "selection_oof": {
+    "42": {
+      "profiles": [
+        [
+          "all-mac",
+          "MacBERT",
+          "trio"
+        ],
+        [
+          "all-mac",
+          "trio",
+          "trio"
+        ],
+        [
+          "MacBERT",
+          "MacBERT",
+          "pair-mac"
+        ],
+        [
+          "all-mac",
+          "trio",
+          "pair-mac"
+        ],
+        [
+          "all-mac",
+          "all-mac",
+          "trio"
+        ]
+      ],
+      "metrics": {
+        "sentiment_acc": 0.8768656716417911,
+        "sentiment_macro_f1": 0.8739263876113447,
+        "emergency_macro_f1": 0.8901637161476733,
+        "urgent_recall": 0.95,
+        "urgent_precision": 0.9827586206896551,
+        "urgent_tp": 57,
+        "urgent_fn": 3,
+        "urgent_fp": 1,
+        "urgent_cost": 13,
+        "valence_mae": 0.9753094456826663
+      }
+    },
+    "123": {
+      "profiles": [
+        [
+          "trio",
+          "trio",
+          "trio"
+        ],
+        [
+          "all-mac",
+          "MacBERT",
+          "pair-mac"
+        ],
+        [
+          "all-mac",
+          "MacBERT",
+          "pair-mac"
+        ],
+        [
+          "all-mac",
+          "MacBERT",
+          "trio"
+        ],
+        [
+          "trio",
+          "trio",
+          "trio"
+        ]
+      ],
+      "metrics": {
+        "sentiment_acc": 0.8791044776119403,
+        "sentiment_macro_f1": 0.8763103008278587,
+        "emergency_macro_f1": 0.8889555726609145,
+        "urgent_recall": 0.95,
+        "urgent_precision": 0.9827586206896551,
+        "urgent_tp": 57,
+        "urgent_fn": 3,
+        "urgent_fp": 1,
+        "urgent_cost": 13,
+        "valence_mae": 0.9743175508042644
+      }
+    },
+    "2026": {
+      "profiles": [
+        [
+          "trio",
+          "trio",
+          "trio"
+        ],
+        [
+          "pair-mac",
+          "all-mac",
+          "pair-mac"
+        ],
+        [
+          "all-mac",
+          "MacBERT",
+          "pair-mac"
+        ],
+        [
+          "all-mac",
+          "trio",
+          "trio"
+        ],
+        [
+          "all-mac",
+          "trio",
+          "trio"
+        ]
+      ],
+      "metrics": {
+        "sentiment_acc": 0.8798507462686567,
+        "sentiment_macro_f1": 0.8767127125424706,
+        "emergency_macro_f1": 0.8914289277214001,
+        "urgent_recall": 0.95,
+        "urgent_precision": 0.9827586206896551,
+        "urgent_tp": 57,
+        "urgent_fn": 3,
+        "urgent_fp": 1,
+        "urgent_cost": 13,
+        "valence_mae": 0.9771866228780536
+      }
+    }
+  },
+  "recipe": {
+    "models": [
+      "V5-C",
+      "MacBERT",
+      "V5-A",
+      "V5-B"
+    ],
+    "profiles": [
+      "all-mac",
+      "trio",
+      "trio"
+    ],
+    "weights": [
+      {
+        "V5-C": 1,
+        "MacBERT": 3,
+        "V5-A": 1,
+        "V5-B": 1
+      },
+      {
+        "V5-C": 1,
+        "MacBERT": 2,
+        "V5-A": 1
+      },
+      {
+        "V5-C": 1,
+        "MacBERT": 2,
+        "V5-A": 1
+      }
+    ],
+    "sha256": {
+      "V5-C": "bda5fadb45c7ec1af0dc30ee437c488c6a547a09fd5b5e2970f092df36dd361c",
+      "MacBERT": "fb87f546fd7fd9fea07dc61dec768b7235d4d6cf9ebacea24cf4e011fcd08641",
+      "V5-A": "988c6c0ea0b8d6f9dc8a7229ee6c4621e053a653846fbc95bf6cec6e6c53a134",
+      "V5-B": "6a5b371a80cac259e9ebf920287b7b8b4a39f6864a39e2580d61ba6a95767f47",
+      "vocab": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c",
+      "config": "9251116fcee70d06eaf5e142ae5d17153575e8f383341ee3ab479f74812b8bc7"
+    }
+  },
+  "fit_validation": {
+    "sentiment_acc": 0.8828358208955224,
+    "sentiment_macro_f1": 0.880159059835054,
+    "emergency_macro_f1": 0.8960392905586522,
+    "urgent_recall": 0.95,
+    "urgent_precision": 0.9827586206896551,
+    "urgent_tp": 57,
+    "urgent_fn": 3,
+    "urgent_fp": 1,
+    "urgent_cost": 13,
+    "valence_mae": 0.9688361963963504
+  },
+  "test800": {
+    "V5-C": {
+      "sentiment_acc": 0.90625,
+      "sentiment_macro_f1": 0.9028675876452645,
+      "emergency_macro_f1": 0.8480281474933976,
+      "urgent_recall": 0.9583333333333334,
+      "urgent_precision": 0.696969696969697,
+      "urgent_tp": 46,
+      "urgent_fn": 2,
+      "urgent_fp": 20,
+      "urgent_cost": 28,
+      "valence_mae": 1.0481569408071225
+    },
+    "MacBERT": {
+      "sentiment_acc": 0.9075,
+      "sentiment_macro_f1": 0.9023618581128455,
+      "emergency_macro_f1": 0.8667952826974235,
+      "urgent_recall": 0.9583333333333334,
+      "urgent_precision": 0.7301587301587301,
+      "urgent_tp": 46,
+      "urgent_fn": 2,
+      "urgent_fp": 17,
+      "urgent_cost": 25,
+      "valence_mae": 1.0858283282518386
+    },
+    "V7": {
+      "sentiment_acc": 0.9075,
+      "sentiment_macro_f1": 0.9040788267546733,
+      "emergency_macro_f1": 0.8554309658416696,
+      "urgent_recall": 0.9583333333333334,
+      "urgent_precision": 0.696969696969697,
+      "urgent_tp": 46,
+      "urgent_fn": 2,
+      "urgent_fp": 20,
+      "urgent_cost": 28,
+      "valence_mae": 1.0070350840818136
+    },
+    "paired_delta_95ci": {
+      "sentiment_macro_f1": [
+        -0.012169360921581737,
+        0.014952187013722504
+      ],
+      "emergency_macro_f1": [
+        -0.002576123129807625,
+        0.01769762845129577
+      ],
+      "valence_mae": [
+        -0.09428021915354472,
+        0.011201446036627706
+      ]
+    }
+  },
+  "gold308": {
+    "V5-C": {
+      "sentiment_acc": 0.9123376623376623,
+      "sentiment_macro_f1": 0.8774015613407634,
+      "emergency_macro_f1": 0.7973876652571857,
+      "urgent_recall": 0.7714285714285715,
+      "urgent_precision": 0.9310344827586207,
+      "urgent_tp": 27,
+      "urgent_fn": 8,
+      "urgent_fp": 2,
+      "urgent_cost": 34
+    },
+    "MacBERT": {
+      "sentiment_acc": 0.9090909090909091,
+      "sentiment_macro_f1": 0.8678841115734319,
+      "emergency_macro_f1": 0.813089292259895,
+      "urgent_recall": 0.8285714285714286,
+      "urgent_precision": 0.90625,
+      "urgent_tp": 29,
+      "urgent_fn": 6,
+      "urgent_fp": 3,
+      "urgent_cost": 27
+    },
+    "V7": {
+      "sentiment_acc": 0.9285714285714286,
+      "sentiment_macro_f1": 0.896663057464771,
+      "emergency_macro_f1": 0.8062966445319386,
+      "urgent_recall": 0.8,
+      "urgent_precision": 0.9032258064516129,
+      "urgent_tp": 28,
+      "urgent_fn": 7,
+      "urgent_fp": 3,
+      "urgent_cost": 31
+    }
+  }
+}
