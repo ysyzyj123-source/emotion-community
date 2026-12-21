@@ -1,5 +1,6 @@
 {
   "status": "proposed_default_assumptions_not_project_decisions",
+  "actual_run": "results/run_config.json（实际执行：new_campus=13400 全部，old_campus=4000；epochs=5/lr=2e-5 等与下方一致；模型以 V3 初始化）",
   "seed": 42,
   "model_name": "bert-base-chinese",
   "max_length": 128,
