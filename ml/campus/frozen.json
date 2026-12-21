@@ -1,0 +1,20 @@
+{
+  "encoder/1_Pooling/config.json": "3307e674cc85cf6d18376a57f1958961be178e9e51e18e39e214285082e4892a",
+  "encoder/config.json": "fdf4d96b74a9e2dc8ae752d74bcfbbf8b3a754b3d97412477f8768ef65a7db36",
+  "encoder/model.safetensors": "0c855515479137398ce4ea985628548d4e8ed8c5764656dac966d6a24f39e721",
+  "encoder/modules.json": "0580fad756940809b1bc064ce1e7c1275c8b0dd80869562fe0abeb6f7059cb97",
+  "encoder/sentence_bert_config.json": "e1e8e1346dfc366ef83522c735098ecf64b5a1cd26d01f83757585e6a7786335",
+  "encoder/special_tokens_map.json": "303df45a03609e4ead04bc3dc1536d0ab19b5358db685b6f3da123d05ec200e3",
+  "encoder/tokenizer_config.json": "3da14b28cdfd6bcb24aef5e16a37c868bc6e8428b4180833d5e0ef9cc19931df",
+  "encoder/vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c",
+  "reply.joblib": "d6a76c183ab245810dd424d4d1d07f8ece6321be7c27db8c5caf3aad322e3b8d",
+  "reply.json": "63fa8fcb6fe0dc5b11ca6f2e3e3cd6b1a8f856d147257ec2b65c0c5b62484a6f",
+  "reply_bert/config.json": "723e03c374d8ea0d759292466f9d5986deee8c16331da570278a8f30bd8dd5e3",
+  "reply_bert/model.safetensors": "c1b69b8b29c33142781bd47cb1c708a2c425303b1ec1933efc41695b3028d716",
+  "reply_bert/tokenizer.json": "75ce1f61959fea5e506c672b2353612ed6d8434faa5301384cdd20843133c1ab",
+  "reply_bert/tokenizer_config.json": "cc777ac02b3331f4ae490a2e461c45d20d5ecd29b1e93b64e7c1567d59637293",
+  "reply_linear_v3.npz": "f56b08b07f467ca935f01aa26edf0bf0b95b4c4978bf73860ce97fdb7c9c90d1",
+  "search.json": "67bc2e82d89a311a911086f0874dd0ca12fb7d34e1f1f4f4ecf3db25f130ed03",
+  "topic.joblib": "13fdc881ca04a259616bfa703abaeb6597c6189779124ae9f958b3a7d8a1827e",
+  "topic.json": "e6d3e6074cf45a75b6462d37478b405cd447648928efde1f0d4909acf0fa49fe"
+}

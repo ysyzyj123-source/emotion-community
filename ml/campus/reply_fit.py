@@ -14,10 +14,10 @@ from paired_heads import score, DEVICE, ReplyBert, AutoTokenizer
 LABELS = ['中性', '友善', '攻击']
 
 
-def features(rows):
+def features(rows, models=MODELS, embed=vectors):
     texts = [r['text'].strip() for r in rows]
     contexts = [r.get('context', '') or '' for r in rows]
-    folder = str(MODELS/'reply_bert')
+    folder = str(models/'reply_bert')
     tok = AutoTokenizer.from_pretrained(folder, local_files_only=True)
     model = ReplyBert.from_pretrained(folder, local_files_only=True).eval().to(DEVICE)
     pooled = []
@@ -29,9 +29,9 @@ def features(rows):
         h = np.concatenate(pooled)
         tensor = torch.tensor(h, device=DEVICE)
         values = torch.cat([model.aggression_head(tensor), model.sunshine_head(tensor)], 1).sigmoid()
-    with np.load(MODELS/'reply_linear_v3.npz') as params:
+    with np.load(models/'reply_linear_v3.npz') as params:
         logits = h @ params['coef'].T + params['bias']
-    embeddings = vectors(texts + [c[:512] + '。' + t for c, t in zip(contexts, texts)])
+    embeddings = embed(texts + [c[:512] + '。' + t for c, t in zip(contexts, texts)])
     single, pair = np.split(embeddings, 2)
     return logits, {'text': single, 'context': np.column_stack((single, pair)),
                     'bert': h}, values.cpu().numpy()

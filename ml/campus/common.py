@@ -12,7 +12,8 @@ DATA = ML / 'data'
 MODELS = DATA / 'models'
 LOCAL = MODELS / 'campus_20261221'
 LOCAL.mkdir(exist_ok=True)
-ENCODER = next((MODELS / 'hf_cache/models--shibing624--text2vec-base-chinese/snapshots').glob('183bb99*'))
+ENCODER = (MODELS / 'hf_cache/models--shibing624--text2vec-base-chinese/snapshots'
+           / '183bb99aa7af74355fb58d16edf8c13ae7c5433e')
 CAMPUS = DATA / '类校园语料13400'
 HUMAN = ML / 'sentiment/人工训练数据'
 
