@@ -10,10 +10,10 @@ export function RewardPreview({ item, className = '' }) {
   return <span className={`reward-preview ${item.id} ${className}`}>{item.preview}</span>
 }
 
-export function ReplyIdentity({ appearance = {}, name }) {
+export function ReplyIdentity({ appearance = {}, name, showAvatar = true }) {
   const { title } = appearance || {}
   return <span className="reply-identity">
-    <Avatar appearance={appearance}/>
+    {showAvatar && <Avatar appearance={appearance}/>}
     {name}
     {title && <RewardPreview item={title} />}
   </span>

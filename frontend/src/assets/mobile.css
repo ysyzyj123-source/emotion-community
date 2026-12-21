@@ -26,15 +26,6 @@
   .compose header h2{font-size:18px;flex:1}
   .compose #publish>button[type=submit]{display:none}
   .compose textarea{min-height:32dvh}
-  .app .thread{padding-bottom:110px}
-  .thread form.respond{position:fixed;inset:auto 0 var(--keyboard,0px);z-index:32;margin:0;border-radius:20px 20px 0 0;box-shadow:0 -6px 24px #15383014;padding:10px 12px calc(10px + env(safe-area-inset-bottom));max-height:55dvh;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center}
-  .respond>p,.respond .community-media-composer,.respond.expanded>div:first-of-type{grid-column:1/-1}
-  .thread .respond:not(.expanded) .community-media-composer,.thread .respond .send-line small{display:none}
-  .respond:not(.expanded) textarea{height:44px!important;min-height:0!important;resize:none!important;padding:9px!important}
-  .respond .send-line{margin:0;justify-self:end}
-  .respond .send-line button,.respond .fold{font-size:14px;padding:10px;white-space:nowrap}
-  .respond.expanded .fold{grid-column:1;justify-self:start}
-  .respond.expanded .send-line{grid-column:2/4}
   .app .support-detail.in-chat{position:fixed;inset:0 0 var(--keyboard,0px);z-index:60;background:var(--canvas);border:0;border-radius:0;overflow:auto;overscroll-behavior:contain;padding:0 14px calc(18px + env(safe-area-inset-bottom))}
   body:has(.in-chat){overflow:hidden}
   .chat-title{position:sticky;top:0;z-index:3;display:flex;gap:18px;background:var(--canvas);padding:10px 0;border-bottom:1px solid var(--border)}

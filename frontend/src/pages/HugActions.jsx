@@ -2,6 +2,7 @@ import mark from '../assets/empathia-logo.png'
 import {useEffect,useState} from 'react'
 import request from '../api/request'
 import './wellbeing.css'
+import DiscussionIcon from '../components/DiscussionIcon'
 const TYPES={hug:'拥抱',listen:'倾听',encourage:'鼓励',resonate:'共鸣',company:'陪伴'}
 export default function HugActions({postId,own}) {
   const [data,setData]=useState(null)
@@ -25,7 +26,7 @@ export default function HugActions({postId,own}) {
   }
   return <section aria-label="匿名拥抱"><div className="hug-actions"><strong>匿名关怀</strong>
     {pulse>0 && <img key={pulse} className="hug-pulse" src={mark} alt="" aria-hidden="true"/>}
-    {data&&Object.entries(TYPES).map(([key,label])=><button key={key} disabled={busy||own} aria-pressed={data.mine===key} onClick={()=>send(key)}>{label} {data.counts[key]||0}</button>)}
+    {data&&Object.entries(TYPES).map(([key,label])=><button key={key} disabled={busy||own} aria-pressed={data.mine===key} title={label} aria-label={label+' '+(data.counts[key]||0)} onClick={()=>send(key)}><DiscussionIcon name={key}/><span>{label}</span><b>{data.counts[key]||0}</b></button>)}
     {data&&!own&&<small>再次点击可撤销，不公开发送者。</small>}</div>{error&&<p role="alert">{error}</p>}</section>
 }
 

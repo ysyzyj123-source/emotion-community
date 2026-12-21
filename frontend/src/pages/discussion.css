@@ -1,0 +1,55 @@
+/* Empathia discussion: calm, readable threads and an always-available reply dock. */
+.thread .discussion-row{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:20px 0;border-bottom:1px solid var(--border);scroll-margin-top:100px}
+.thread .discussion-row.nested{grid-template-columns:30px minmax(0,1fr);gap:9px;padding:13px 0;border-bottom:0}
+.discussion-row .discussion-avatar{width:40px;height:40px;flex-shrink:0}
+.discussion-row.nested .discussion-avatar{width:30px;height:30px;font-size:15px}
+.discussion-body{min-width:0}
+.discussion-identity{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:5px}
+.discussion-identity .reply-identity{font-weight:650;color:var(--ink);min-width:0;overflow-wrap:anywhere;flex-wrap:wrap}
+.discussion-identity small{color:var(--accent);background:var(--mist);border-radius:5px;padding:1px 5px;font-size:11px}
+.discussion-recipient{display:block;color:var(--accent);font-size:12px;margin:0 0 3px;overflow-wrap:anywhere}
+.thread .discussion-row .reply-message{margin:0;max-width:100%;width:fit-content;line-height:1.65;white-space:pre-wrap;word-break:normal;overflow-wrap:anywhere;font-size:15px}
+.thread .discussion-row .reply-message[class*="bubble_"]{padding:6px 10px}
+:root[data-theme=dark] .discussion-row .reply-message[class*="bubble_"]{color:#18302b}
+.thread .discussion-row.selected>.discussion-body>.reply-message{outline:1px solid var(--accent);outline-offset:3px;border-radius:5px}
+.thread .discussion-row.highlighted{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
+.discussion-footer{display:flex;align-items:center;gap:2px 8px;flex-wrap:wrap;margin-top:3px}
+.discussion-footer time{font-size:11px;color:var(--muted);white-space:nowrap}
+.thread .discussion-footer .reply-actions{display:flex;align-items:center;flex-wrap:wrap;gap:0;margin-left:auto;padding:0}
+.thread .discussion-icon,.discussion-icon,.discussion-count{display:inline-flex;gap:3px;align-items:center;justify-content:center;white-space:nowrap}
+.discussion-icon svg,.discussion-count svg,.discussion-expand svg,.discussion-send svg{width:19px;height:19px;flex-shrink:0}
+.app-main .thread .discussion-icon{padding:5px;min-height:36px;min-width:34px;border:0;background:none;color:var(--muted);border-radius:10px;font-size:12px}
+.app-main .thread .discussion-icon:not(:disabled):hover,.app-main .thread .discussion-icon[aria-pressed=true]{background:var(--mist);color:var(--accent)}
+.discussion-count{padding:5px;font-size:12px;color:var(--muted)}
+.app-main .thread .discussion-text-toggle,.app-main .thread .discussion-expand button{display:inline-flex;align-items:center;gap:5px;color:var(--accent);background:transparent;border:0;min-height:34px;padding:4px 2px;font-size:12px}
+.discussion-text-toggle{margin-left:5px}
+.discussion-children{border-left:2px solid var(--border);padding-left:12px;margin-top:6px}
+.discussion-expand{display:flex;flex-wrap:wrap;gap:10px}
+.discussion-expand svg{width:15px;height:15px}
+.app-main .thread:has(.reply-dock){padding-bottom:12px}
+.app-main .thread .reply-dock{position:fixed;left:50%;right:auto;top:auto;bottom:var(--keyboard,0px);transform:translateX(-50%);width:min(850px,calc(100% - 24px));box-sizing:border-box;z-index:32;display:block;background:var(--surface);border:1px solid var(--border);border-radius:18px 18px 0 0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -8px 28px #15383018;margin:0;max-height:55dvh;overflow:auto}
+.discussion-compose{display:flex;align-items:flex-end;gap:6px;border:1px solid var(--border);border-radius:23px;padding:4px 5px 4px 12px;background:var(--canvas)}
+.discussion-compose:focus-within{border-color:var(--accent)}
+.app-main .thread .reply-dock textarea{flex:1;min-width:0;width:100%;min-height:38px;height:auto;max-height:120px;padding:8px 0;resize:none!important;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;font-size:15px;line-height:1.45}
+.app-main .thread .reply-dock .discussion-send{display:grid;place-items:center;flex-shrink:0;border-radius:50%;height:40px;min-width:40px;padding:8px;background:var(--accent);color:white;border:0}
+.app-main .thread .reply-dock .discussion-send:disabled{opacity:.45}
+.discussion-target{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);padding:0 4px 4px}
+.discussion-target span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.discussion-attachments[hidden]{display:none!important}
+.reply-dock>p{font-size:12px;color:var(--accent);margin:6px 4px 0}
+.reply-dock>.discussion-error{color:#b64539}
+@media(max-width:760px){
+  .app-main .thread .reply-dock{width:100%;border-radius:17px 17px 0 0;left:0;transform:none}
+  .thread .discussion-row{grid-template-columns:36px minmax(0,1fr);gap:9px;padding:16px 0}
+  .discussion-row .discussion-avatar{width:36px;height:36px}
+  .thread .discussion-row.nested{grid-template-columns:27px minmax(0,1fr);gap:7px}
+  .discussion-row.nested .discussion-avatar{width:27px;height:27px}
+  .discussion-children{padding-left:8px}
+  .thread .discussion-footer .reply-actions{margin-left:0}
+  .app-main .thread .discussion-icon{min-width:34px;min-height:40px;padding:5px 4px}
+  .app-main .thread .reply-dock textarea{font-size:16px}
+}
+
+.thread .hug-actions button{display:inline-flex;align-items:center;gap:5px}
+.thread .hug-actions button svg{width:19px;height:19px;flex-shrink:0}
+.thread .hug-actions button b{font-weight:500}

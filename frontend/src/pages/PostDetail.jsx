@@ -14,93 +14,52 @@ import TeacherResponses from './TeacherResponses'
 import { MediaComposer, MediaDisplay } from '../components/CommunityMedia'
 import {Checkin,RelatedLink,intents,statuses} from '../components/MutualSupport'
 import {visiblePostTags} from './postTags'
+import DiscussionIcon, {DiscussionButton} from '../components/DiscussionIcon'
+import './discussion.css'
 
-// 长文本展开（>50字，自动换行）
-function LongText({ text, maxLen = 50 }) {
+function LongText({ text = '', maxLen = 180 }) {
   const [expanded, setExpanded] = useState(false)
-  if (text.length <= maxLen) {
-    return <span style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>{text}</span>
-  }
-  return (
-    <>
-      <span style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>
-        {expanded ? text : text.slice(0, maxLen) + '...'}
-      </span>
-      <span onClick={e => {e.stopPropagation();setExpanded(!expanded)}} style={{ color: 'var(--accent)', cursor: 'pointer', marginLeft: 4, fontSize: 12 }}>
-        {expanded ? '收起' : '展开全文'}
-      </span>
-    </>
-  )
+  return <>{expanded || text.length <= maxLen ? text : text.slice(0, maxLen)+'…'}
+    {text.length>maxLen && <button type="button" className="discussion-text-toggle" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?'收起':'展开全文'}</button>}
+  </>
 }
 
-// 主楼（顶层评论）+ 主楼下的回复（两层，不递归）
-function ReplyItem({ reply, actions, onReplyTarget, targetId, canDelete, handleDelete, highlighted, anchorReply }) {
-  const [visible, setVisible] = useState(3) // 默认显示3条，展开分10条一档
-  const children = reply.children || []
-  const highlightedChild = children.findIndex(child => child.reply_id === anchorReply)
-  const shown = Math.max(visible, highlightedChild + 1)
-
-  return (
-    <div id={`reply-${reply.reply_id}`} style={{ border: '1px solid var(--border)', padding: 10, marginBottom: 8,
-      borderRadius: 4, scrollMarginTop: 80, outline: highlighted === reply.reply_id ? '2px solid #4a90d9' : undefined }}>
-      <header className="reply-head"><ReplyIdentity appearance={reply.appearance} name={reply.author_nickname}/>{reply.is_mine&&<b>我</b>}<time>{reply.create_time}</time></header>
-      <p
-        className={["reply-message", reply.appearance?.bubble?.id, reply.appearance?.font?.id].filter(Boolean).join(' ')}
-        style={{
-          margin: '0 0 4px',
-          background: targetId === reply.reply_id ? 'var(--mist)' : undefined,
-          padding: '2px 6px', borderRadius: 4,
-          whiteSpace: 'pre-wrap', wordBreak: 'break-all',
-        }}
-      >
-        <LongText text={reply.content} />
-      </p>
-      <MediaDisplay media={reply.media} />
-      <span style={{ fontSize: 12, color: 'var(--muted)' }}>
-        {actions(reply)}
-        {canDelete(reply) && (
-          <span onClick={(e) => { e.stopPropagation(); handleDelete(reply.reply_id) }}
-                style={{ color: '#d33', cursor: 'pointer', marginLeft: 8 }}>删除</span>
-        )}
-      </span>
-
-      {/* 主楼下的回复（平铺，不递归；默认3条，展开每次最多10条，再多余继续折叠） */}
-      {children.length > 0 && (
-        <div style={{ marginTop: 8, paddingLeft: 12, borderLeft: '2px solid #eee' }}>
-          {children.slice(0, shown).map((c) => (
-            <div key={c.reply_id} id={`reply-${c.reply_id}`} style={{ padding: '4px 0', scrollMarginTop: 80,
-              outline: highlighted === c.reply_id ? '2px solid #4a90d9' : undefined }}>
-              <header className="reply-head"><ReplyIdentity appearance={c.appearance} name={c.author_nickname}/>{c.is_mine&&<b>我</b>}{c.reply_to_nickname&&<a href={'#reply-'+c.parent_id} onClick={e=>{const target=document.getElementById('reply-'+c.parent_id);if(target){e.preventDefault();target.scrollIntoView({block:'center'});target.animate([{outline:'2px solid var(--accent)'},{outline:'2px solid transparent'}],1200)}}}>回复 {c.reply_to_nickname}</a>}<time>{c.create_time}</time></header>
-              <p
-                className={["reply-message", c.appearance?.bubble?.id, c.appearance?.font?.id].filter(Boolean).join(' ')}
-                style={{ margin: '0 0 2px', background: targetId === c.reply_id ? 'var(--mist)' : undefined, padding: '2px 6px', borderRadius: 4, whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}
-              >
-                <LongText text={c.content} />
-              </p>
-              <MediaDisplay media={c.media} />
-              <span style={{ fontSize: 12, color: 'var(--muted)' }}>
-                {actions(c)}
-                {canDelete(c) && (
-                  <span onClick={(e) => { e.stopPropagation(); handleDelete(c.reply_id) }}
-                        style={{ color: '#d33', cursor: 'pointer', marginLeft: 8 }}>删除</span>
-                )}
-              </span>
-            </div>
-          ))}
-          {shown < children.length && (
-            <span onClick={() => setVisible(shown + 10)} style={{ color: 'var(--accent)', cursor: 'pointer', fontSize: 12 }}>
-              展开{Math.min(10, children.length - shown)}条回复 ▾
-            </span>
-          )}
-          {visible >= children.length && children.length > 3 && (
-            <span onClick={() => setVisible(3)} style={{ color: 'var(--accent)', cursor: 'pointer', fontSize: 12 }}>
-              收起 ▴
-            </span>
-          )}
-        </div>
-      )}
+function ReplyRow({reply, actions, targetId, highlighted, children, nested=false}) {
+  return <article id={`reply-${reply.reply_id}`} className={'discussion-row'+(nested?' nested':'')+(highlighted===reply.reply_id?' highlighted':'')+(targetId===reply.reply_id?' selected':'')}>
+    <Avatar appearance={reply.appearance} className="discussion-avatar"/>
+    <div className="discussion-body">
+      <header className="discussion-identity">
+        <ReplyIdentity appearance={reply.appearance} name={reply.author_nickname} showAvatar={false}/>
+        {reply.is_mine&&<small>我</small>}
+        {reply.pinned&&<small>楼主置顶</small>}
+        {reply.adopted&&<small>楼主采纳</small>}
+        {reply.result==='友善'&&<small>友善回应</small>}
+      </header>
+      {reply.reply_to_nickname&&<a className="discussion-recipient" href={'#reply-'+reply.parent_id} onClick={e=>{const target=document.getElementById('reply-'+reply.parent_id);if(target){e.preventDefault();target.scrollIntoView({block:'center'});target.animate([{outline:'2px solid var(--accent)'},{outline:'2px solid transparent'}],1200)}}}>回复 {reply.reply_to_nickname}</a>}
+      {reply.content&&<p className={['reply-message',reply.appearance?.bubble?.id,reply.appearance?.font?.id].filter(Boolean).join(' ')}><LongText text={reply.content}/></p>}
+      <MediaDisplay media={reply.media}/>
+      <div className="discussion-footer"><time>{reply.create_time}</time>{actions(reply)}</div>
+      {children}
     </div>
-  )
+  </article>
+}
+
+function ReplyItem({reply, actions, targetId, highlighted, anchorReply}) {
+  const [visible,setVisible]=useState(0)
+  const [anchorSeen,setAnchorSeen]=useState(null)
+  const children=reply.children||[]
+  const anchorIndex=children.findIndex(c=>c.reply_id===anchorReply)
+  useEffect(()=>{if(anchorIndex>=0)setVisible(v=>Math.max(v,anchorIndex+1));setAnchorSeen(anchorReply)},[anchorIndex,anchorReply])
+  const shown=Math.max(visible,anchorSeen!==anchorReply?anchorIndex+1:0)
+  return <ReplyRow reply={reply} actions={actions} targetId={targetId} highlighted={highlighted}>
+    {children.length>0&&<div className="discussion-children">
+      {children.slice(0,shown).map(c=><ReplyRow key={c.reply_id} reply={c} actions={actions} targetId={targetId} highlighted={highlighted} nested/>)}
+      <div className="discussion-expand">
+        {shown<children.length&&<button type="button" aria-expanded={shown>0} onClick={()=>setVisible(shown+10)}><DiscussionIcon name="down"/>{shown?'再展开':'展开'} {children.length-shown} 条回复</button>}
+        {shown>0&&<button type="button" onClick={()=>setVisible(0)}><DiscussionIcon name="up"/>收起回复</button>}
+      </div>
+    </div>}
+  </ReplyRow>
 }
 
 const threadPinned = r => r.pinned || r.children?.some(child => child.pinned)
@@ -132,6 +91,18 @@ export default function PostDetail() {
   const [justRepliedId, setJustRepliedId] = useState(null) // 本次进入刚回复的id(临时置顶,仅本会话)
   const textareaRef = useRef(null)
   const [expanded,expand]=useState(false)
+  const [attachments,setAttachments]=useState(false)
+  const dockRef=useRef(null)
+  const [dockHeight,setDockHeight]=useState(0)
+  useEffect(()=>{
+    const dock=dockRef.current
+    if(!dock)return
+    const measure=()=>setDockHeight(dock.offsetHeight)
+    measure()
+    const observer=new ResizeObserver(measure)
+    observer.observe(dock)
+    return ()=>observer.disconnect()
+  },[post?.post_id])
 
   const [busy, setBusy] = useState(false)
   const [warmIds, setWarmIds] = useState(null)
@@ -183,6 +154,8 @@ export default function PostDetail() {
     setReplyTarget(null)
     try{setReplyContent(sessionStorage.getItem('reply-draft-'+auth?.userId+'-'+id)||'')}catch{setReplyContent('')}
     setReplyMedia([])
+    setAttachments(false)
+    expand(false)
     setProgressDraft(null)
     setJustRepliedId(null)
     lastAnchor.current = ''
@@ -195,7 +168,7 @@ export default function PostDetail() {
   }, [id, post?.is_mine, post?.post_id])
 
   const missingReply = !!(post && highlighted && !replies.some(r =>
-    r.reply_id === highlighted || r.children.some(child => child.reply_id === highlighted)))
+    r.reply_id === highlighted || r.children?.some(child => child.reply_id === highlighted)))
   useEffect(() => {
     if (!post || (!highlighted && hash !== '#progress')) {
       lastAnchor.current = ''
@@ -244,30 +217,22 @@ export default function PostDetail() {
     try{await request.delete('/post/'+id);location.assign('/')}
     catch(e){alert(e.response?.data?.msg||'删除失败')}
   }
-  const actions = r => <span className="reply-actions">
-    {auth?.role==="student"&&<button onClick={()=>onReplyTarget(r.reply_id,r.content||'',r.author_nickname)}>回复</button>}
-    {auth?.role==='student'&&!r.is_mine&&<button onClick={e=>report(e,'reply',r.reply_id)}>举报</button>}
-    {auth?.role === 'student' && warmIds && <button disabled={busy} aria-pressed={warmIds.has(r.reply_id)} onClick={()=>interact(async()=>{
+  const actions = r => <div className="reply-actions">
+    {auth?.role==='student'&&<DiscussionButton icon="reply" label="回复" onClick={()=>onReplyTarget(r.reply_id,r.content||'',r.author_nickname)}/>}
+    {Object.entries({warm:'感到温暖', helpful:'很有帮助', resonate:'深有共鸣'}).map(([kind,label])=>{
+      const active=!!r.my_reactions?.includes(kind), count=r.reactions?.[kind]||0
+      return auth?.role==='student'&&!r.is_mine?<DiscussionButton key={kind} icon={kind} label={label} count={count} active={active} disabled={busy} onClick={()=>interact(()=>request({url:`/reply/${r.reply_id}/reaction/${kind}`,method:active?'delete':'put'}))}/>:count>0?<span className="discussion-count" key={kind} title={label} aria-label={label+' '+count}><DiscussionIcon name={kind}/>{count}</span>:null
+    })}
+    {auth?.role === 'student' && warmIds && <DiscussionButton icon="bookmark" label={warmIds.has(r.reply_id)?'取消温暖收藏':'温暖收藏'} disabled={busy} active={warmIds.has(r.reply_id)} onClick={()=>interact(async()=>{
       const path='/wellbeing/favorites/'+r.reply_id
       if(warmIds.has(r.reply_id)) { await request.delete(path);setWarmIds(prev=>{const next=new Set(prev);next.delete(r.reply_id);return next}) }
       else { await request.put(path,{});setWarmIds(prev=>new Set([...prev,r.reply_id])) }
-    })}>{warmIds.has(r.reply_id)?'已温暖收藏':'温暖收藏'}</button>}
-    {r.adopted && <strong>楼主标记为有帮助</strong>}
-    {r.pinned && <strong>楼主置顶</strong>}
-    {r.can_pin && <button disabled={busy} aria-pressed={r.pinned}
-      onClick={() => interact(() => pinReply(r.reply_id, !r.pinned))}>
-      {r.pinned ? '取消置顶' : '置顶'}
-    </button>}
-    {r.result === '友善' && <span>友善回应</span>}
-    {Object.entries({warm:'感到温暖',helpful:'很有帮助',resonate:'深有共鸣'}).map(([kind,label])=>{
-      const active=r.my_reactions?.includes(kind);const count=r.reactions?.[kind]||0
-      return auth?.role==='student'&&!r.is_mine?<button key={kind} disabled={busy} aria-pressed={!!active} onClick={()=>interact(()=>request({url:`/reply/${r.reply_id}/reaction/${kind}`,method:active?'delete':'put'}))}>{label}{count?` ${count}`:''}</button>:count>0?<span key={kind}>{label} {count}</span>:null
-    })}
-    {r.can_adopt && <button disabled={busy} onClick={() => {
-      if (window.confirm('将这条回复标记为有帮助？每篇帖子只能标记一条，确认后不能更换。'))
-        interact(() => reactToReply(r.reply_id,'adopt',true))
-    }}>这条对我有帮助</button>}
-  </span>
+    })}/>}
+    {r.can_pin && <DiscussionButton icon="pin" label={r.pinned?'取消置顶':'置顶'} disabled={busy} active={!!r.pinned} onClick={()=>interact(()=>pinReply(r.reply_id,!r.pinned))}/>}
+    {r.can_adopt&&<DiscussionButton icon="adopt" label="这条对我有帮助（采纳）" disabled={busy} onClick={()=>{if(window.confirm('将这条回复标记为有帮助？每篇帖子只能标记一条，确认后不能更换。'))interact(()=>reactToReply(r.reply_id,'adopt',true))}}/>}
+    {auth?.role==='student'&&!r.is_mine&&<DiscussionButton icon="flag" label="举报" onClick={e=>report(e,'reply',r.reply_id)}/>}
+    {canDelete(r)&&<DiscussionButton icon="trash" label="删除回复" onClick={()=>handleDelete(r.reply_id)}/>}
+  </div>
 
   const handleReply = async (e) => {
     e.preventDefault()
@@ -279,6 +244,7 @@ export default function PostDetail() {
       const res = await createReply(id, replyContent, replyTarget?.reply_id, replyMedia)
       try{sessionStorage.removeItem('reply-draft-'+auth?.userId+'-'+id)}catch{}
       expand(false)
+      setAttachments(false)
       textareaRef.current?.blur()
       setReplyContent('')
       setReplyMedia([])
@@ -301,16 +267,7 @@ export default function PostDetail() {
   const onReplyTarget = (replyId, content, author) => {
     const isSame = replyId === replyTarget?.reply_id
     setReplyTarget(isSame ? null : { reply_id: replyId, content, author })
-    if (!isSame) {
-      // 点击评论后：聚焦输入框，用户可直接打字
-      if(matchMedia('(max-width:760px)').matches){expand(true);textareaRef.current?.focus();return}
-      setTimeout(() => {
-        if (textareaRef.current) {
-          textareaRef.current.focus()
-          textareaRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' })
-        }
-      }, 50)
-    }
+    if (!isSame) textareaRef.current?.focus({preventScroll:true})
   }
 
   if (error && !post) return <p style={{ color: '#e74c3c' }}>{error}</p>
@@ -322,12 +279,10 @@ export default function PostDetail() {
       <h2>{post.title}</h2>
       <div className="byline"><Avatar appearance={post.appearance}/><div><strong>{post.author_nickname}</strong><time>{post.create_time}　{post.category}</time></div>
       <span className="tools">
-      {auth?.role==="student"&&<button onClick={()=>{textareaRef.current?.focus();if(!matchMedia('(max-width:760px)').matches)textareaRef.current?.scrollIntoView({block:"center"})}}>写回应</button>}
-      {auth?.role==='student'&&(post.is_mine?<button onClick={withdraw}>删除帖子</button>:
-        <button onClick={e=>report(e,'post',id)}>举报帖子</button>)}
-      {auth?.role === 'student' && <button className="collect-action" disabled={busy}
-        aria-pressed={post.collected} onClick={()=>interact(()=>collectPost(id,!post.collected))}>
-        {post.collected ? '★ 已收藏' : '☆ 收藏帖子'}</button>}
+      {auth?.role==="student"&&<DiscussionButton icon="reply" label="写回应" onClick={()=>textareaRef.current?.focus({preventScroll:true})}/>}
+      {auth?.role==='student'&&(post.is_mine?<DiscussionButton icon="trash" label="删除帖子" onClick={withdraw}/>:
+        <DiscussionButton icon="flag" label="举报帖子" onClick={e=>report(e,'post',id)}/>)}
+      {auth?.role === 'student' && <DiscussionButton icon="bookmark" label={post.collected?'取消收藏帖子':'收藏帖子'} disabled={busy} active={!!post.collected} onClick={()=>interact(()=>collectPost(id,!post.collected))}/>}
       </span></div>
       <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.8 }}>{post.content}</p>
       <MediaDisplay media={post.media} />
@@ -417,7 +372,7 @@ export default function PostDetail() {
 
       {missingReply && <p role="status">这条回复已删除或不可见。</p>}
       <TeacherResponses key={id} postId={id} role={auth?.role}/>
-      <h3 id="responses">回应（{replies.reduce((n,r)=>n+1+r.children.length,0)}）</h3>
+      <h3 id="responses">回应（{replies.reduce((n,r)=>n+1+(r.children?.length||0),0)}）</h3>
       {replies.length === 0 && <p style={{ color: 'var(--muted)' }}>还没有回复，来做第一个回应的人吧</p>}
       {(() => {
         // 本次进入刚回复的临时置顶（仅本会话，退出重进恢复原顺序）
@@ -431,43 +386,29 @@ export default function PostDetail() {
           }
         }
         return list.map((r) => (
-          <ReplyItem actions={actions} key={r.reply_id} reply={r} anchorReply={highlighted} highlighted={highlightActive ? highlighted : null} onReplyTarget={onReplyTarget} targetId={replyTarget?.reply_id} canDelete={canDelete} handleDelete={handleDelete} />
+          <ReplyItem actions={actions} key={r.reply_id} reply={r} anchorReply={highlighted||justRepliedId} highlighted={highlightActive ? highlighted : null} onReplyTarget={onReplyTarget} targetId={replyTarget?.reply_id} canDelete={canDelete} handleDelete={handleDelete} />
         ))
       })()}
 
-      {auth?.role === "student" && <form
-        className={'respond'+(expanded?' expanded':'')} onSubmit={handleReply}
-      >
-        {replyTarget && (
-          <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 6 }}>
-            正在回复 {replyTarget.author}「{replyTarget.content.length > 20 ? replyTarget.content.slice(0, 20) + '...' : replyTarget.content}」
-            <span onClick={() => setReplyTarget(null)} style={{ color: 'var(--accent)', cursor: 'pointer', marginLeft: 8 }}>取消</span>
-          </p>
-        )}
-        <div style={{ position: 'relative' }}>
-          <textarea
-            onFocus={()=>{expand(true);warmModels('reply')}} ref={textareaRef}
-            placeholder={replyTarget ? '回复这条评论...' : '写下你的回应...'}
-            value={replyContent}
-            rows={3}
-            onChange={e=>{setReplyContent(e.target.value);try{sessionStorage.setItem('reply-draft-'+auth?.userId+'-'+id,e.target.value)}catch{}}}
-            onKeyDown={(e) => {
-              // Ctrl+Enter 发送；Enter 单独换行
-              if ((e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing && e.key === 'Enter') {
-                e.preventDefault()
-                handleReply(e)
-              }
-            }}
-            style={{ width: '100%', padding: '8px 40px 8px 12px', boxSizing: 'border-box', resize: 'none' }}
-          />
-
-        </div>
-        <button type="button" className="phone-only fold" disabled={recording} onClick={()=>expand(!expanded)}>{expanded?'收起':'附件'}</button>
-        <MediaComposer key={id} media={replyMedia} setMedia={setReplyMedia} disabled={submitting} onRecording={setRecording} />
-        <div className="send-line"><small>以 {auth.name} 回应 · Ctrl + Enter 发送</small><button type="submit" disabled={submitting||recording||(!replyContent.trim()&&!replyMedia.length)}>{submitting?"发送中…":"发送回应"}</button></div>
-        {msg && <p role="status">{msg}</p>}
-        {error && <p style={{ color: '#e74c3c', margin: '6px 0 0' }}>{error}</p>}
-      </form>}
+      {auth?.role === "student" && <>
+        <div className="discussion-spacer" aria-hidden="true" style={{height:dockHeight+12}}/>
+        <form ref={dockRef} className={'respond reply-dock'+(expanded?' expanded':'')} onSubmit={handleReply}>
+          {replyTarget&&<div className="discussion-target"><span>回复 <b>{replyTarget.author}</b> · {replyTarget.content.slice(0,36)}</span><DiscussionButton icon="close" label="取消回复对象" onClick={()=>setReplyTarget(null)}/></div>}
+          <div className="discussion-compose">
+            <textarea onFocus={()=>{expand(true);warmModels('reply')}} ref={textareaRef}
+              onBlur={()=>{if(!replyContent.trim())expand(false)}}
+              aria-label="写下你的回应" placeholder={replyTarget?'回复 '+replyTarget.author:'写下你的回应…'}
+              value={replyContent} rows={expanded?2:1}
+              onChange={e=>{setReplyContent(e.target.value);try{sessionStorage.setItem('reply-draft-'+auth?.userId+'-'+id,e.target.value)}catch{}}}
+              onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&!e.nativeEvent.isComposing&&e.key==='Enter'){e.preventDefault();handleReply(e)}}}/>
+            <DiscussionButton icon="attach" label="图片与语音附件" aria-expanded={attachments||replyMedia.length>0||recording} disabled={recording} onClick={()=>setAttachments(!attachments)}/>
+            <button type="submit" className="discussion-send" title="发送回应" aria-label="发送回应" disabled={submitting||recording||(!replyContent.trim()&&!replyMedia.length)}>{submitting?<span>发送中</span>:<DiscussionIcon name="send"/>}</button>
+          </div>
+          <div className="discussion-attachments" hidden={!attachments&&!replyMedia.length&&!recording}><MediaComposer key={id} media={replyMedia} setMedia={setReplyMedia} disabled={submitting} onRecording={setRecording}/></div>
+          {msg&&<p role="status">{msg}</p>}
+          {error&&<p role="alert" className="discussion-error">{error}</p>}
+        </form>
+      </>}
       {auth?.role !== "student" && error && <p role="alert">{error}</p>}
     </div>
   )
