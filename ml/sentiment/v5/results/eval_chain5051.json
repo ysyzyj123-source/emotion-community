@@ -1,0 +1,20 @@
+{
+ "n": 800,
+ "sentiment_acc": 0.65875,
+ "sentiment_macro_f1": 0.6421112479950809,
+ "negative_recall": 0.6894736842105263,
+ "negative_f1": 0.7138964577656676,
+ "emergency_macro_f1": 0.5744444444444444,
+ "urgent_recall": 0.14583333333333334,
+ "urgent_precision": 0.5833333333333334,
+ "urgent_f1": 0.23333333333333334,
+ "attention_f1": 0.64,
+ "valence_mae": 2.6635500000000003,
+ "valence_rmse": 3.8909343350922794,
+ "valence_pearson": 0.5889347988795768,
+ "valence_spearman": 0.6096557943517005,
+ "model_version": "v3_multidomain_attention_v2",
+ "attention_threshold": 0.001,
+ "urgent_threshold": 0.5,
+ "llm_recheck": "disabled (allow_llm=False)"
+}

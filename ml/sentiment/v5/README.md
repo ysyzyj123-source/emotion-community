@@ -1,6 +1,7 @@
 # V5 三版本训练对照实验（V5-A / V5-B / V5-C）
 
 > 结果报告：**[`results/experiment_report.md`](results/experiment_report.md)** ← 先看这个
+> 现有模型（V1/V2/V2-final/V3/V4-candidate/5051 完整链路）对比：**[`results/existing_vs_v5_report.md`](results/existing_vs_v5_report.md)**
 > 实际运行配置：`results/run_config.json`
 > 结果表：`results/eval_v5_table.md`；bootstrap/混淆矩阵：`results/analysis_v5.json`
 
@@ -38,6 +39,8 @@
 | `train_v5.py` | 训练三版本（`--variant A|B|C`）；base / weighted_multitask 损失；V5-C 可学习不确定性权重 |
 | `eval_v5.py` | 最终评估：V3 baseline + V5-A/B/C，test800 + 旧 Gold308；保存 preds/表 |
 | `analyze_v5.py` | bootstrap CI / 配对差异 / 混淆矩阵 / 板块分析 |
+| `eval_existing_vs_v5.py` | 现有 V1/V2/V2-final/V3/V4-candidate 与 V5 同口径（裸模型 argmax）对比 |
+| `eval_chain5051.py` | 现线上 5051 完整链路（clean/阈值/关键词/校准，不含 LLM）在 test800 的参考指标 |
 
 运行结果模型：`ml/data/models/v5_experiments/V5-A|V5-B|V5-C/`（gitignored）
 训练日志：`ml/data/models/v5_experiments/train_V5-A|B|C.log`
