@@ -1,0 +1,35 @@
+{"text":"校园网速度真快，打开教务系统只要五分钟，建议全校推广，顺便给信息中心送面锦旗。","category":"求助","sentiment":"negative","emergency":"normal","features":["sarcasm"]}
+{"text":"每天醒来就开始焦虑，怕手机响，怕看到导师的消息，连饭都吃不下，晚上又怎么也睡不着。","category":"求助","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"抢到电影鉴赏课了，开心！","category":"求助","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"我们班有个男生这周连着三晚没回宿舍，白天上课也一直趴着睡，叫他去吃饭也说没胃口。昨天在走廊碰见他，整个人瘦了一圈，要不要跟辅导员说一声？","category":"求助","sentiment":"neutral","emergency":"attention","features":[]}
+{"text":"不想再这样痛苦下去了，如果明天不用醒来就好了。","category":"求助","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"上网密码忘了，是去信息中心重置还是能在自助机上改？","category":"求助","sentiment":"neutral","emergency":"normal","features":[]}
+{"text":"外婆住院了，我人在学校回不去，每次接电话都强撑着说没事，挂了以后一个人躲阳台掉眼泪。","category":"求助","sentiment":"negative","emergency":"attention","features":["mixed"]}
+{"text":"拿到心仪公司的实习 offer，可一想到要离开寝室和熟悉的朋友，又有点舍不得。","category":"求助","sentiment":"positive","emergency":"attention","features":["mixed"]}
+{"text":"高数作业写到第三题就卡住了，有没有人救救孩子，明天早八还要交，真的写不动了。","category":"求助","sentiment":"negative","emergency":"normal","features":["slang"]}
+{"text":"隔壁宿舍的人这几天半夜都在走廊打电话，声音带着哭腔，我担心她出事，要不要过去问一句。","category":"求助","sentiment":"neutral","emergency":"attention","features":[]}
+{"text":"我同学刚给我发消息说他不想活了，我该怎么办，现在手都在抖。","category":"求助","sentiment":"neutral","emergency":"urgent","features":["implicit_risk"]}
+{"text":"奖学金到账，开心是真的，可想到要请全寝室吃饭又有点肉疼，纠结要不要换个便宜点的馆子。","category":"求助","sentiment":"positive","emergency":"normal","features":["mixed"]}
+{"text":"暗恋两年的人昨天发朋友圈官宣了，照片里笑得很开心。我一边在评论区发祝福，一边躲在被子里哭成狗，室友问我怎么了，我只能说没事，其实心里堵得慌，也不知道该跟谁说。","category":"求助","sentiment":"negative","emergency":"attention","features":["mixed","slang"]}
+{"text":"中午下课去二食堂干饭，人太多了，谁知道哪个窗口排队短一点？不想再排二十分钟了。","category":"求助","sentiment":"neutral","emergency":"normal","features":["slang"]}
+{"text":"我好像坏掉了，也不想再醒来。","category":"求助","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"在班会上自我介绍把专业说错了，当场社死，好想找个地缝钻进去，现在想起来脸还发烫。","category":"求助","sentiment":"negative","emergency":"normal","features":["slang","hyperbole"]}
+{"text":"导师一句数据不行，我三个月的活全白干，感觉天都塌了，现在连打开电脑的力气都没有。","category":"求助","sentiment":"negative","emergency":"attention","features":["hyperbole"]}
+{"text": "室友已经两天几乎没吃东西了，问她只说没胃口，我该不该告诉辅导员？", "category": "求助", "sentiment": "neutral", "emergency": "attention", "features": []}
+{"text":"社团换届终于卸任了，轻松不少，可看着自己带起来的部门又有点舍不得。","category":"求助","sentiment":"positive","emergency":"normal","features":["mixed"]}
+{"text":"实验报告被老师打回来重写三遍，他说我态度有问题，可我明明熬了两个通宵，数据也是一点点跑出来的。现在一进实验楼就发怵，不知道怎么跟他解释，真的很委屈，眼泪在眼眶里打转。","category":"求助","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"打印店排了四十分钟，白跑一趟。","category":"求助","sentiment":"negative","emergency":"normal","features":[]}
+{"text":"谢谢大家这几天一直来看我，检查结果出来是良性的，终于松了一口气。医生让我按时复查，我也在慢慢恢复，不过晚上一个人的时候还是会突然害怕，可能还需要些时间才能真的放下心。","category":"求助","sentiment":"positive","emergency":"attention","features":["mixed","recovery","positive_feedback"]}
+{"text":"朋友昨晚给我发了一长段话，里面好几次提到“活着好没意思”，还说谢谢我这些年陪着他。我回了句别想太多，现在越想越不对劲，我该直接问清楚，还是先联系他室友？","category":"求助","sentiment":"neutral","emergency":"attention","features":["implicit_risk"]}
+{"text":"脚踝扭伤歇了两周，今天复查医生说可以慢慢恢复训练了，体育课免修该怎么申请？","category":"求助","sentiment":"neutral","emergency":"normal","features":["recovery"]}
+{"text":"被几个同学在群里阴阳怪气，我明明没做错什么，为什么大家都装没看见。","category":"求助","sentiment":"negative","emergency":"attention","features":["slang"]}
+{"text":"别管我了，反正也没人在意我活不活着，让我一个人待着吧。","category":"求助","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"宿舍终于装上热水器了，今晚能洗个热水澡，幸福感拉满。","category":"求助","sentiment":"positive","emergency":"normal","features":["slang","hyperbole"]}
+{"text":"失恋那阵子天天哭，现在好一些了，只是路过一起吃过饭的店还是会难受。","category":"求助","sentiment":"negative","emergency":"attention","features":["mixed","recovery"]}
+{"text":"饭卡机又吞钱，找谁说理去。","category":"求助","sentiment":"negative","emergency":"normal","features":[]}
+{"text":"社团里那个学妹连着两次活动都请假，今天碰见她眼睛是肿的。","category":"求助","sentiment":"neutral","emergency":"attention","features":[]}
+{"text":"室友在群里发了句“再见了各位”，电话也打不通，我们现在该先联系谁？","category":"求助","sentiment":"neutral","emergency":"urgent","features":["implicit_risk"]}
+{"text":"我很好啊，好到一天只睡四个小时，好到看见饭就想吐，这样总行了吧。","category":"求助","sentiment":"negative","emergency":"attention","features":["sarcasm"]}
+{"text":"阳台水龙头一直滴水，找谁修？","category":"求助","sentiment":"neutral","emergency":"normal","features":[]}
+{"text":"我真的不想活了，脑子里一直有个声音说要结束这一切，有人能陪我说说话吗。","category":"求助","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"高数补考终于过了，压在心里一个月的石头落地，谢谢帮我讲题的室友！","category":"求助","sentiment":"positive","emergency":"normal","features":["positive_feedback"]}

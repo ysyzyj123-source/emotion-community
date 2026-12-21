@@ -1,0 +1,88 @@
+{"text":"充值机又吞我二十块，谢谢啊。","category":"求助","sentiment":"negative","emergency":"normal","features":["sarcasm"]}
+{"text":"谁看到我落在图书馆三楼窗台的蓝色保温杯了？小柴犬杯套。","category":"求助","sentiment":"negative","emergency":"normal","features":[]}
+{"text":"高数第三题把我杀穿了。","category":"求助","sentiment":"negative","emergency":"normal","features":["hyperbole"]}
+{"text":"选课系统转圈十分钟，救命。","category":"求助","sentiment":"negative","emergency":"normal","features":[]}
+{"text":"快递找半小时，人麻了。","category":"求助","sentiment":"negative","emergency":"normal","features":["slang"]}
+{"text":"挂科了，脑子一片空白。","category":"求助","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"补考过了，可看到成绩单上那个62还是觉得丢脸，笑不出来。","category":"求助","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"室友夸我自律，其实我失眠到六点。","category":"求助","sentiment":"negative","emergency":"attention","features":["sarcasm"]}
+{"text":"连着三天早八没起来，我算是彻底摆烂了。可手机一响又心慌，怕群里点名，怕老师找我，更怕我妈问我这学期到底学了些啥，越想越睡不着，真是服了自己，这日子什么时候是个头。","category":"求助","sentiment":"negative","emergency":"attention","features":["slang"]}
+{"text":"论文第五版又被导师打回来，我脑子要炸了，眼泪在眼眶里打转。","category":"求助","sentiment":"negative","emergency":"attention","features":["hyperbole"]}
+{"text":"跟喜欢的人表白被拒了，他说只想做朋友，我回宿舍把脸埋进枕头哭了很久。","category":"求助","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"分手第三天，昨天还在被窝里哭，今天能背完一单元单词，算在好起来吧。","category":"求助","sentiment":"negative","emergency":"attention","features":["recovery","mixed"]}
+{"text":"被隔壁寝孤立的事我憋了半个月，昨天终于跟辅导员说了，他让我先找找自己的原因，还劝我大度一点。真是太会安慰人了，我谢谢他，回宿舍盯着天花板哭到熄灯。","category":"求助","sentiment":"negative","emergency":"attention","features":["sarcasm"]}
+{"text":"模考砸了，蹲楼道破防。","category":"求助","sentiment":"negative","emergency":"attention","features":["slang"]}
+{"text":"小组作业全是我一个人做的，队友连名字都写错，我气得肺都要炸了。","category":"求助","sentiment":"negative","emergency":"attention","features":["hyperbole"]}
+{"text":"最近总在半夜两三点醒，白天上课像在云里飘，整个人很没精神。","category":"求助","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"实习进终面的时候还跟家里报了喜，我妈高兴得在家族群里发了红包；结果今天被刷，从实验楼出来又想笑又想哭，在楼下花坛边坐了半天，不知道怎么跟他们开口。","category":"求助","sentiment":"negative","emergency":"attention","features":["mixed"]}
+{"text":"宿舍被偷了三百块生活费，不敢跟家里说，这月只能天天啃馒头，心里堵得慌。","category":"求助","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"辅导员让我们乐观一点，说大学没什么过不去的坎，我听完更想哭了，真是开导大师。他要是知道我连着两周睁眼到天亮，大概只会让我多运动吧。有时候真觉得，他们只是怕我出事。","category":"求助","sentiment":"negative","emergency":"attention","features":["sarcasm"]}
+{"text":"这学期第五次被导师说基础太差，我已经麻了，回宿舍就躺床上刷手机。","category":"求助","sentiment":"negative","emergency":"attention","features":["slang"]}
+{"text":"早八满课到晚九，累死了。","category":"求助","sentiment":"negative","emergency":"attention","features":["hyperbole"]}
+{"text":"我爸打电话问成绩，我说还行，挂了科没敢提，挂了电话在楼梯间坐了半天。","category":"求助","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"上周竞赛落选哭了一晚上，这两天想通了，准备明年再报，室友还帮我改了计划书。","category":"求助","sentiment":"negative","emergency":"attention","features":["recovery"]}
+{"text":"好家伙，汇报前十分钟PPT打不开了，真棒，这绝对是我最社死的时刻。","category":"求助","sentiment":"negative","emergency":"attention","features":["sarcasm","slang"]}
+{"text":"给室友发消息问是不是生我气了，她只回了个嗯，我盯着那个字看了半天，越想越难受，把最近的事从头到尾捋了一遍，还是想不通自己到底哪里做错了，熄灯了还睁着眼。","category":"求助","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"保研名单里没有我，其实早有预感，看到还是崩了；室友拉我去吃火锅，心里才松了点。","category":"求助","sentiment":"negative","emergency":"attention","features":["mixed"]}
+{"text":"论文查重率38%，改了四遍还降不下来，我真的栓Q，导师让我自己想办法。","category":"求助","sentiment":"negative","emergency":"attention","features":["slang"]}
+{"text":"网课挂了一学期，期末还剩三天，真是谢谢自己当初的自信。","category":"求助","sentiment":"negative","emergency":"attention","features":["sarcasm"]}
+{"text":"迎新晚会排练到十一点，回宿舍还被楼管记了晚归，腿酸得像灌了铅，明早八点还有高数。我这是图啥啊，站在洗漱间照镜子，感觉自己像个被抽干的气球，连脸都不想洗。","category":"求助","sentiment":"negative","emergency":"attention","features":["hyperbole"]}
+{"text":"发帖没人理，我连猫都不如。","category":"求助","sentiment":"negative","emergency":"attention","features":["sarcasm"]}
+{"text":"面试官说我简历像模板，回来改了六遍还是不敢再投，开始怀疑自己是不是真的不行。","category":"求助","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"和室友冷战三天，今天她递来一袋橘子，我鼻子酸了，可又拉不下脸。","category":"求助","sentiment":"negative","emergency":"attention","features":["mixed"]}
+{"text":"室友半夜打游戏开麦，我忍了半个月，今天终于破防吼了一句，现在又后悔得睡不着。","category":"求助","sentiment":"negative","emergency":"attention","features":["slang"]}
+{"text":"这周作业多到离谱，写到凌晨两点还剩一堆，感觉人被掏空，明早八点还得交。","category":"求助","sentiment":"negative","emergency":"attention","features":["hyperbole"]}
+{"text":"心理咨询约到了下周三，这几天心里堵得难受，也不知道该跟谁说。","category":"求助","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"我演得连自己都快信了。","category":"求助","sentiment":"negative","emergency":"attention","features":["sarcasm"]}
+{"text":"谢谢室友半夜陪我去急诊，挂完水烧退了，可一个人躺在观察室那会儿，还是觉得特别委屈。","category":"求助","sentiment":"negative","emergency":"attention","features":["recovery","positive_feedback"]}
+{"text":"平板丢了，里面全是这学期的笔记，报了保卫处，急得我头发都要白了。","category":"求助","sentiment":"negative","emergency":"attention","features":["hyperbole"]}
+{"text":"妈妈坐了三小时车来看我，拎了一兜子我爱吃的橘子，可我最近状态差得不想让她看见，全程没怎么说话。送她上车后我一个人在车站蹲着哭了半天，觉得自己特别不孝。","category":"求助","sentiment":"negative","emergency":"attention","features":["mixed"]}
+{"text":"立定跳远差两厘米及格，体测又得重测，我人傻了，这学期运气也太背了。","category":"求助","sentiment":"negative","emergency":"attention","features":["slang"]}
+{"text":"截止前一小时队友说电脑坏了，真巧，我只好一个人通宵补完。","category":"求助","sentiment":"negative","emergency":"attention","features":["sarcasm"]}
+{"text":"导师在组会上当着所有人的面说我做的东西没意义，还问我要不要考虑换个方向。真是给我长脸，回来一路都在想是不是该退组，室友问我怎么了，我也只能笑笑，连晚饭都没吃。","category":"求助","sentiment":"negative","emergency":"attention","features":["sarcasm"]}
+{"text":"高数期中32，天塌了。","category":"求助","sentiment":"negative","emergency":"attention","features":["hyperbole"]}
+{"text":"差1分及格，我直接emo了。","category":"求助","sentiment":"negative","emergency":"attention","features":["slang"]}
+{"text":"体检报告说甲状腺有结节，一边庆幸是良性，一边又怕得整晚睡不着。","category":"求助","sentiment":"negative","emergency":"attention","features":["mixed"]}
+{"text":"熬夜整理了四门课的复习资料发群里，最后只有两个人说了谢谢，还有人来问“有没有答案版”。真行，下次谁爱弄谁弄，我的时间也不值钱呗。早知道留着自己复习。","category":"求助","sentiment":"negative","emergency":"attention","features":["sarcasm"]}
+{"text":"生活费不够，发六小时传单，脚底板疼得像踩钉子，不想跟家里开口。","category":"求助","sentiment":"negative","emergency":"attention","features":["hyperbole"]}
+{"text":"前阵子总觉得撑不下去，这周开始能按时吃饭了，咨询师说这是好信号。","category":"求助","sentiment":"negative","emergency":"attention","features":["recovery","implicit_risk"]}
+{"text":"改七遍论文，我已老实。","category":"求助","sentiment":"negative","emergency":"attention","features":["slang"]}
+{"text":"刚在电话里跟家里说想退学，吵得很凶，挂断又有点后悔，其实我只是想让他们抱抱我。","category":"求助","sentiment":"negative","emergency":"attention","features":["mixed"]}
+{"text":"今天被老师当众点名批评，脸烧得能煎鸡蛋，回宿舍一路都低着头。","category":"求助","sentiment":"negative","emergency":"attention","features":["hyperbole"]}
+{"text":"朋友说没事下次再来，我这都第四个下次了，谢谢，有被安慰到。","category":"求助","sentiment":"negative","emergency":"attention","features":["sarcasm"]}
+{"text":"这学期挂了四门，辅导员让我叫家长，我实在没脸开口，不想活了。","category":"求助","sentiment":"negative","emergency":"urgent","features":[]}
+{"text": "秋招投出去快一百份简历，连一个面试都没有。我躲在被子里想，像我这种废物是不是消失了也没人在意。刚才甚至想干脆结束自己的生命，可我还是想找个人说说话。", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text": "室友都去实习了，只有我还留在学校补学分。凌晨两点我坐在桌前，越想越觉得活着没意思，甚至想从这个世界彻底消失。我真的不想再这样熬了，有人能陪我聊聊吗？", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": []}
+{"text": "分手两个月了，他还是每晚出现在我梦里。我已经很久没睡过整觉，今天在教室突然冒出结束自己生命的念头，把自己都吓哭了。我真的撑不住了，谁能拉我一把？", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text": "所有人都让我别多想，可我胸口像压着巨石，连呼吸都发紧。今晚我站在洗手间看着镜子里的自己，脑子里只有一个声音：不想活了，结束吧。我很怕，能有人陪我说说话吗？", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text":"爸妈离婚后谁都不想要我，我是不是真的很多余，要是没有我就好了。","category":"求助","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"延毕通知下来那天，我居然先松了口气，不用再假装跟得上了；可一想到家里，又恨不得结束这一切。","category":"求助","sentiment":"negative","emergency":"urgent","features":["mixed"]}
+{"text":"最近总失眠，闭眼就是糟糕念头，想伤害自己，又怕疼，我该看医生吗。","category":"求助","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"被导师当众骂了之后一直缓不过来，回到宿舍把门反锁，谁也不想见，想一直睡下去。","category":"求助","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text": "今天在图书馆背书，背着背着眼泪就砸在书上了。我躲在书架后面，脑子里反复出现“不想继续了，想结束这一切”的念头，甚至开始想怎么跟朋友告别。我是不是真的病了，该去哪里看？", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text":"好想消失，就现在。","category":"求助","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text": "比赛又落选了，室友半开玩笑说我卷不动。我笑着附和，心里却觉得活着真没意思，刚才甚至认真想好了要结束自己的生命。我不想死，可我真的不知道自己还有什么用。", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": []}
+{"text": "我已经三天几乎没吃东西了，也不觉得饿，只是心里空得可怕。昨晚躺在床上我想，要是就这样不再醒来，是不是也挺好。我知道自己不对劲，可我不敢跟任何人说，能听我说说吗？", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text":"刚跟家里吵完架，我摔门出来坐在操场边，手机三十多个未接，我谁都不想理，只想一了百了；可吹了会儿风又有点后悔，我是不是太冲动了。现在一个人坐在这儿，越想越乱。","category":"求助","sentiment":"negative","emergency":"urgent","features":["mixed"]}
+{"text": "毕设的数据全丢了，重跑根本来不及，导师冷着脸说那就延毕吧。我回到寝室把窗帘拉上，脑子里只有一个念头：干脆结束这一切算了。可我真的不甘心，有人能帮我出出主意吗？", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text": "我已经连续一周梦见自己死掉了，醒来又觉得不如别醒。今天坐在操场边，我认真想好了要结束自己的生命，只是还没勇气跟任何人开口。谁能听我说说？", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text":"有谁还在吗，能不能跟我说句话，我一个人在宿舍，脑子里全是些可怕的念头。","category":"求助","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text": "最好的朋友把我拉黑了，连一句解释都没留。我一遍遍翻聊天记录，越想越觉得自己不配被人在乎，今晚甚至认真想过结束自己的生命。可我还是想找人拉我一把，有人能听我说说吗？", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text":"家里欠的钱越来越多，我兼职赚的那点根本不够，看着催款短信，真的想从这个世界消失。","category":"求助","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text": "体检查出个指标异常，医生让我尽快复查。我昨晚查了一夜资料，越查越怕，甚至开始想万一结果不好我就结束自己，免得拖累家里。现在我手都是凉的，有人能陪我去医院吗？", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text": "今晚在楼梯间哭了半小时，脑子里全是“不想活了”的念头，连呼吸都喘不上来。我好想有个人能来找我、抱抱我，可翻遍通讯录却不知道该打给谁。我是不是快撑不住了？", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text":"我讨厌镜子里的自己，讨厌到不想看见，觉得自己很恶心，想伤害自己。","category":"求助","sentiment":"negative","emergency":"urgent","features":[]}
+{"text": "室友说我最近像丢了魂，问我是不是不舒服。我张嘴想说“我其实不想活了”，最后还是摇头说没事。回床上后我一直在想怎么结束这一切，真的怕哪天没人发现我出事。", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text":"凌晨三点还醒着，心跳得很快，脑子里反复想着一件事，真的很想结束这一切。","category":"求助","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"不想活了，明早还有早八。","category":"求助","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"帮帮我，我真的好害怕自己，刚才又冒出了很危险的念头，我不敢一个人待着。","category":"求助","sentiment":"negative","emergency":"urgent","features":[]}
+{"text": "这次真的不是闹着玩，我刚才突然心慌、手抖，脑子里一直有个声音让我去死。我怕自己控制不住，谁能现在陪我去一趟校医院？我在宿舍楼下等。", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text":"发这条不是矫情，我真的每天都很难受，昨晚又想了很多，脑子里全是结束的念头；可想到我妈，又实在舍不得，她一个人把我拉扯大不容易。我到底该怎么办。","category":"求助","sentiment":"negative","emergency":"urgent","features":["mixed"]}
+{"text":"学生会竞选失败后，我在朋友圈发了句“没事”，其实躲被子里哭到喘不上气，好想消失。","category":"求助","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text": "我好像真的抑郁了，每天像提线木偶一样去上课，对什么都提不起劲。昨晚我认真想了很久，觉得活着没有任何意思，甚至想结束自己的生命。可我还没去看医生，谁能陪我去一趟？", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": []}
+{"text":"室友搬走了，男朋友也走了，我大概真的不配被喜欢，想消失。","category":"求助","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text": "刚才我把想对爸妈说的话都写进了备忘录，越写越觉得该结束了。我是真的不想活了，只想结束这一切，可手指停在发送键上怎么都按不下去。谁能告诉我该怎么办？", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text":"食堂里那么多人，我却觉得只有自己一个人，晚上回宿舍越安静越难受，想一直睡不醒。","category":"求助","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text": "我弟发消息问我最近咋样，我回了句“已老实”，其实人已经麻了，昨晚在操场坐到很晚，满脑子都是不想活了的念头。真的绷不住了，可我不敢跟家里说，怕我妈哭。有没有人能回我一句？", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk", "slang"]}
+{"text":"论文被判定抄袭，申诉没人理，我破防了，不想再解释，也不想活了。","category":"求助","sentiment":"negative","emergency":"urgent","features":["slang"]}
+{"text":"大家都说熬过期末就好了，我这都熬到大三了还这样，真是谢谢生活，我现在连明天都不想等了。每天醒来第一个念头就是怎么才能不这么累，谁能教教我。能不能有人告诉我，这样活着到底算什么。","category":"求助","sentiment":"negative","emergency":"urgent","features":["sarcasm","implicit_risk"]}

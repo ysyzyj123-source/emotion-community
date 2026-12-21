@@ -1,0 +1,100 @@
+{"text":"早八啃包子被点名，老师还谢我重视课堂。六点半的校园真安静。","category":"心理","sentiment":"negative","emergency":"normal","features":["sarcasm"]}
+{"text":"室友连着几晚开黑到两点，键盘敲得噼里啪啦，我戴上耳塞还是睡不着。她还说宿舍隔音好——确实，她的五杀我听得清清楚楚，连队友喊什么都一字不落。","category":"心理","sentiment":"negative","emergency":"attention","features":["sarcasm"]}
+{"text": "连续十天睁眼到天亮，脑子里反复响着同一个声音：你撑不到的。今晚我真的很想结束自己的生命，可我又怕真的没人发现，能不能有人陪我去趟医院。", "category": "心理", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text":"室友这三天几乎没怎么吃东西，问她就说没胃口，我有点担心。","category":"心理","sentiment":"neutral","emergency":"attention","features":["implicit_risk"]}
+{"text":"高数作业算到凌晨两点还是全错，我直接破防了，感觉脑子已经不属于我。","category":"心理","sentiment":"negative","emergency":"attention","features":["slang"]}
+{"text":"第一次心理咨询，老师耐心听我说完。这周能按时吃早饭了，谢谢自己。","category":"心理","sentiment":"positive","emergency":"normal","features":["recovery","positive_feedback"]}
+{"text": "我把自己关在宿舍第四天了，窗帘一直没拉开，室友敲门我就装睡。不是不想回应，是怕一开口就哭。刚才那种想伤害自己的冲动又冒出来，我死死攥着被角，真的很怕撑不过今晚。", "category": "心理", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text":"隔壁床每晚开黑到两点，提醒几次都不当回事，我快神经衰弱了。","category":"心理","sentiment":"negative","emergency":"attention","features":[]}
+{"text": "家里打电话来只问绩点和排名，我说都还行就挂了。挂断后我盯着通讯录翻了半天，一个能打的都没有，突然特别想从这个世界消失，再也不回来。", "category": "心理", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text":"体测跑完，笑死，肺没了。","category":"心理","sentiment":"negative","emergency":"attention","features":["hyperbole"]}
+{"text":"拿奖学金本来开心，室友一句‘卷王’让我连回宿舍都要深呼吸，真行。","category":"心理","sentiment":"negative","emergency":"attention","features":["sarcasm","mixed"]}
+{"text":"前阵子把自己关在宿舍哭了两个晚上，课也没去上，谁的消息都不想回。后来室友硬拉我去操场走了五圈，又买了两瓶热牛奶，吹着风我突然觉得没那么糟了，至少今晚能睡着。","category":"心理","sentiment":"positive","emergency":"normal","features":["recovery"]}
+{"text": "昨晚一个人绕着操场走了很久，忽然很想结束这一切。不是想回宿舍，也不是想找人，就是单纯不想活了。可我又不甘心，才二十岁，难道真的只能到这里了吗。", "category": "心理", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text":"早八迟到被辅导员堵在门口，全班都看见了，社死到一整天都不敢抬头。","category":"心理","sentiment":"negative","emergency":"attention","features":["slang"]}
+{"text":"拿到保研名额笑了很久，晚上却怕自己配不上，怕一觉不醒就不用面对了。","category":"心理","sentiment":"negative","emergency":"urgent","features":["mixed","implicit_risk"]}
+{"text":"我妈总说我抗压差，每次电话都提。听完难受很久，连解释的力气都没有。","category":"心理","sentiment":"negative","emergency":"attention","features":[]}
+{"text": "今天上课时突然一阵心慌，我跑去洗手间隔间里蹲了半节课。回来还要假装在记笔记。其实从早上起我就一直在想，如果我现在死了，是不是就不用这么累了。", "category": "心理", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text":"被导师否定了一整周，今天修改稿居然收到‘进步很大’，眼眶一下就热了。","category":"心理","sentiment":"positive","emergency":"normal","features":["recovery"]}
+{"text":"三天没怎么吃东西，麻了。如果我就这样慢慢消失，应该也没人发现吧。","category":"心理","sentiment":"negative","emergency":"urgent","features":["slang","implicit_risk"]}
+{"text":"期末连熬三个通宵，心脏都不是自己的了，头快炸了，再这样我人没了。","category":"心理","sentiment":"negative","emergency":"attention","features":["hyperbole"]}
+{"text":"室友最近总是半夜坐在床上发呆，我问她怎么了，她只说有点累，让我别管。","category":"心理","sentiment":"neutral","emergency":"attention","features":["implicit_risk"]}
+{"text":"老师让写‘我的优点’，我憋半天写了个‘善于反省’，谢谢这个作业。","category":"心理","sentiment":"negative","emergency":"attention","features":["sarcasm"]}
+{"text":"发‘最近不太好’又秒删。要是能一直睡下去，是不是就不用麻烦任何人了。","category":"心理","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"失恋第一个月天天听苦情歌，夜里翻聊天记录翻到三点。现在终于能把歌单切回喜欢的乐队了，今天还和朋友去吃了火锅，原来日子真的会慢慢好起来，虽然偶尔还是会想起他。","category":"心理","sentiment":"positive","emergency":"normal","features":["recovery"]}
+{"text":"策划案改五版全白干，麻了。","category":"心理","sentiment":"negative","emergency":"attention","features":["slang"]}
+{"text":"室友都回家了，宿舍只剩我一个人。熄灯以后特别安静，我控制不住地掉眼泪，真的很想就这样放弃自己，可又不知道该怎么开口求助。","category":"心理","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"体测补考刚过，转头听说高数挂科，心情像坐过山车，这学期在忙什么。","category":"心理","sentiment":"negative","emergency":"attention","features":["mixed"]}
+{"text":"今天又被老师说“你状态不对劲”，我笑着说没睡好。其实我已经崩溃过好几次了，今晚甚至想伤害自己，我真的很害怕。","category":"心理","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"答辩拿了优秀，本来特别开心，可晚上一个人回到出租屋，突然控制不住地大哭，那种“活着没意思”的念头又冒出来了，我真的很害怕自己会做什么。","category":"心理","sentiment":"negative","emergency":"urgent","features":["mixed"]}
+{"text":"赶实验报告坐到凌晨三点，站起来眼前发黑，脑袋嗡嗡响，人真要废了。","category":"心理","sentiment":"negative","emergency":"attention","features":["hyperbole"]}
+{"text":"谢谢室友这几天一直陪我去操场散步，失恋的难受好像缓过来一些了，虽然半夜还是会突然掉眼泪，但至少今天吃了顿像样的饭。","category":"心理","sentiment":"positive","emergency":"attention","features":["mixed","positive_feedback"]}
+{"text":"网课忘记关麦，吐槽老师的话被全专业听见了。当时脑子一片空白，现在回想起来还是臊得慌，恨不得把自己藏起来。","category":"心理","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"不敢跟爸妈说，怕被说矫情。每晚都在想，要是没有我，大家会轻松很多吧。","category":"心理","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"导员说“有困难随时来找我”，我去了三次，两次在开会一次让我“先自己调整”，确实，是我来得不是时候。","category":"心理","sentiment":"negative","emergency":"attention","features":["sarcasm"]}
+{"text":"咨询第三个月，老师说我松弛了很多。看见玉兰开了，想好好过这个春天。","category":"心理","sentiment":"positive","emergency":"normal","features":["recovery"]}
+{"text":"实验数据又全废了，导师在群里点名问怎么回事。我躲在楼梯间里，越想越觉得自己拖累了所有人，第一次认真想，是不是我消失了，这个组反而能顺利一点，我不敢跟任何人说这种念头。","category":"心理","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"咖啡续到第四杯，人麻了。","category":"心理","sentiment":"negative","emergency":"attention","features":["slang"]}
+{"text":"总在备忘录里写告别的话，写完又删。我真的很累，不知道还能坚持多久。","category":"心理","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"妈妈又拿我和表姐比，说我没用。我锁了门坐在地上，突然很想就这么睡过去。","category":"心理","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"白开心两分钟，原来是借笔记。","category":"心理","sentiment":"negative","emergency":"attention","features":["mixed"]}
+{"text":"我同学刚给我发消息，说他已经撑不住了，让我别去找他，还说自己终于可以休息了。他平时很开朗，我现在手都在抖，该怎么办？","category":"心理","sentiment":"neutral","emergency":"urgent","features":["implicit_risk"]}
+{"text":"又被家里催着考公，我说想先工作，他们就说我不懂事，还说白供我读这么多年。我真的受够了，刚才挂完电话就坐在地上哭，脑子里全是“不想活了”，我快被逼疯了。","category":"心理","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"社团让我‘简单做个海报’，改到第八版又用了第一版，差点一口老血喷出来。","category":"心理","sentiment":"negative","emergency":"attention","features":["hyperbole"]}
+{"text":"社恐到不敢一个人去食堂，今天自己吃了碗面，还多要了勺辣椒，算小胜利。","category":"心理","sentiment":"positive","emergency":"normal","features":["recovery"]}
+{"text":"被拉黑的那一刻反而很平静。可能我这种人，迟早都要一个人消失的吧。","category":"心理","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"排了四十分钟，想吃的卖完了。","category":"心理","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"室友借笔记‘就看一眼’，还回来多了三处油渍，她还怪本子质量，我谢谢她。","category":"心理","sentiment":"negative","emergency":"attention","features":["sarcasm"]}
+{"text":"期末周第三天，通宵背的重点一页没考。走出考场那一刻居然有点解脱，可回到宿舍又后悔得直掉眼泪，我真的不想再面对任何考试了，甚至想结束这一切。","category":"心理","sentiment":"negative","emergency":"urgent","features":["mixed"]}
+{"text":"看到‘通过’差点叫出声，结果输错准考证号，白高兴一场，回宿舍emo了。","category":"心理","sentiment":"negative","emergency":"attention","features":["slang"]}
+{"text": "刚才电话那头又是摔东西的声音，我把音乐开到最大，还是盖不住他们的争吵。挂了以后我一直在想，如果哪天我不在了，他们会不会终于肯好好说话。这个念头越来越清楚，我真的很想一走了之。", "category": "心理", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text":"汇报时PPT打不开，真想逃。","category":"心理","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"隔壁床总说睡不着，凌晨三点床帘里还亮着光，白天上课又一直趴着。","category":"心理","sentiment":"neutral","emergency":"attention","features":[]}
+{"text": "下午在图书馆突然呼吸困难，我借口去洗手间，在里面蹲到腿麻。最近这种情况越来越频繁，今晚我甚至站在楼下不想回宿舍，脑子里只有一句：活着到底有什么意思，不如算了。", "category": "心理", "sentiment": "negative", "emergency": "urgent", "features": []}
+{"text":"谢谢组长，又把我漏在通知群外。","category":"心理","sentiment":"negative","emergency":"attention","features":["sarcasm"]}
+{"text":"在树洞说‘没人懂我’，收到好几条长回复。谢谢陌生人，今晚没那么冷了。","category":"心理","sentiment":"positive","emergency":"normal","features":["positive_feedback"]}
+{"text":"体检报告说心率有点问题，医生让我别熬夜。我嘴上答应，晚上还是睁眼到三点，越想越怕，手心全是汗。要是哪天真的醒不过来，会不会反而清净，至少不用再担心这担心那。","category":"心理","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"室友问我周末回不回家，我说不回。其实我是不敢回，每次接完家里的电话都要崩溃。刚才妈妈又打来，我盯着来电显示浑身发抖，真的不想活了。","category":"心理","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"好不容易抢到演唱会票，结果撞了期末考，退票还要手续费，心痛到无法呼吸。","category":"心理","sentiment":"negative","emergency":"attention","features":["hyperbole"]}
+{"text": "听见好朋友在背后说我“装可怜”，当场破防。我回宿舍把脸埋进枕头，麻了，原来我这么让人烦。今晚真的不想活了，emo到只想从这个世界退群。", "category": "心理", "sentiment": "negative", "emergency": "urgent", "features": ["slang"]}
+{"text":"今天早上又被妈妈骂了一顿，她说我一天到晚摆着脸。我其实不是故意的，只是最近真的觉得好累，有时候会想，要是能不用醒来就好了。","category":"心理","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"昨晚和室友聊到凌晨，她说很羡慕我总能一个人扛住。我笑着说是啊，其实回床上以后眼泪停不下来，心里又委屈又累，真的想结束这一切。","category":"心理","sentiment":"negative","emergency":"urgent","features":["mixed"]}
+{"text":"这周鼓起勇气给家里打了电话，说最近状态很差。没想到妈妈没有骂我，只说“那就回家歇两天”。挂了电话哭了很久，心里松了一大块。","category":"心理","sentiment":"positive","emergency":"normal","features":["positive_feedback"]}
+{"text":"选修课抽签又没中，连续四个学期了，本来已经认命，看到室友晒出的课表还是忍不住难受，心里又酸又烦。","category":"心理","sentiment":"negative","emergency":"attention","features":["mixed"]}
+{"text":"最近总觉得自己像在演一个正常人，上课笑、回消息、说“我没事”，连室友都没看出异常。演到晚上卸了妆，看着镜子里那张脸，只想就这样一直睡下去，别再醒来。","category":"心理","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"生日当天等爸妈一句祝福，直到晚上十一点才等来他们问我生活费够不够。说不失落是假的，回宿舍躺了很久都没缓过来。","category":"心理","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"今天在图书馆坐到闭馆，人走光了才敢趴在桌上哭。哭完发现我连一个能打电话的人都没有，刚才在楼梯间坐了很久，甚至想结束这一切。","category":"心理","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"多谢评论区那个让我去校医院看看的陌生人，医生说是焦虑引起的躯体化，吃药后终于睡了整觉。原来不是我矫情。","category":"心理","sentiment":"positive","emergency":"normal","features":["positive_feedback"]}
+{"text":"室友外放追剧到凌晨一点，已经三天没睡好，说她她还嫌戴耳机不舒服，麻了。","category":"心理","sentiment":"negative","emergency":"attention","features":["slang"]}
+{"text":"我好像越来越不会难过了，看到什么都觉得无所谓。室友说我最近安静得吓人，我也只是笑笑。今晚站在洗漱台前看着镜子，突然很讨厌自己，想让自己受点伤。","category":"心理","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"被暗恋对象当众喊错名字，她还补了一句“你俩长得挺像”。我当时脸一下就红了，回宿舍闷了一晚上，越想越难受。","category":"心理","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"辅导员在群里发“大家注意劳逸结合”，紧接着布置了三个DDL。我谢谢您的关心，今晚又是不用睡了。","category":"心理","sentiment":"negative","emergency":"attention","features":["sarcasm"]}
+{"text": "这一整天心口都闷得发慌，连喘气都觉得沉。晚上室友问我怎么了，我一开口眼泪就往下掉。脑子里突然冒出想死的念头，怎么也赶不走，我真的很怕自己控制不住。", "category": "心理", "sentiment": "negative", "emergency": "urgent", "features": []}
+{"text":"我室友上周跟家里大吵一架后，这几天一直把自己关在床帘里，除了上厕所基本不出来，喊她吃饭也只说不饿。","category":"心理","sentiment":"neutral","emergency":"attention","features":[]}
+{"text":"论文查重第一遍62%，导师只回了六个点，我改到凌晨四点，头发大把大把掉，再改下去真要秃成卤蛋了。","category":"心理","sentiment":"negative","emergency":"attention","features":["hyperbole"]}
+{"text":"上次鼓起勇气跟室友说我最近状态不对，她没笑我，还每天拉我一起去吃晚饭。有人等的感觉真好，谢谢她没把我当怪人。","category":"心理","sentiment":"positive","emergency":"normal","features":["positive_feedback"]}
+{"text":"今天妈妈又在电话里哭，说都是因为我她才这么累。我知道不该怪她，可我有时候真的觉得，要是没出生就好了。","category":"心理","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text": "最近眼泪好像不受控制，上课写笔记时会突然模糊，食堂排队时也会鼻酸。我试过运动、早睡、写日记，可一到深夜还是觉得活不下去，想就这样结束算了。我真的不知道还能怎么救自己。", "category": "心理", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text":"最近总觉得自己是家里的负担，学费、生活费每一笔都压得我喘不过气。有时候会想，要是没有我，他们会不会轻松一点。","category":"心理","sentiment":"negative","emergency":"attention","features":["implicit_risk"]}
+{"text":"总觉得自己是多余的，连班级群没人回消息都会想很久。也许哪天我悄悄离开了，大家过一阵子就习惯了。","category":"心理","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"校医院开了一堆药，我每天按时吃，可还是觉得一切都没意思，连以前喜欢的剧都看不进去。医生问我要不要转诊，我说再看看吧。今晚又哭到喘不上气，真想就这样放弃。","category":"心理","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"今天终于拿到了心理咨询的初诊预约，松了口气。虽然想到要开口还是紧张得睡不着，甚至偶尔冒出“干脆消失”的念头，但我还是想试试看。","category":"心理","sentiment":"positive","emergency":"attention","features":["mixed","implicit_risk"]}
+{"text":"高数补考过了，本来想庆祝，室友却淡淡地说她早就料到了。高兴劲全没了，说者无心听者有意，我现在都怀疑自己是不是真那么差。","category":"心理","sentiment":"negative","emergency":"attention","features":["mixed"]}
+{"text":"今天和好了半年的朋友拍完毕业照，笑得很开心。晚上翻相册却突然喘不上气，想到以后大家各奔东西，只剩我一个人，就忍不住希望时间停在这里，再也不用面对明天。","category":"心理","sentiment":"negative","emergency":"urgent","features":["mixed","implicit_risk"]}
+{"text":"糖醋里脊没卖完，阿姨多给半勺。","category":"心理","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"从早上八点连着上到晚上九点，中间只啃了个面包，回宿舍脱鞋时感觉脚都肿了，整个人累得不想说话。","category":"心理","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"手机里存着一条编辑了很久的消息，是发给爸妈的：“我真的不想活了，你们别怪我。”一直没发出去，刚才又打开看了一遍，眼泪把屏幕打湿了。","category":"心理","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"跟室友冷战三天了，谁也没先开口。今天她把我的外卖顺手拿上来，我憋半天说了句“谢了”，她回“没事”。我心里还是七上八下的，不知道这算不算和好。","category":"心理","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"刚做完心理测评，结果那一栏写着“建议尽快面谈”。我盯着屏幕看了很久，心里却更慌了。今晚手一直在抖，我真的很怕自己会做出傻事。","category":"心理","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"今晚一个人的时候，那种想伤害自己的冲动又上来了。我死死抓着被子不敢动，只能一遍遍给朋友发“在吗”，可她没有回。我又给另一个朋友发了消息，现在只能盯着手机等。","category":"心理","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"减肥第五天，谢谢室友的炸鸡。","category":"心理","sentiment":"negative","emergency":"attention","features":["sarcasm"]}
+{"text":"早八困到灵魂出窍，困死了。","category":"心理","sentiment":"negative","emergency":"normal","features":["hyperbole"]}
+{"text":"明天要交的论文一个字没写，我坐在书桌前只想哭。不是怕挂科，是突然觉得连这点事都做不好，刚才真的想结束自己的生命，我好害怕。","category":"心理","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"开学立的flag全倒了，早起失败、跑步失败、背单词也失败。现在看到书就头疼，想到期末就发愁，这学期好像又要这么混过去了。","category":"心理","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"终于买到回家的票了，抢到的时候开心得从床上弹起来。可一想到路上要坐十一个小时，又有点后悔，怎么还没出发就开始累了。","category":"心理","sentiment":"positive","emergency":"normal","features":["mixed"]}
+{"text":"下午一个人在操场走了很多圈，耳机循环同一首歌。越走越觉得活着没意思，后来坐在看台上哭了很久，脑子里全是“不想活了”的念头。","category":"心理","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"最近总觉得走在路上像在看别人的生活，什么都隔着一层玻璃，声音也远远的。室友说我老走神，我笑笑说没睡好。其实我有点怕，怕自己哪天就这样散了，连句告别都来不及。","category":"心理","sentiment":"negative","emergency":"attention","features":["implicit_risk"]}
+{"text":"刚刚把朋友圈设置成三天可见，又把签名改成“勿念”。然后一个人坐在床上发呆，越想越觉得自己多余，刚才甚至想结束自己的生命。","category":"心理","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"期中倒数第五，我妈沉默了十秒。","category":"心理","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"跟喜欢的人表白被拒，他说“你人挺好的”。谢谢，好人卡一张，突然觉得这世界没什么可留恋的，真的不想活了。","category":"心理","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"今天班级评优，我忙前忙后帮大家交材料，名单出来却没有我。班长说“下次一定想着你”。我笑着说没事，回宿舍越想越委屈，眼泪一下就掉了，原来做再多也没人记得。","category":"心理","sentiment":"negative","emergency":"attention","features":[]}

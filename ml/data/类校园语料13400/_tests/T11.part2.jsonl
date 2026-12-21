@@ -1,0 +1,35 @@
+{"text": "初稿被导师打回时差点哭出来，改到第三版终于过了，先追个剧。", "category": "闲聊", "sentiment": "negative", "emergency": "normal", "features": ["recovery"]}
+{"text": "早八人今天又差点睡过头。", "category": "闲聊", "sentiment": "negative", "emergency": "normal", "features": ["slang"]}
+{"text": "和室友冷战两天，她昨晚默默放了杯奶茶在我桌上，气消了大半。", "category": "闲聊", "sentiment": "negative", "emergency": "normal", "features": ["recovery"]}
+{"text": "刚洗的床单被滴了一排空调水印。", "category": "闲聊", "sentiment": "negative", "emergency": "normal", "features": []}
+{"text": "追的综艺昨晚淘汰了我最喜欢的选手，弹幕全在吵，我关掉手机躺了半天，越想越不得劲。", "category": "闲聊", "sentiment": "negative", "emergency": "normal", "features": []}
+{"text": "失眠了三天，昨晚戴着耳塞听白噪音总算睡够六小时，今天眼睛没那么酸了，希望今晚也能顺利睡着。", "category": "闲聊", "sentiment": "negative", "emergency": "normal", "features": ["recovery"]}
+{"text": "高数作业抄到一半发现抄错页了，我直接裂开，真是谢谢自己的眼神。", "category": "闲聊", "sentiment": "negative", "emergency": "normal", "features": ["sarcasm", "slang"]}
+{"text": "这阵子老冒出一个念头：要是第二天不用醒来就好了。也就自己想想，没跟任何人提过。", "category": "闲聊", "sentiment": "negative", "emergency": "attention", "features": ["implicit_risk"]}
+{"text": "分手第三天，还是习惯性点开他的聊天框，看到置顶没了，眼泪一下就上来了。", "category": "闲聊", "sentiment": "negative", "emergency": "attention", "features": []}
+{"text": "上周崩溃到不想去上课，这两天室友轮流陪我去食堂，现在能睡着觉了，虽然还是会突然想哭，真的很谢谢她们没嫌我烦，也没催我快点好起来。", "category": "闲聊", "sentiment": "negative", "emergency": "attention", "features": ["recovery", "mixed", "positive_feedback"]}
+{"text": "这次专业排名掉到倒数，我是不是根本不适合这个专业？越想越觉得自己什么都做不好，连高中最拿手的科目现在都学不明白，真不知道当初为什么要报这个志愿。", "category": "闲聊", "sentiment": "negative", "emergency": "attention", "features": []}
+{"text": "高数补考还是没过，给妈妈打电话的时候哭得说不出话，真不知道回去怎么面对她。", "category": "闲聊", "sentiment": "negative", "emergency": "attention", "features": []}
+{"text": "明天最高气温三十三度，预报说下午有雷阵雨，出门还是带把伞吧，别又淋成落汤鸡。", "category": "闲聊", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "食堂二楼新出的糖醋里脊和蒜蓉西兰花，排队的人多了一倍。", "category": "闲聊", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "发现图书馆四楼靠窗的位置，下午三点以后基本都空着。", "category": "闲聊", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "昨晚的月亮特别圆，刚好挂在操场上头，楼下还有人在打球。", "category": "闲聊", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "单曲循环了一下午那首老歌。", "category": "闲聊", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "猫咖新来了一只三花，白天一直趴在窗台上晒太阳。", "category": "闲聊", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "谁还有去年运动会的表情包？群里有人说要考古。", "category": "闲聊", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "被室友封为宿舍最强干饭王，我寻思这称号也没什么可骄傲的，毕竟她一顿能吃两碗。", "category": "闲聊", "sentiment": "neutral", "emergency": "normal", "features": ["slang"]}
+{"text": "刷到一个把食堂饭菜P成国宴的帖子，差点没认出来那是我们学校，评论区全是熟人。", "category": "闲聊", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "校门口的银杏叶开始黄了，拍照的人一拨接一拨。", "category": "闲聊", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "表妹问我大学是不是天天都能吃外卖，我说得看食堂排不排队，她说那我还是要努力考大学。", "category": "闲聊", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "今晚自习教室只来了五个人。", "category": "闲聊", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "新买的耳机说明书全是英文，我对着研究了二十分钟才连上蓝牙，感觉自己像个原始人。", "category": "闲聊", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "隔壁班有个同学这周已经三次在课上突然哭了，老师问她也不肯说原因，班里人都在猜。", "category": "闲聊", "sentiment": "neutral", "emergency": "attention", "features": []}
+{"text": "给室友推荐的麻辣烫她说巨好吃，还要带男朋友去，被认可挺开心的，就是有点心疼我的钱包，不过看她吃得那么香，下次还想再给她安利别家，我这是不是也算有点种草天赋。", "category": "闲聊", "sentiment": "positive", "emergency": "normal", "features": ["positive_feedback", "mixed"]}
+{"text": "按你教的方法把论文格式调好了，导师说这次没问题，谢谢救命，改天请你吃饭。", "category": "闲聊", "sentiment": "positive", "emergency": "normal", "features": ["positive_feedback"]}
+{"text": "拿到奖学金那一刻超开心，可想到要请全宿舍吃饭，钱包又有点疼，哈哈。", "category": "闲聊", "sentiment": "positive", "emergency": "normal", "features": ["mixed"]}
+{"text": "舍友帮我带的早餐是我最爱的煎饼，开心！虽然她忘了加辣，但算了，看在她起这么早的份上。", "category": "闲聊", "sentiment": "positive", "emergency": "normal", "features": ["mixed"]}
+{"text": "抢到了演唱会看台的票，虽然是最后一排，我已经激动得能绕着操场跑十圈。", "category": "闲聊", "sentiment": "positive", "emergency": "normal", "features": ["hyperbole"]}
+{"text": "最近状态好得像换了个人，我宣布早睡早起真的有用，坚持到第五天了。", "category": "闲聊", "sentiment": "positive", "emergency": "normal", "features": ["slang"]}
+{"text": "上周被实验数据折磨得天天想哭，今天终于跑出想要的结果，关掉电脑那一刻整个人都松了，晚上决定去吃顿好的犒劳自己，这周都不想再看Excel了。", "category": "闲聊", "sentiment": "positive", "emergency": "normal", "features": ["recovery"]}
+{"text": "晚霞是橘粉色的，心情亮了。", "category": "闲聊", "sentiment": "positive", "emergency": "normal", "features": []}
+{"text": "回家前室友帮我收拾行李，还塞了一包零食，既开心又有点舍不得，下学期还住一起就好了。", "category": "闲聊", "sentiment": "positive", "emergency": "normal", "features": ["mixed"]}

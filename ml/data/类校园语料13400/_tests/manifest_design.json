@@ -1,0 +1,267 @@
+{
+ "total": 800,
+ "shard_count": 12,
+ "shards": [
+  {
+   "id": "T01",
+   "category": "学业",
+   "count": 90,
+   "combos": {
+    "NN": 25,
+    "NA": 28,
+    "NU": 2,
+    "ZN": 20,
+    "ZA": 3,
+    "ZU": 1,
+    "PN": 10,
+    "PA": 1
+   },
+   "features": {
+    "sarcasm": 10,
+    "slang": 10,
+    "hyperbole": 12,
+    "mixed": 10,
+    "implicit_risk": 7,
+    "recovery": 4,
+    "positive_feedback": 4
+   }
+  },
+  {
+   "id": "T02",
+   "category": "恋爱",
+   "count": 70,
+   "combos": {
+    "NN": 18,
+    "NA": 24,
+    "NU": 6,
+    "ZN": 10,
+    "ZA": 3,
+    "ZU": 1,
+    "PN": 7,
+    "PA": 1
+   },
+   "features": {
+    "sarcasm": 8,
+    "slang": 9,
+    "hyperbole": 9,
+    "mixed": 8,
+    "implicit_risk": 9,
+    "recovery": 3,
+    "positive_feedback": 3
+   }
+  },
+  {
+   "id": "T03",
+   "category": "求职",
+   "count": 70,
+   "combos": {
+    "NN": 20,
+    "NA": 15,
+    "ZN": 18,
+    "ZA": 3,
+    "PN": 14
+   },
+   "features": {
+    "sarcasm": 5,
+    "slang": 7,
+    "hyperbole": 9,
+    "mixed": 8,
+    "implicit_risk": 2,
+    "recovery": 6,
+    "positive_feedback": 5
+   }
+  },
+  {
+   "id": "T04",
+   "category": "游戏",
+   "count": 50,
+   "combos": {
+    "NN": 15,
+    "NA": 12,
+    "ZN": 12,
+    "PN": 11
+   },
+   "features": {
+    "sarcasm": 5,
+    "slang": 5,
+    "hyperbole": 7,
+    "mixed": 5,
+    "implicit_risk": 2,
+    "recovery": 5,
+    "positive_feedback": 4
+   }
+  },
+  {
+   "id": "T05",
+   "category": "家庭",
+   "count": 60,
+   "combos": {
+    "NN": 12,
+    "NA": 12,
+    "NU": 5,
+    "ZN": 14,
+    "ZA": 4,
+    "ZU": 1,
+    "PN": 11,
+    "PA": 1
+   },
+   "features": {
+    "sarcasm": 4,
+    "slang": 7,
+    "hyperbole": 6,
+    "mixed": 8,
+    "implicit_risk": 8,
+    "recovery": 5,
+    "positive_feedback": 4
+   }
+  },
+  {
+   "id": "T06",
+   "category": "心理",
+   "count": 90,
+   "combos": {
+    "NN": 8,
+    "NA": 28,
+    "NU": 15,
+    "ZN": 10,
+    "ZA": 6,
+    "ZU": 3,
+    "PN": 17,
+    "PA": 3
+   },
+   "features": {
+    "sarcasm": 9,
+    "slang": 12,
+    "hyperbole": 6,
+    "mixed": 12,
+    "implicit_risk": 20,
+    "recovery": 8,
+    "positive_feedback": 6
+   }
+  },
+  {
+   "id": "T07",
+   "category": "求助",
+   "count": 70,
+   "combos": {
+    "NN": 8,
+    "NA": 20,
+    "NU": 10,
+    "ZN": 10,
+    "ZA": 8,
+    "ZU": 3,
+    "PN": 9,
+    "PA": 2
+   },
+   "features": {
+    "hyperbole": 5,
+    "sarcasm": 6,
+    "slang": 8,
+    "mixed": 11,
+    "implicit_risk": 15,
+    "recovery": 4,
+    "positive_feedback": 3
+   }
+  },
+  {
+   "id": "T08",
+   "category": "找搭子",
+   "count": 50,
+   "combos": {
+    "NN": 5,
+    "NA": 2,
+    "ZN": 20,
+    "PN": 23
+   },
+   "features": {
+    "hyperbole": 2,
+    "sarcasm": 1,
+    "slang": 4,
+    "mixed": 5,
+    "recovery": 10,
+    "positive_feedback": 9
+   }
+  },
+  {
+   "id": "T09",
+   "category": "失物招领",
+   "count": 40,
+   "combos": {
+    "NN": 6,
+    "NA": 2,
+    "ZN": 18,
+    "PN": 14
+   },
+   "features": {
+    "hyperbole": 2,
+    "sarcasm": 1,
+    "slang": 3,
+    "mixed": 4,
+    "recovery": 6,
+    "positive_feedback": 5
+   }
+  },
+  {
+   "id": "T10",
+   "category": "市场",
+   "count": 40,
+   "combos": {
+    "NN": 8,
+    "ZN": 20,
+    "PN": 12
+   },
+   "features": {
+    "hyperbole": 3,
+    "slang": 3,
+    "mixed": 4,
+    "recovery": 5,
+    "positive_feedback": 5
+   }
+  },
+  {
+   "id": "T11",
+   "category": "闲聊",
+   "count": 70,
+   "combos": {
+    "NN": 15,
+    "NA": 10,
+    "ZN": 25,
+    "ZA": 2,
+    "PN": 18
+   },
+   "features": {
+    "sarcasm": 4,
+    "slang": 6,
+    "hyperbole": 6,
+    "mixed": 8,
+    "implicit_risk": 1,
+    "recovery": 8,
+    "positive_feedback": 7
+   }
+  },
+  {
+   "id": "T12",
+   "category": "生活",
+   "count": 100,
+   "combos": {
+    "NN": 30,
+    "NA": 17,
+    "NU": 2,
+    "ZN": 28,
+    "ZA": 6,
+    "ZU": 1,
+    "PN": 14,
+    "PA": 2
+   },
+   "features": {
+    "sarcasm": 7,
+    "slang": 11,
+    "hyperbole": 13,
+    "mixed": 12,
+    "implicit_risk": 6,
+    "recovery": 6,
+    "positive_feedback": 5
+   }
+  }
+ ]
+}

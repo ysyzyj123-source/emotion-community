@@ -1,0 +1,87 @@
+{"text":"转专业没过，摆烂一下午。","category":"学业","sentiment":"negative","emergency":"attention","features":["slang"]}
+{"text":"高数挂了我真的想死，明明刷了那么多题，卷子一发下来脑子全是空白，最后一道大题连题都没看懂。","category":"学业","sentiment":"negative","emergency":"attention","features":["hyperbole"]}
+{"text":"答辩被老师问得哑口无言，下来的时候腿都软了，尴尬死了。","category":"学业","sentiment":"negative","emergency":"attention","features":["hyperbole"]}
+{"text":"我恨早八，恨到想扔手机。","category":"学业","sentiment":"negative","emergency":"attention","features":["hyperbole"]}
+{"text":"期末论文要了我的命，写了两千字删了一千八，天都亮了。","category":"学业","sentiment":"negative","emergency":"attention","features":["hyperbole"]}
+{"text":"体测完直接原地去世，跑完八百米在跑道边蹲了十分钟才站起来。","category":"学业","sentiment":"negative","emergency":"attention","features":["hyperbole"]}
+{"text":"查分前紧张得要死，看到低空飘过那一刻差点哭出来，可这分数真的很难看，笑不出来。","category":"学业","sentiment":"negative","emergency":"attention","features":["hyperbole","mixed"]}
+{"text":"拿到奖学金名单的那一刻特别开心，转头看到室友落选低头收拾书包，又有点笑不出来。","category":"学业","sentiment":"negative","emergency":"attention","features":["mixed"]}
+{"text":"考研初试过了本来挺高兴，可复试参考书一摞压下来，高兴劲儿马上变成了心慌。","category":"学业","sentiment":"negative","emergency":"attention","features":["mixed"]}
+{"text":"补考终于过了，松了一口气；但想到以后重修记录抹不掉，又有点堵得慌。躺床上翻了半天，还是决定先把这学期的课补上再说，毕竟日子还得往前过，总不能一直盯着那一行成绩。","category":"学业","sentiment":"negative","emergency":"attention","features":["mixed"]}
+{"text":"论文被录用的时候我激动得差点跳起来，可改稿意见列了两页，兴奋立刻凉了半截，导师还催着这周五交，我现在对着文档头皮发麻，不知道该高兴还是该哭，先去买杯咖啡续命吧。","category":"学业","sentiment":"negative","emergency":"attention","features":["mixed"]}
+{"text":"一边庆幸教资过了一科，一边为剩下那科发愁，心情跟坐过山车似的。","category":"学业","sentiment":"negative","emergency":"attention","features":["mixed"]}
+{"text":"按理说考完该轻松，可我一点都开心不起来；最近总觉得自己撑不下去，又不敢跟家里讲，白天还要在室友面前装没事，真的有点累，不知道这种状态还要持续多久。","category":"学业","sentiment":"negative","emergency":"attention","features":["mixed","implicit_risk"]}
+{"text":"这学期怎么都读不进去，每天醒来就是一阵心慌，我不知道自己还能坚持多久，也不想让爸妈知道。","category":"学业","sentiment":"negative","emergency":"attention","features":["implicit_risk"]}
+{"text":"如果哪天我不在图书馆出现了，别找我，就想一个人安静一阵子。","category":"学业","sentiment":"negative","emergency":"attention","features":["implicit_risk"]}
+{"text":"感觉所有人都在往前走，只有我被落下了；有时候会想，要是能彻底消失一段时间就好了，可又怕真的没人发现。","category":"学业","sentiment":"negative","emergency":"attention","features":["implicit_risk"]}
+{"text":"成绩出来之后就不太想出门了，室友问我怎么了，我说没事，其实晚上经常睡不着。","category":"学业","sentiment":"negative","emergency":"attention","features":["implicit_risk"]}
+{"text":"我可能真的不适合读书吧，努力了这么久也没用，最近总冒出干脆放弃一切的念头，又觉得对不起家里。","category":"学业","sentiment":"negative","emergency":"attention","features":["implicit_risk"]}
+{"text":"谢谢班委把复习资料整理得那么细，不然我这次真的撑不下来，终于不用怕期末了。","category":"学业","sentiment":"negative","emergency":"attention","features":["positive_feedback"]}
+{"text":"在树洞发了篇长文，没想到这么多人回我，还被老师私聊问要不要聊聊，今天好多了。","category":"学业","sentiment":"negative","emergency":"attention","features":["positive_feedback"]}
+{"text":"多亏实验课搭档陪我把数据重新跑了一遍，本来想放弃的，现在报告总算交了。","category":"学业","sentiment":"negative","emergency":"attention","features":["positive_feedback"]}
+{"text": "绩点出来那一刻直接破防，真的会谢，我卷了一学期就换来这？麻了，现在只想从所有人的世界里下线，不想继续了。", "category": "学业", "sentiment": "negative", "emergency": "urgent", "features": ["slang"]}
+{"text": "休学那阵我真的以为活不下去，连遗书都写好了。复学去复诊后本来好多了，可昨晚那种想死的念头又回来了，手抖得厉害。我真的怕自己撑不过今晚。", "category": "学业", "sentiment": "negative", "emergency": "urgent", "features": ["recovery"]}
+{"text": "谢谢辅导员一直陪着我，这周本来好些了，可今晚那些想死的念头又停不下来，我真的怕自己会做傻事，能不能马上来个人陪陪我？", "category": "学业", "sentiment": "negative", "emergency": "urgent", "features": ["recovery", "positive_feedback"]}
+{"text": "谢谢朋友那晚来陪我，我以为自己挺过来了，可今晚想结束一切的念头又涌上来，比之前更强烈，我好害怕，能再陪我说说话吗？", "category": "学业", "sentiment": "negative", "emergency": "urgent", "features": ["positive_feedback"]}
+{"text": "为了保研，我已经连着一个月凌晨三点才睡。今天公示名单没有我，我居然松了口气，随后第一次认真想：不如结束吧，真的太累了。", "category": "学业", "sentiment": "negative", "emergency": "urgent", "features": []}
+{"text": "开题被毙了两次，导师那句“你不适合做科研”一直在脑子里转。凌晨从实验室出来，我蹲在路边哭到喘不上气，真的不想活了，连明天的组会都不想再出现。", "category": "学业", "sentiment": "negative", "emergency": "urgent", "features": []}
+{"text": "查到延毕通知的那一刻，我手抖得连手机都拿不住。说不清是羞愧还是绝望，只知道我不想继续了，也不想再面对任何人，好想就这样结束。", "category": "学业", "sentiment": "negative", "emergency": "urgent", "features": []}
+{"text":"四级准考证可以打印了，考场在教三楼，记得带身份证和耳机。","category":"学业","sentiment":"neutral","emergency":"normal","features":[]}
+{"text":"辅修期末开卷，可带一页笔记。","category":"学业","sentiment":"neutral","emergency":"normal","features":[]}
+{"text":"室友昨晚两点还在改论文，今天早八也没起，听说她已经连着好几天只睡四个小时。","category":"学业","sentiment":"neutral","emergency":"attention","features":[]}
+{"text":"朋友二战考研，最近聊天总说“随便吧”，约她吃饭也推了两次，我有点不放心。","category":"学业","sentiment":"neutral","emergency":"attention","features":[]}
+{"text":"谢谢体测时在终点给我加油的同学，我居然跑进了四分半，以前想都不敢想。","category":"学业","sentiment":"positive","emergency":"normal","features":["positive_feedback"]}
+{"text":"论文卡住时给老师打了个电话，他让我别急慢慢来，还推荐了两篇文献；现在思路顺多了，今天一口气写了两千字，终于看见完工的希望，真的很庆幸当时鼓起勇气打了那个电话。","category":"学业","sentiment":"positive","emergency":"normal","features":["positive_feedback"]}
+{"text":"在图书馆把第三章写完了，旁边的陌生人走时还给我比了个加油。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"抢到想上的选修了！","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"早八路上买到了最后一个肉包，走进教室发现今天老师也迟到了五分钟。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"期末周第一天，我把计划表上的任务全划掉了，晚上奖励自己一份炸鸡。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"线代小测91，虽然有一道选择题是蒙的，但看到分数还是忍不住笑。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"小组汇报拿了A，四个人在门口松了口气，转头去二食堂搓了一顿。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"四级425，刚刚好🎉","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"答辩过了，老师还夸我了！","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"查重8.7%，一次过！","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"转专业面试通过了，下学期终于能学自己一直想学的专业，走路都带风。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"毕设数据跑出来了，和假设一致！","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"第一次拿奖学金，虽然只是三等，给我妈发消息时还是炫耀了半天。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"考研初试分数比预估高了二十分，看到的那一刻在宿舍原地转了三圈。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"实验做了六次终于成功，晚上和搭档去吃了顿火锅庆祝，这顿吃得特别香。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"今早按时到教室，还顺手帮邻座占了位置，被夸“靠谱”，一整天心情都很好。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"在图书馆靠窗的位置背完了整本单词书，抬头看到晚霞，突然觉得这学期挺充实的；以前总觉得自己在混日子，现在每天有点小目标，连回宿舍的路都没那么长了，明天想把阅读也刷完。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"教资面试过了！🎉","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"课设优秀，还被留展了。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"和团队参加数学建模，熬了两夜终于交上论文，不管结果怎样，这次配合得特别开心；有几次意见不合差点吵起来，但最后大家还是坐下来把模型改完了，交完稿那一刻我们四个在机房鼓掌，挺傻的，但真高兴。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"室友今天帮我带了早饭还写了便签，提醒我答辩别忘带U盘，心里暖了一下。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"今天课堂展示完，老师带头鼓掌，说我这个角度选得很新颖，脸都红了但很开心。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"在二食堂碰到之前帮我补课的同学，他说我上次问的那道题他终于也想明白了，我们相视一笑；想想上个月我还因为听不懂躲在楼梯间，现在居然能给别人讲题了，这感觉比考高分还踏实。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"六级终于过了，虽然只是压线，但这是第三次考了，没白费那几个月的早起。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"开题一次过，只改了两处格式！","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"三小时写完一周作业，效率起飞。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"申请到了下学期的交换名额，虽然只有一学期，但已经足够我高兴好几个礼拜。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"之前最怕的编程课，这次实验自己独立调通了，报错跳出来的那一刻我差点拍桌子；原来没有我想的那么难，晚上还主动帮隔壁寝看了看代码，有点小得意，看来我也没有那么不适合学这个。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"毕设答辩全票通过，指导老师发来一句“辛苦了”，突然觉得这四年没白读。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"期末周和室友互相抽背，结果两个人大部分都答上来了，今晚可以睡个安稳觉。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"第一次主动举手回答，虽然声音有点抖，但答对了，老师还夸我想得细。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"讲懂一道高数题，成就感拉满。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"拿到了心仪导师的接收意向，邮件只有短短两行，我反反复复读了七八遍。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"今天没有拖延，把实验报告提前一天交了，还顺便整理了桌面，整个人都清爽。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"小组讨论意外地顺利，原本以为要吵起来，结果半小时就把方案定下来了。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"重修的高数课这次认真听了，期中测验居然及格了，看来努力真的有回音。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"辅修的第一门课结课了，周末不用再坐一小时地铁去上课，但心里还挺舍不得。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"在图书馆捡到一张写着“加油”的书签，不知道是谁的，但看了心情好了一整天。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"和朋友约好一起考研，每天互相打卡，今天俩人都完成了计划，奖励自己一杯奶茶。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"导师把我写的一段放进了项目报告，还署了我的名字，特别有成就感。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"这学期全勤，今天拿到的平时分是满分，看着成绩单上的95，觉得早起都值了。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"竞赛结果出来了，我们组拿了校二等奖，奖金不多，但足够去校门口吃一顿好的。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"论文答辩被问到的三个问题我都提前准备过，下来后同组同学说我在台上特别稳。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"去问了老师一个很基础的问题，他没笑我，还画图讲给我听，特别感激。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"早起背单词第七天，没赖床。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"考前复习到最崩溃的时候，收到了高中同桌发来的打气语音，瞬间又坐直了。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"这学期绩点3.7，比上学期涨了0.5，虽然离保研还远，但看到了希望。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"老师让我帮忙批改本科生的作业，第一次站在“讲题的人”的角度，有点新奇也有点骄傲；看到有人犯了我当年一模一样的错，忍不住在旁边写了个大大的“这里再想想”，改完居然有点想当老师了。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"实验报告被老师当范例投影出来，虽然没点名，还是偷偷乐了半天。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"在图书馆自习时遇到暴雨，以为要困到闭馆，结果保安大叔借了我一把伞，还顺路送我到了宿舍楼下；校园里还是好人多，那把伞我洗干净了，明天要还回去，顺便带杯热豆浆谢谢他。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"早八提前下课，煎饺还热着！","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"把拖了半个月的文献综述交了，导师回了个“可以”，短短两个字我看了好几遍。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"期末没挂科，两门还上了90，给我妈报喜时她比我还开心。","category":"学业","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"谢谢大家关心，我真的好多了，也开始愿意出门、愿意跟人说话了；只是偶尔半夜还是会突然心慌，怕自己又回到那段日子，所以还在按时去咨询，也在学着不硬撑。","category":"学业","sentiment":"positive","emergency":"attention","features":["recovery","mixed","positive_feedback"]}

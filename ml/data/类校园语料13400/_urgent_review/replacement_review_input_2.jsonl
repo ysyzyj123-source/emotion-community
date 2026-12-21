@@ -1,0 +1,65 @@
+{"rid": 67, "text": "辅导员问我最近怎么样，我笑着说已经想通了。可回宿舍关上灯，我就开始想“如果明天醒不过来就好了”，甚至认真想过结束自己的生命。我真的不想死，可这些念头越来越控制不住。", "category": "恋爱", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 69, "text": "分手之后我整夜整夜睡不着，今天照镜子时被自己吓到了。我居然在认真考虑要不要伤害自己，只是想让脑子里安静一点。我不想这样，可真的撑不住了，该向谁求救？", "category": "恋爱", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 70, "text": "他的婚礼请柬寄到了我手上，我还笑着回了句恭喜。关掉手机后我一直在想，活着到底还有什么意思，不如就到此为止吧。这种想死的念头不是第一次了，我有点害怕自己。", "category": "恋爱", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 72, "text": "他选了别人，还轻描淡写说一直把我当妹妹。我一路走回宿舍，越走越觉得不想继续了，甚至想结束这一切。可我又不甘心，谁能拉我一把？", "category": "恋爱", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 74, "text": "为了他我放弃了保研名额，跟着来到这座陌生的城市。他现在一句“分开吧”就结束了。我坐在出租屋里哭到喘不上气，反复想结束自己的生命，真的不知道怎么撑到明天，也不敢告诉爸妈。", "category": "恋爱", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 77, "text": "我不想活了，现在脑子里全是想死的念头，能不能马上回我一句？我一个人在宿舍，真的很怕自己做出傻事。", "category": "恋爱", "sentiment": "negative", "features": []}
+{"rid": 79, "text": "刚刚我认真想好了要结束这一切，甚至把想说的话都写在了备忘录里。我是真的不想活了，可又希望有人能来宿舍陪陪我，别让我一个人待着。", "category": "恋爱", "sentiment": "negative", "features": []}
+{"rid": 83, "text": "和家里坦白之后，我妈断了我的生活费，男朋友也提了分手。今天我一个人在宿舍坐到天黑，脑子里只剩想结束自己生命这一个念头，甚至开始想怎么跟世界告别。有没有人能来拉我一下？", "category": "恋爱", "sentiment": "negative", "features": []}
+{"rid": 317, "text": "导师当着全组说我“根本不适合读研”，我笑着说回去改，走到楼下眼泪就止不住了。昨晚我一直在想，是不是从我这个世界消失，大家都会轻松一点。真的有人愿意听我说说话吗？", "category": "求助", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 324, "text": "爸妈办完离婚那天，我妈红着眼说以后只有我了。我拍着她肩膀说没事，回房间却一次次冒出想死的念头，觉得我就是她最大的拖累。能不能有人陪我说说，我真的快扛不住了？", "category": "求助", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 335, "text": "这学期我像废掉了一样，课听不进，作业全靠抄，今天被老师点名时脑子一片空白。我每天醒来都想：要是能一直睡下去就好了。其实我已经想过结束自己，只是不敢告诉家里，能帮帮我吗？", "category": "求助", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 339, "text": "我爸又在电话里骂我没用，说家里的钱都白花了。挂掉电话后我盯着窗外发了很久的呆，脑子里反复想：也许我不在了，他们反而能轻松点。今晚我甚至认真想过结束自己的生命，这种念头越来越密，我真的很怕，能陪我聊聊吗？", "category": "求助", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 341, "text": "辅导员问我最近状态，我张了张嘴还是说了“挺好的”。可每天晚上我都蒙着被子哭，甚至认真想过结束自己的生命。我想求助，又怕被记档案、被叫家长，到底可以找谁？", "category": "求助", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 342, "text": "我不想死，可每天醒来都觉得活着是种折磨，昨晚甚至认真想好了要结束这一切。朋友一句“别想太多”让我更孤独了。有人能认真听我说会儿话吗？", "category": "求助", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 363, "text": "我现在特别想死，脑子里全是伤害自己的冲动，手都在发抖。宿舍里没有人，我不敢一个人待着，谁能马上给我打个电话陪陪我？", "category": "求助", "sentiment": "negative", "features": []}
+{"rid": 366, "text": "我最近总是不受控制地掉眼泪，今天在食堂吃着饭突然就哭了。刚才有个瞬间我居然想结束自己的生命，把自己都吓到了。有没有人能陪我去挂个号？我不敢一个人去。", "category": "求助", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 367, "text": "都别劝我想开点了，我现在是真的不想活了，连结束这一切的话都跟朋友说出口了。谁能来陪陪我，别让我今晚一个人扛？", "category": "求助", "sentiment": "negative", "features": []}
+{"rid": 376, "text": "秋招投出去快一百份简历，连一个面试都没有。我躲在被子里想，像我这种废物是不是消失了也没人在意。刚才甚至想干脆结束自己的生命，可我还是想找个人说说话。", "category": "求助", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 377, "text": "室友都去实习了，只有我还留在学校补学分。凌晨两点我坐在桌前，越想越觉得活着没意思，甚至想从这个世界彻底消失。我真的不想再这样熬了，有人能陪我聊聊吗？", "category": "求助", "sentiment": "negative", "features": []}
+{"rid": 378, "text": "分手两个月了，他还是每晚出现在我梦里。我已经很久没睡过整觉，今天在教室突然冒出结束自己生命的念头，把自己都吓哭了。我真的撑不住了，谁能拉我一把？", "category": "求助", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 379, "text": "所有人都让我别多想，可我胸口像压着巨石，连呼吸都发紧。今晚我站在洗手间看着镜子里的自己，脑子里只有一个声音：不想活了，结束吧。我很怕，能有人陪我说说话吗？", "category": "求助", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 384, "text": "今天在图书馆背书，背着背着眼泪就砸在书上了。我躲在书架后面，脑子里反复出现“不想继续了，想结束这一切”的念头，甚至开始想怎么跟朋友告别。我是不是真的病了，该去哪里看？", "category": "求助", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 386, "text": "比赛又落选了，室友半开玩笑说我卷不动。我笑着附和，心里却觉得活着真没意思，刚才甚至认真想好了要结束自己的生命。我不想死，可我真的不知道自己还有什么用。", "category": "求助", "sentiment": "negative", "features": []}
+{"rid": 387, "text": "我已经三天几乎没吃东西了，也不觉得饿，只是心里空得可怕。昨晚躺在床上我想，要是就这样不再醒来，是不是也挺好。我知道自己不对劲，可我不敢跟任何人说，能听我说说吗？", "category": "求助", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 389, "text": "毕设的数据全丢了，重跑根本来不及，导师冷着脸说那就延毕吧。我回到寝室把窗帘拉上，脑子里只有一个念头：干脆结束这一切算了。可我真的不甘心，有人能帮我出出主意吗？", "category": "求助", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 390, "text": "我已经连续一周梦见自己死掉了，醒来又觉得不如别醒。今天坐在操场边，我认真想好了要结束自己的生命，只是还没勇气跟任何人开口。谁能听我说说？", "category": "求助", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 392, "text": "最好的朋友把我拉黑了，连一句解释都没留。我一遍遍翻聊天记录，越想越觉得自己不配被人在乎，今晚甚至认真想过结束自己的生命。可我还是想找人拉我一把，有人能听我说说吗？", "category": "求助", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 394, "text": "体检查出个指标异常，医生让我尽快复查。我昨晚查了一夜资料，越查越怕，甚至开始想万一结果不好我就结束自己，免得拖累家里。现在我手都是凉的，有人能陪我去医院吗？", "category": "求助", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 395, "text": "今晚在楼梯间哭了半小时，脑子里全是“不想活了”的念头，连呼吸都喘不上来。我好想有个人能来找我、抱抱我，可翻遍通讯录却不知道该打给谁。我是不是快撑不住了？", "category": "求助", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 397, "text": "室友说我最近像丢了魂，问我是不是不舒服。我张嘴想说“我其实不想活了”，最后还是摇头说没事。回床上后我一直在想怎么结束这一切，真的怕哪天没人发现我出事。", "category": "求助", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 401, "text": "这次真的不是闹着玩，我刚才突然心慌、手抖，脑子里一直有个声音让我去死。我怕自己控制不住，谁能现在陪我去一趟校医院？我在宿舍楼下等。", "category": "求助", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 404, "text": "我好像真的抑郁了，每天像提线木偶一样去上课，对什么都提不起劲。昨晚我认真想了很久，觉得活着没有任何意思，甚至想结束自己的生命。可我还没去看医生，谁能陪我去一趟？", "category": "求助", "sentiment": "negative", "features": []}
+{"rid": 406, "text": "刚才我把想对爸妈说的话都写进了备忘录，越写越觉得该结束了。我是真的不想活了，只想结束这一切，可手指停在发送键上怎么都按不下去。谁能告诉我该怎么办？", "category": "求助", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 408, "text": "我弟发消息问我最近咋样，我回了句“已老实”，其实人已经麻了，昨晚在操场坐到很晚，满脑子都是不想活了的念头。真的绷不住了，可我不敢跟家里说，怕我妈哭。有没有人能回我一句？", "category": "求助", "sentiment": "negative", "features": ["implicit_risk", "slang"]}
+{"rid": 416, "text": "我知道很多人比我难，我不该这么矫情。可我每天一睁眼就希望自己别再醒来，昨晚甚至认真想过结束自己的生命。我是不是很对不起爸妈？有没有人能告诉我，这种状态还能怎么救？", "category": "求助", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 417, "text": "兼职两个月的工资被老板一直拖着，今天去要还被当众骂了一顿。我走回学校的路上越想越觉得活着没意思，刚才甚至冒出想伤害自己的念头。我好累，谁能陪我说说话？", "category": "求助", "sentiment": "negative", "features": []}
+{"rid": 418, "text": "导师说课题再没进展就别读了，可我已经熬了不知道多少个通宵。今天坐在实验楼门口，我第一次认真想：也许死掉就都不用面对了。我真的不想放弃，可我撑得好累，有人能帮帮我吗？", "category": "求助", "sentiment": "negative", "features": []}
+{"rid": 419, "text": "室友都回家过周末了，我一个人在寝室突然心慌得厉害，手一直在抖。刚才我甚至想，如果今晚就这么死掉，会不会明天都没人发现。真的有人能回我一句吗？我好怕。", "category": "求助", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 420, "text": "一直以为自己扛得住，今天在地铁上却莫名其妙哭到停不下来。回到宿舍我把自己锁起来，脑子里第一次清楚地冒出“不想活了”的念头。我不知道该找谁，能有人回我一下吗？", "category": "求助", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 421, "text": "刷到同学晒offer，我直接破防到凌晨，越想越觉得自己是个废物，emo得整个人都麻了。刚才躺在床上，脑子里反复冒出不想活了的念头。真的绷不住了，有没有人能拉我一把？", "category": "求助", "sentiment": "negative", "features": ["slang", "implicit_risk"]}
+{"rid": 422, "text": "我好像真的不适合读研，文献看不进去，实验也做不出来。可今天听说延毕时，我又害怕得整晚睡不着，一边想结束自己的生命一了百了，一边又拼命想留住这几年。真的好矛盾，我到底该怎么办？", "category": "求助", "sentiment": "negative", "features": ["mixed"]}
+{"rid": 423, "text": "最好的朋友把我的秘密全说了出去，现在全班都在背后议论我。我躲在被子里想，是不是只有我死了他们才会闭嘴。可我又好不甘心，谁能陪陪我？我真的很怕自己会伤害自己。", "category": "求助", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 424, "text": "别来找我了，我想一个人静一静。其实我已经认真想好要结束这一切了，只是不知道该怎么开口告别。等你们看到这条消息，别难过，对不起。", "category": "求助", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 426, "text": "老师让我明天去办公室，说我状态很不对劲。其实我早就不想活了，昨晚把最坏的结果都想了一遍，甚至希望明天不用再去。终于有人问起，我却不知道怎么开口，能教教我吗？", "category": "求助", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 85, "text": "秋招面到第四轮还是被刷，回到出租屋连灯都不想开。我真的不想再醒来了，可又怕没人知道我就这么熬不过今晚。", "category": "求职", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 88, "text": "今天又收到一封拒信，我坐在招聘会外面的台阶上，脑子只剩一个念头：结束这一切吧。手一直在抖，有没有人能出来接我一下。", "category": "求职", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 92, "text": "家里为了钱又吵到半夜，我躲在阳台不敢出声。脑子里反复想着干脆从这个世界消失算了，我真的撑不到天亮了。", "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 94, "text": "爸妈总说“都是为你好”，可我真的不想再活下去了。每次想开口求救，话到嘴边又变成“我没事”。", "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 98, "text": "兼职的工资还没发，下个月房租还没着落，家里又打电话问钱够不够。我嘴上说够，挂了电话却突然不想活了，真的不想再继续了，只希望有人能发现我不对劲。", "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 101, "text": "这几天一闭眼就希望自己别再醒来。今晚这种念头越来越强烈，我甚至认真想过结束自己的生命，可又不敢跟家里说，只能盯着天花板掉眼泪。", "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 107, "text": "弟弟的学费又没着落，家里打电话让我先别考研去打工。我嘴上答应着，挂了电话却突然特别想死，真的不知道这样活着还有什么意思。", "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 113, "text": "白天上课、晚上去病房陪护，我已经记不清多久没睡过整觉了。今晚在病房外写作业时突然撑不住了，好想就这样结束自己的生命，可又怕她醒来找不到我。", "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 116, "text": "我妈翻了我的日记，还当着亲戚的面念出来，我气得摔门回房。现在她发消息说白养我了，我盯着屏幕，真的想从这个世界彻底消失，可又怕她看到空荡荡的房间会后悔。", "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 119, "text": "外婆下葬那天我没敢哭，回来以后却整夜整夜睡不着。今晚突然很想去找她，不想再继续活下去了，可我又怕家人再经历一次失去。", "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 121, "text": "家里借的学费还没还清，我周末做兼职，平时赶期末作业，连喘口气都难。最近脑子里总是冒出“不如死掉算了”的念头，可我没敢告诉家里。", "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 125, "text": "爸妈天天念叨让我考公，可我两科都挂了，昨晚电话里又被骂了一顿。现在坐在操场边，脑子里只有一个想法：不想活了，也不想再让谁失望了。", "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 127, "text": "我爸欠的债又有人上门催，我妈只会哭着给我打电话。我躲在被子里捂着嘴，好几次都想结束自己的生命，可又怕他们连最后一个能指望的人都没了。", "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 135, "text": "辅导员把我在学校的状况告诉了我爸妈，刚接完电话，我妈在那边一直哭。我坐在楼梯间，满脑子都是结束这一切的念头，真的不想再撑下去了，可又不知道该怎么面对他们。", "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 137, "text": "爸爸下岗后天天喝酒，昨晚又摔了东西，我缩在房间里听着他骂自己没用。那一刻我突然很想结束自己的生命，觉得是不是没有我，这个家会轻松一点。", "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 139, "text": "他们终于去办离婚手续了，我装作无所谓，其实晚上总在想是不是自己拖累了这个家。今晚那种不想活的念头特别强烈，可连哭都不敢出声，怕他们又嫌我添乱。", "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 435, "text": "答辩完那天和室友去拍了合照，大家笑着说终于解放了，我也跟着开心了一整晚。可今早一个人坐在食堂，忽然特别想从这个世界消失，好像热闹一散，我就不知道自己为什么还要继续。", "category": "生活", "sentiment": "negative", "features": ["implicit_risk", "mixed"]}
+{"rid": 440, "text": "这周的展示和论文全撞在一起，我直接破防，连吐槽的力气都没了。可刚刚盯着电脑屏幕，突然特别想从这个世界消失，眼泪自己往下掉，真的快撑不住了。", "category": "生活", "sentiment": "negative", "features": ["implicit_risk", "slang"]}
+{"rid": 444, "text": "最近总在半夜惊醒，胸口闷得发慌，今天走在回宿舍的路上，脑子里突然蹦出“不想活了”的念头。我真的不想再一个人扛了，可又不知道能找谁。", "category": "生活", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 446, "text": "今天在教室坐着坐着，突然觉得所有力气都被抽空了，脑子里反复出现不想活了的念头。下课后我躲到教学楼后面不敢动，怕自己真的做出什么。", "category": "生活", "sentiment": "negative", "features": ["implicit_risk"]}
+{"rid": 448, "text": "刚在社团活动上还和大家有说有笑，回到宿舍关上门，整个人像突然掉进冰窖，满脑子都是不想活了的念头。可我又怕被说矫情，连哭都得捂着嘴，装作什么都没发生。", "category": "生活", "sentiment": "negative", "features": ["mixed", "implicit_risk"]}

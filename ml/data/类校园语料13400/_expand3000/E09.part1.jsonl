@@ -1,0 +1,63 @@
+{"text":"谢谢爸妈，志愿表都替我填好了。","category":"家庭","sentiment":"negative","emergency":"normal","features":["sarcasm"]}
+{"text":"前阵子因为考研还是就业跟家里闹得很僵，后来室友拉我去操场走了几圈，还帮我把想说的话理了一遍。昨晚我主动给我妈打了电话，她居然说“你自己想清楚就行，妈支持你”，挂了以后我居然笑了出来。","category":"家庭","sentiment":"positive","emergency":"normal","features":["recovery","positive_feedback"]}
+{"text":"二姨夫在饭桌上把我夸成“全家最有出息的”，转头就问我毕业能不能把他儿子弄进国企。我笑得脸都僵了，我这二本学历在他嘴里跟人社局似的。临走还拍着我肩膀说以后多照应弟弟，我只好继续点头。","category":"家庭","sentiment":"negative","emergency":"attention","features":["sarcasm"]}
+{"text": "我妈翻了我的日记，还当着亲戚的面念出来，我气得摔门回房。现在她发消息说白养我了，我盯着屏幕，真的想从这个世界彻底消失，可又怕她看到空荡荡的房间会后悔。", "category": "家庭", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text":"我妈寄的橘子，室友抢着吃。","category":"家庭","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"才大三我妈就存了一相册相亲照，还说先处着。栓Q，连恋爱都要提前批吗。","category":"家庭","sentiment":"negative","emergency":"attention","features":["slang"]}
+{"text":"连续失眠一周了，家里的事一件接一件。今晚在宿舍楼下走了一圈又一圈，脑子里一直有个声音说，要是能一直睡下去就好了。","category":"家庭","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"生活费见底，这月已老实。","category":"家庭","sentiment":"negative","emergency":"normal","features":["slang"]}
+{"text":"上周因为期末考砸躲在家里哭了一晚上，我爸笨拙地给我热了杯牛奶，还假装随口说“一次考试而已”。回学校后我把错题重做了一遍，心里那股堵着的气终于散了。","category":"家庭","sentiment":"positive","emergency":"normal","features":["recovery"]}
+{"text":"月底只剩八十二块，我妈还说我乱花，穷得吃土还得听半小时教育。","category":"家庭","sentiment":"negative","emergency":"attention","features":["hyperbole"]}
+{"text":"我真的不想活了，谁能告诉我该怎么办。","category":"家庭","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"票抢到了，回家吃红烧肉🥳","category":"家庭","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"听我爸说别人家孩子，我裂开了。","category":"家庭","sentiment":"negative","emergency":"normal","features":["hyperbole"]}
+{"text":"抢到回家的票高兴得跳起来，想到要见一屋子亲戚又开始后悔，退票还扣二十。","category":"家庭","sentiment":"negative","emergency":"attention","features":["mixed"]}
+{"text": "外婆下葬那天我没敢哭，回来以后却整夜整夜睡不着。今晚突然很想去找她，不想再继续活下去了，可我又怕家人再经历一次失去。", "category": "家庭", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text":"笑死，我妈拍我糗事播放量过万。","category":"家庭","sentiment":"positive","emergency":"normal","features":["hyperbole"]}
+{"text":"助学贷款是我自己签的字，弟弟的一对一补习班却报得毫不犹豫。我妈让我别省，可我一想到她专挑临期菜就鼻子发酸，夜里偶尔会想，这样的日子我还能撑多久。","category":"家庭","sentiment":"negative","emergency":"attention","features":["implicit_risk"]}
+{"text":"寒假回家的高铁票买好了，1月18号下午到县城，我爸说来接。","category":"家庭","sentiment":"neutral","emergency":"normal","features":[]}
+{"text":"视频三句不离绩点，真关心我。","category":"家庭","sentiment":"negative","emergency":"normal","features":["sarcasm"]}
+{"text":"谢谢学姐那天陪我聊到熄灯。我跟家里僵了两个月，一直觉得自己不被理解；现在每周给我妈发点学校日常，她也会回我表情包了，我也没那么怕回家了。","category":"家庭","sentiment":"positive","emergency":"normal","features":["recovery","positive_feedback"]}
+{"text":"我爸骂我白养，绷不住了，想死。","category":"家庭","sentiment":"negative","emergency":"urgent","features":["slang"]}
+{"text":"我妈翻我书包翻出日记本，还说是关心我。我谢谢她，气得天灵盖冒烟。","category":"家庭","sentiment":"negative","emergency":"attention","features":["sarcasm","hyperbole"]}
+{"text":"谢谢室友陪我改简历，第二天拿到实习。我爸说“行啊你”，我笑得像捡了钱。","category":"家庭","sentiment":"positive","emergency":"normal","features":["positive_feedback"]}
+{"text": "家里借的学费还没还清，我周末做兼职，平时赶期末作业，连喘口气都难。最近脑子里总是冒出“不如死掉算了”的念头，可我没敢告诉家里。", "category": "家庭", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text":"从小跟奶奶长大，初中才回爸妈身边。他们嫌我不亲，我也委屈，真的麻了。","category":"家庭","sentiment":"negative","emergency":"attention","features":["slang"]}
+{"text":"气她管太多，又重听她语音。","category":"家庭","sentiment":"negative","emergency":"normal","features":["mixed"]}
+{"text":"上次在评论区问怎么跟父母开口要生活费，好多人给我出主意。我照着列了张开销表发过去，我妈看完直接转了一千五，还说我长大了。心里一下子踏实好多。","category":"家庭","sentiment":"positive","emergency":"normal","features":["recovery","positive_feedback"]}
+{"text":"我妈说体检查出个小结节让我别担心，我嘴上说好，挂了电话手一直在抖。室友给我倒了杯热水，我喝着喝着又觉得自己太爱瞎想。","category":"家庭","sentiment":"negative","emergency":"attention","features":["mixed"]}
+{"text":"我爸说“你爱怎样怎样”。我现在很想伤害自己，又怕控制不住。","category":"家庭","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"我爸问钱够不够，先转了五百。","category":"家庭","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"家里给弟弟换了两万的电脑，说男孩子学设计要配置；我想要个八百的二手平板画画，我妈说“别浪费钱”。这碗水端得真平。","category":"家庭","sentiment":"negative","emergency":"attention","features":["sarcasm"]}
+{"text":"我妈一边骂我一边掉眼泪，我心里又恨又疼。回学校后脑子里反复冒出一个念头：要是我不在了，她会不会反而轻松点。","category":"家庭","sentiment":"negative","emergency":"urgent","features":["mixed","implicit_risk"]}
+{"text":"前些日子总觉得自己配不上这个专业，回家也不敢说话。奶奶看出来了，什么也没问，只是每天拉我出去散步。走了一个寒假，回学校这周我居然能安心坐进图书馆了。","category":"家庭","sentiment":"positive","emergency":"normal","features":["recovery"]}
+{"text":"高数挂了，没敢跟家里提，昨晚我爸还发语音夸我“一直都让他们省心”。我躲在被窝里哭到眼睛肿成核桃，真觉得自己快熬不住了。","category":"家庭","sentiment":"negative","emergency":"attention","features":["hyperbole","implicit_risk"]}
+{"text":"我弟考了全班第三，跑来我们学校蹭饭，逢人就夸他姐。绝绝子，这顿值了。","category":"家庭","sentiment":"positive","emergency":"normal","features":["slang"]}
+{"text":"一闭眼就想到死，我是不是病了。","category":"家庭","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"我妈一天给我发八条考公岗位，连乡镇的都帮我筛好了，说我再不看书就废了。我回了个“好”，差点笑死。","category":"家庭","sentiment":"negative","emergency":"attention","features":["hyperbole"]}
+{"text":"这周家庭群聊的主题是我妹的期中考试成绩。","category":"家庭","sentiment":"neutral","emergency":"normal","features":[]}
+{"text":"感谢导员帮我申请到了临时困难补助。那阵子连饭卡都快空了，我天天躲在宿舍不敢跟家里说；现在补助到账，我也敢给爸妈点外卖了。日子好像慢慢有了亮光。","category":"家庭","sentiment":"positive","emergency":"normal","features":["recovery","positive_feedback"]}
+{"text": "爸妈天天念叨让我考公，可我两科都挂了，昨晚电话里又被骂了一顿。现在坐在操场边，脑子里只有一个想法：不想活了，也不想再让谁失望了。", "category": "家庭", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text":"我弟把我做了两周的建模作业当草稿纸撕了折飞机，我气得发抖，他还理直气壮。我妈让我让着他，我回房摔上门，眼泪又不争气地掉下来，觉得自己在这个家原来真不是第一位。","category":"家庭","sentiment":"negative","emergency":"attention","features":["mixed"]}
+{"text":"今天第一次领到兼职工资，给我妈买了条围巾。她嘴上骂我乱花钱，转头就在家庭群里连发三张自拍。谢谢那个把兼职群发给我的学长。","category":"家庭","sentiment":"positive","emergency":"normal","features":["positive_feedback"]}
+{"text":"已老实，被我妈骂到怀疑人生。现在一个人躲在宿舍，真的很想结束这一切。","category":"家庭","sentiment":"negative","emergency":"urgent","features":["slang"]}
+{"text":"表姐保研本校，我考了个普通一本。过年吃饭三舅说“女孩子不用太拼，跟你姐学学就行”，我妈在旁边一个劲儿点头。我低头吃虾，虾壳都被我咬碎了。","category":"家庭","sentiment":"negative","emergency":"attention","features":["sarcasm"]}
+{"text":"和爸妈冷战了半个月，以为这个年要冷冰冰地过。结果我到家那天，我弟偷偷告诉我，我妈提前一周就把我的房间晒好了。晚上她别扭地给我夹了一筷子排骨，我鼻子一酸，心里又暖又委屈，算是和好了。","category":"家庭","sentiment":"positive","emergency":"normal","features":["recovery","mixed"]}
+{"text": "我爸欠的债又有人上门催，我妈只会哭着给我打电话。我躲在被子里捂着嘴，好几次都想结束自己的生命，可又怕他们连最后一个能指望的人都没了。", "category": "家庭", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text":"室友两天没上课，半夜在阳台打电话。问她只说家里有事，我有点担心。","category":"家庭","sentiment":"neutral","emergency":"attention","features":[]}
+{"text":"爸妈这月生意不好，说好的生活费拖了十天。我不好意思开口，在食堂刷了三天泡面，室友问我是不是在减肥，我笑着说是，破防了。","category":"家庭","sentiment":"negative","emergency":"attention","features":["slang"]}
+{"text":"失恋那天我给我姐打了三个小时电话，她一句没劝，就听我哭。后来她说“分就分了，回家姐给你炖排骨”。现在再想起来已经不怎么疼了，谢谢有她。","category":"家庭","sentiment":"positive","emergency":"normal","features":["recovery","positive_feedback"]}
+{"text":"说退学就别回家，我不想活了。","category":"家庭","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"发烧到38度5，室友陪我去校医院，我迷迷糊糊喊了声妈，醒来有点想哭。晚上给我妈打电话，她说“多喝热水”，我气得想笑，又知道她只是不会说。","category":"家庭","sentiment":"negative","emergency":"attention","features":["mixed"]}
+{"text":"我妈塞满后备箱，够我吃到毕业。","category":"家庭","sentiment":"positive","emergency":"normal","features":["hyperbole"]}
+{"text":"奶奶今天又把我认成我爸了。回去路上一直发呆，觉得心里空了一大块，晚上有几次想着要是能随她一起去就好了。","category":"家庭","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"刚过二十岁生日，我妈开始念叨“再挑就没人要了”，还拉我进了一个叫“幸福缘”的相亲群。我进去发了张猫猫表情包，群主私聊我让我发素颜照，我愣住。","category":"家庭","sentiment":"negative","emergency":"attention","features":["sarcasm"]}
+{"text":"谢谢食堂阿姨啊，昨天我忘带饭卡，正尴尬呢，她笑着摆手让我先去吃，说下次再补。晚上给我妈说了这事，她说世上还是好人多。","category":"家庭","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"表姐考研二战，家里每周打电话问进度，她接完电话就去楼梯间坐很久。她说不考了，可书还是每天摆到凌晨。","category":"家庭","sentiment":"neutral","emergency":"attention","features":[]}
+{"text":"今天收到我妈寄的腊肠，开心了不到一分钟，又想起她说“家里都好”。我知道她在骗我，爸妈肯定又吵架了。每次听到电话响我都心慌，有时真的想一睡不醒。","category":"家庭","sentiment":"negative","emergency":"urgent","features":["implicit_risk","mixed"]}
+{"text":"家族群每天早晨六点半准时转发养生文，还@所有人。我把群设了免打扰，被我妈发现后又是一顿输出，我直接已老实。","category":"家庭","sentiment":"negative","emergency":"attention","features":["slang"]}
+{"text":"我爸听说我要参加演讲比赛，把家族群里的亲戚全动员来给我投票，阵仗大到我以为自己在选秀，笑死。","category":"家庭","sentiment":"positive","emergency":"normal","features":["hyperbole"]}
+{"text":"我妈说后悔生了我，满脑子想死。","category":"家庭","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"我爸上个月被裁了，天天装作出门上班，其实我撞见他在人才市场门口坐着。我没戳穿，回学校多接了两份家教，又心酸又觉得自己终于能顶上一点。","category":"家庭","sentiment":"negative","emergency":"attention","features":["mixed"]}
+{"text":"高三那年和家里关系很僵，考上大学后我赌气一学期没回去。上周我妹发烧，我连夜赶回家，我妈在客厅给我留了灯和一碗热汤。那一刻忽然觉得，好像没那么多气可生了。","category":"家庭","sentiment":"positive","emergency":"normal","features":["recovery"]}
+{"text":"我妈上周做个小手术，家里没人告诉我，是我妹说漏嘴的。她说已经出院了。","category":"家庭","sentiment":"neutral","emergency":"attention","features":[]}

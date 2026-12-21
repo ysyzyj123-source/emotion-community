@@ -1,0 +1,35 @@
+{"text": "小组作业五个人，最后只有我一个人在改PPT，真是谢谢各位了。", "category": "闲聊", "sentiment": "negative", "emergency": "normal", "features": ["sarcasm"]}
+{"text": "二食堂麻辣香锅的微辣，辣得我灌了两瓶水还在冒火。", "category": "闲聊", "sentiment": "negative", "emergency": "normal", "features": ["hyperbole"]}
+{"text": "连续下了六天雨，我那双帆布鞋到现在还是湿的，晾在阳台一股霉味，明天只能穿拖鞋去上课，最离谱的是天气预报说明天还有雨，我阳台快挂满了，这雨是包月了吗。", "category": "闲聊", "sentiment": "negative", "emergency": "normal", "features": []}
+{"text": "社团面试被刷挺失落的，不过学长说下次能直接进复试。", "category": "闲聊", "sentiment": "negative", "emergency": "normal", "features": ["mixed"]}
+{"text": "学校把体测安排在周六早上八点，我真的会谢，跑完八百米腿都软了。", "category": "闲聊", "sentiment": "negative", "emergency": "normal", "features": ["sarcasm", "slang"]}
+{"text": "选课系统一开就崩，我刷了四十分钟页面，手指都快按出火星了，好不容易进去，想选的两门课全都满了，只剩一门周一早八，还是我上学期挂过的课，真是服了。", "category": "闲聊", "sentiment": "negative", "emergency": "normal", "features": ["hyperbole"]}
+{"text": "外卖汤洒了一半，饿得没力气生气。", "category": "闲聊", "sentiment": "negative", "emergency": "normal", "features": []}
+{"text": "室友说我泡图书馆肯定稳了，可我连第三章都没看完，真看得起我。", "category": "闲聊", "sentiment": "negative", "emergency": "normal", "features": ["sarcasm"]}
+{"text": "很谢谢辅导员昨晚陪我聊到十一点，可今天一进教室我还是手心冒汗，总觉得所有人都在看我，连坐哪一排都要犹豫半天，午饭也没敢去食堂，最后还是室友帮我带了个面包。", "category": "闲聊", "sentiment": "negative", "emergency": "attention", "features": ["positive_feedback"]}
+{"text": "已经连着两周凌晨三点还睡不着，白天上课脑子像糊了一层雾，真怕自己撑不住，有时候半夜盯着天花板，听见室友翻身都觉得羡慕，我是不是该去看看医生了。", "category": "闲聊", "sentiment": "negative", "emergency": "attention", "features": []}
+{"text": "宿舍三个人约好周末去玩，没人问我一句，我在阳台站了很久，感觉自己特别多余，明明平时一起吃饭也有说有笑，一到这种时候就像没我这个人，我是不是太不会来事了。", "category": "闲聊", "sentiment": "negative", "emergency": "attention", "features": []}
+{"text": "请了一周假回家调整，今天第一次主动出门吃了碗热面，虽然还没完全缓过来，但比之前强多了，明天打算回学校试试。", "category": "闲聊", "sentiment": "negative", "emergency": "attention", "features": ["recovery"]}
+{"text": "期末连考四门，我三天加起来睡了不到五小时，昨天在图书馆楼梯间直接坐地上哭了。", "category": "闲聊", "sentiment": "negative", "emergency": "attention", "features": ["hyperbole"]}
+{"text": "三教楼下打印店几点关门？", "category": "闲聊", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "室友讲了个冷笑话，全宿舍安静了三秒才反应过来。", "category": "闲聊", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "下周三高数月考范围出来了，老师说只考前三章，但作业题会占一半，得抓紧刷题了。", "category": "闲聊", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "隔壁班好像在传谁和谁在一起了，版本已经换了三个，我一个都没听明白。", "category": "闲聊", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "我妈说天蝎座这周运势不错，我表示怀疑，她上周还说我脱单。", "category": "闲聊", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "这学期的选修课《食品营养与健康》据说给分挺松，不知道是不是真的，选上的同学可以分享一下，要是给分真像传说中那么友好，下学期可以推荐给学弟学妹。", "category": "闲聊", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "刚刚去快递站取件，发现货架从门口一直排到了走廊尽头，找了十分钟才看到我的箱子，取件码还输错了两遍，后面排队的同学都笑出声了，下次一定挑人少的时候来。", "category": "闲聊", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "水房热水器终于修好了。", "category": "闲聊", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "下午没课，洗了攒三天的衣服。", "category": "闲聊", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "听说这周六礼堂放电影，片单还没出，有人有消息吗？", "category": "闲聊", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "系统更新提示又弹出来了。", "category": "闲聊", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "在二手群看到有人出九成新的台灯，价格比原价便宜一半，有点心动又怕被坑。", "category": "闲聊", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "室友这两天一直不怎么吃东西，问她就说没事，我有点担心。", "category": "闲聊", "sentiment": "neutral", "emergency": "attention", "features": []}
+{"text": "上次问学长高数题，他讲了快半小时我终于听懂了，真的太感谢，请他喝了杯奶茶，学长还顺手把笔记发我了，说以后有不会的随时问，感觉这门课有救了。", "category": "闲聊", "sentiment": "positive", "emergency": "normal", "features": ["positive_feedback"]}
+{"text": "多亏室友借我充电宝，不然今天早八手机就关机了，回去请她吃烤肠。", "category": "闲聊", "sentiment": "positive", "emergency": "normal", "features": ["positive_feedback"]}
+{"text": "昨天在图书馆低血糖差点晕倒，旁边同学塞给我一颗糖，还陪我去买了瓶热饮，真的特别感谢，可惜当时晕乎乎忘了问名字，希望下次还能遇到她好好说声谢谢。", "category": "闲聊", "sentiment": "positive", "emergency": "normal", "features": ["positive_feedback"]}
+{"text": "终于抢到回家的票了，开心到原地转圈，可一想到要坐八个小时硬座又有点发愁。", "category": "闲聊", "sentiment": "positive", "emergency": "normal", "features": ["mixed", "hyperbole"]}
+{"text": "今天食堂的糖醋排骨居然没卖完，我打到满满一勺，幸福得想原地升天。", "category": "闲聊", "sentiment": "positive", "emergency": "normal", "features": ["hyperbole"]}
+{"text": "救命，这只猫也太可爱了吧，我直接原地被萌化，蹲在猫咖门口不想走了。", "category": "闲聊", "sentiment": "positive", "emergency": "normal", "features": ["slang"]}
+{"text": "感冒折腾了一星期，今天终于能正常呼吸了，去操场走了两圈，整个人像重新开机。", "category": "闲聊", "sentiment": "positive", "emergency": "normal", "features": ["recovery"]}
+{"text": "失恋那阵子多亏朋友天天拉我出去散步，现在偶尔还是会想起，但已经能笑着聊起来了，昨天还主动给她们买了奶茶，谢谢她们没嫌我啰嗦。", "category": "闲聊", "sentiment": "positive", "emergency": "normal", "features": ["recovery", "mixed"]}
+{"text": "楼下橘猫今天翻肚皮给我摸。", "category": "闲聊", "sentiment": "positive", "emergency": "normal", "features": []}

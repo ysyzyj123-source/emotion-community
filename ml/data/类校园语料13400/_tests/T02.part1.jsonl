@@ -1,0 +1,35 @@
+{"text": "他把我手揣进了外套口袋。", "category": "恋爱", "sentiment": "positive", "emergency": "normal", "features": []}
+{"text": "凌晨两点半，还盯着他的聊天框。", "category": "恋爱", "sentiment": "negative", "emergency": "attention", "features": []}
+{"text": "周日下午两点半，教学楼后面那排长椅，他说有话想当面讲，我提前到了", "category": "恋爱", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "他送了我一个体重秤当纪念日礼物，还笑着说以后一起监督减肥。我谢谢他八遍", "category": "恋爱", "sentiment": "negative", "emergency": "normal", "features": ["sarcasm", "hyperbole"]}
+{"text": "冷战第三天，他一条消息都没回。我翻来覆去到三点，早八差点晕在教室", "category": "恋爱", "sentiment": "negative", "emergency": "attention", "features": []}
+{"text": "他提分手后，我好像真扛不住了，脑子一遍遍闪过不想活的念头，谁陪我说几句", "category": "恋爱", "sentiment": "negative", "emergency": "urgent", "features": []}
+{"text": "失恋室友说：没那么痛了，谢啦。", "category": "恋爱", "sentiment": "positive", "emergency": "normal", "features": ["recovery", "positive_feedback"]}
+{"text": "相亲第三次，约在学校东门。", "category": "恋爱", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "已读不回，我从期待到破防再到麻木，一晚上点开他头像八百遍，纯纯恋爱脑", "category": "恋爱", "sentiment": "negative", "emergency": "normal", "features": ["slang", "hyperbole"]}
+{"text": "她拒绝我的时候特别温柔，说不想伤害我。结果第二天就在朋友圈晒了新男友。我盯着合照看了很久，原来不是不想谈恋爱，只是不想跟我谈。室友问删不删，我说再等等，我还没想好怎么告别", "category": "恋爱", "sentiment": "negative", "emergency": "attention", "features": ["mixed", "sarcasm"]}
+{"text": "室友这两天几乎没动过筷子，就抱着手机等男朋友回消息，我看着挺不放心", "category": "恋爱", "sentiment": "neutral", "emergency": "attention", "features": []}
+{"text": "他问我为什么生气，我说没事，然后他真去打游戏了。我谢谢他这么听话，真的，太听话了🙂", "category": "恋爱", "sentiment": "negative", "emergency": "normal", "features": ["sarcasm"]}
+{"text": "他冒雨排了四十分钟队，给我买回芋泥酥。我嘴上嫌他傻，心里甜得不行", "category": "恋爱", "sentiment": "positive", "emergency": "normal", "features": ["hyperbole", "mixed"]}
+{"text": "删完和他的聊天记录，我对着空白屏幕发呆：要是没出现过，他会不会轻松很多", "category": "恋爱", "sentiment": "negative", "emergency": "attention", "features": ["implicit_risk"]}
+{"text": "异地恋第127天：他发来食堂照片，我回了张操场的晚霞，各自去上晚课", "category": "恋爱", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "分手之后，我睡前总盼着，要是这一觉能一直睡下去就好了。这个念头冒得越来越勤，我不敢跟任何人讲，怕他们觉得我在闹", "category": "恋爱", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text": "他说我穿什么都好看，然后挑了件和他前女友同款的裙子。男人的话听听就行", "category": "恋爱", "sentiment": "negative", "emergency": "normal", "features": ["sarcasm"]}
+{"text": "冷战第五天，我把他送的手链摘了又戴上。其实特别想和好，可先低头是不是就输了", "category": "恋爱", "sentiment": "negative", "emergency": "attention", "features": ["mixed"]}
+{"text": "分手两个月，收到一个到付快递，拆开是我落在他那的充电宝。箱底压着张便签：以后别丢三落四。", "category": "恋爱", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text": "她把我删了，一句话都没留。", "category": "恋爱", "sentiment": "negative", "emergency": "attention", "features": []}
+{"text": "表白的话在草稿箱躺了一周，删了又写。昨晚一咬牙发出去，他回：啊？我一直把你当哥们，我直接裂开", "category": "恋爱", "sentiment": "negative", "emergency": "normal", "features": ["slang"]}
+{"text": "室友刚接到她男朋友的电话，挂了之后一直哭，跟我说“不想活了”，我陪着她手都在抖，现在该找谁帮忙？", "category": "恋爱", "sentiment": "neutral", "emergency": "urgent", "features": []}
+{"text": "他搬走以后，出租屋安静得吓人。我忽然很想给他发一句“没有我你要好好的”，可又怕吓到他", "category": "恋爱", "sentiment": "negative", "emergency": "attention", "features": ["implicit_risk"]}
+{"text": "他陪女同学做小组作业到十点还带奶茶。我嘴上说没事，心里酸得能腌泡菜", "category": "恋爱", "sentiment": "negative", "emergency": "normal", "features": ["hyperbole", "mixed"]}
+{"text": "异地三个月，他越来越敷衍，昨晚视频全程在打游戏，挂了电话我哭到半夜", "category": "恋爱", "sentiment": "negative", "emergency": "attention", "features": []}
+{"text": "室友和她对象每天在宿舍楼下告别至少要抱十分钟，我们全寝被迫成了恋爱观察员。今天他俩还穿情侣装，妥妥的显眼包，连宿管阿姨都开始问他俩什么时候领证了", "category": "恋爱", "sentiment": "neutral", "emergency": "normal", "features": ["hyperbole", "slang"]}
+{"text": "他约我看电影却带了三个哥们，散场还被起哄“嫂子买单”，脚趾抠地", "category": "恋爱", "sentiment": "negative", "emergency": "normal", "features": ["slang", "hyperbole"]}
+{"text": "和好之后他吻了我，可我一闭眼还是想起他摔门那句“随便你”", "category": "恋爱", "sentiment": "negative", "emergency": "attention", "features": ["mixed"]}
+{"text": "分手后第一次小组课设散场，我一个人在宿舍楼下坐到熄灯，越坐越觉得撑不下去了，满脑子都是结束这一切的念头。室友问我在哪，我没敢说实话，只说马上回去。其实我特别想有人来陪陪我，谁能跟我说句话吗", "category": "恋爱", "sentiment": "negative", "emergency": "urgent", "features": []}
+{"text": "他忘了我们一百天纪念日。", "category": "恋爱", "sentiment": "negative", "emergency": "normal", "features": []}
+{"text": "这几天总冒出个念头：要是我不在了，他大概连问都不会问一句。奇怪的是想到这里我居然不难受，好像松了一口气。我已经好几天没怎么回群消息了，室友喊我吃饭，我只说最近累，其实连饭也懒得吃", "category": "恋爱", "sentiment": "negative", "emergency": "attention", "features": ["implicit_risk"]}
+{"text": "我同学说她连着两周失眠到凌晨四点，一闭眼就想起前任。白天看着挺正常的，就是老发呆，叫她吃饭也说没胃口", "category": "恋爱", "sentiment": "neutral", "emergency": "attention", "features": []}
+{"text": "追了半年的女生今天跟我说：“你人真的很好，但我现在不想谈恋爱。”我人很好，我人很好，我人真好。回宿舍路上我一直在笑，笑自己这半年到底在期待什么", "category": "恋爱", "sentiment": "negative", "emergency": "normal", "features": ["sarcasm"]}
+{"text": "原来他早有女朋友。", "category": "恋爱", "sentiment": "negative", "emergency": "attention", "features": []}
+{"text": "分手以后我总是不想吃东西，也不想跟人说话，常常在书桌前坐到窗外发白。室友说我像变了个人，我笑说没事，其实就是觉得什么都没意思。她问要不要陪我去看看医生，我说再等等吧", "category": "恋爱", "sentiment": "negative", "emergency": "attention", "features": ["implicit_risk"]}

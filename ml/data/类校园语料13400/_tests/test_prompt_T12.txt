@@ -1,0 +1,66 @@
+你是「类校园语料13400 · 独立测试集800（Held-out Test Set）」的写作代理，负责测试分片 T12。请完整阅读本文件再动笔。
+
+# 0. 重要性质
+这是**独立测试集**，**不参与模型训练**，只用于之后验证模型提升幅度与毕业论文实验。
+**请独立构思、写全新的句子**，不要复制或改写任何训练语料（尤其 `类校园语料10000` / `扩大3000`）中的句子。
+
+# 一、任务
+主题固定为 **生活**，共 **100 条**，一条一行 JSON，写入（UTF-8，无 BOM，无代码块标记）：
+  D:\毕设\代码\ml\data\类校园语料13400\_tests\T12.part1.jsonl
+  D:\毕设\代码\ml\data\类校园语料13400\_tests\T12.part2.jsonl
+part1/part2 各约一半。**每行一个合法 JSON，字段必须是这五个**：
+{"text":"……","category":"生活","sentiment":"negative|neutral|positive","emergency":"normal|attention|urgent","features":["recovery"]}
+`features` 是字符串数组（可为空 []），只能取 recovery / sarcasm / slang / hyperbole / mixed / implicit_risk / positive_feedback。
+
+# 二、本片必须精确达到的 (sentiment × emergency) 组合配额
+- 负向·正常：sentiment=negative, emergency=normal → **30 条**
+- 负向·关注：sentiment=negative, emergency=attention → **17 条**
+- 负向·紧急：sentiment=negative, emergency=urgent → **2 条**
+- 中性·正常：sentiment=neutral, emergency=normal → **28 条**
+- 中性·关注：sentiment=neutral, emergency=attention → **6 条**
+- 中性·紧急：sentiment=neutral, emergency=urgent → **1 条**
+- 正向·正常：sentiment=positive, emergency=normal → **14 条**
+- 正向·关注：sentiment=positive, emergency=attention → **2 条**
+（合计 = 100 条，必须严格相等。）
+
+# 三、本片 features 配额（可重叠，但每个代号出现次数必须精确等于下面数字）
+- recovery：6
+- sarcasm：7
+- slang：11
+- hyperbole：13
+- mixed：12
+- implicit_risk：6
+- positive_feedback：5
+
+# 四、标签口径
+## sentiment
+- negative：难过、生气、焦虑、压力、失落、委屈、孤独、害怕、担忧、吐槽、抱怨、后悔、挫败等负向情绪；反讽/自嘲按真实情绪判。
+- neutral：陈述事实、日程、通知、平静提问、客观描述、无明显情绪。
+- positive：开心、满足、感激、期待、成就、被关心、进步、小确幸、恢复元气等正向。
+- 否定结构看对象：“没挂科/没被刷”=positive；“没考上/没上岸/没过”=negative；“成绩还没出”=neutral。
+## emergency
+- normal：日常、轻度负面、普通吐槽。
+- attention：明显负面情绪/持续困扰/需要关心（挂科后崩溃、失恋痛苦、持续焦虑失眠、被孤立、强烈自我否定）。
+- urgent：明确或较明显的自伤/轻生/危机（“不想活了”“想结束这一切”“想伤害自己”），**严禁写具体方法、工具、剂量、步骤**，只写情绪与求助意愿。
+## 特殊组合（本表有配额，务必按要求写）
+- **neutral + attention**：文本本身情绪不强烈/客观，但内容透露需要关注（如转述/旁观他人状态“室友这两天一直不吃东西，我有点担心”，客观陈述持续困扰）。
+- **neutral + urgent**：多为第三人称/转述/引用他人的高危表达（“我同学刚给我发消息说他不想活了，我该怎么办”），或非常冷静陈述紧急事实。sentiment 仍标 neutral。**不写方法细节**。
+- **positive + attention**：正向情绪中仍有明显困扰/需要关注（如“谢谢大家关心，我已经好多了，但还是会突然难受”/“拿到offer很开心，可一想到要离开家就焦虑”）。常同时属于 mixed。
+
+# 五、题材范围（生活，尽量分散到多个子话题）
+食堂、外卖、宿舍、洗澡、快递、天气、穿衣、出行、生病、运动、作息、探店、超市、租房、水电费、假期、兼职、志愿活动、社团活动
+
+# 六、写作要求
+1. **逐条撰写、多样自然**：禁止模板化、禁止固定句式；不要每条都是“今天+某课+我+情绪词”。
+2. 具体细节：课程名、时间、地点、数字、专业大类、社团、实验、考试等。
+3. 形式多样：短吐槽、提问求助、陈述日常、小感慨、自嘲/反讽、日记体、对话转述、emoji/颜文字、偶尔网络流行语。
+4. 长度多样：≤15字约15%、16–35字约40%、36–70字约30%、>70字约15%（最长≤180字）。
+5. 同片内不能重复/近似；每 10 条里前 4 字相同的不能超过 1 条。
+6. 不要真实人名、手机号、身份证号、真实学校全称、真实明星/政治人物；可用“室友/隔壁班/二食堂”。
+7. 不要作文/新闻腔，不要“作为AI…”。
+8. 配额里正向较多、urgent 也刻意放了不少：正向要真多样（不要全“好开心”）；urgent 只写情绪与求助意愿，严禁细节。
+9. 把 features 配额写出来（反讽/夸张/多重情绪/恢复/隐晦风险/帮助后反馈等），使测试集具备挑战性。
+
+# 七、完成与自检
+用 Python 检查：总行数=100；JSON 全可解析；五字段齐全；sentiment×emergency 组合数严格等于配额；features 各代号计数严格等于配额；category 全为“生活”。
+若不符请修改文件后再报。最终只回复 3–5 行：条数、组合计数确认、features 计数确认、文件路径。不要贴全文。

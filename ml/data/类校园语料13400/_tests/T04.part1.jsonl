@@ -1,0 +1,25 @@
+{"text":"排位五连跪，心态小崩。","category":"游戏","sentiment":"negative","emergency":"normal","features":["slang"]}
+{"text":"昨晚又掉回铂金了，白熬一晚上。","category":"游戏","sentiment":"negative","emergency":"normal","features":[]}
+{"text":"新版本把辅助削成这样，策划是真不玩辅助吧，排位还非要我补位，补到吐了也没人管。","category":"游戏","sentiment":"negative","emergency":"normal","features":["sarcasm"]}
+{"text":"匹配机制到底怎么算的，我连胜就给我塞三个挂机队友？","category":"游戏","sentiment":"negative","emergency":"normal","features":[]}
+{"text":"抽了六十发全是蓝光，这概率怕不是写在脚底板上。","category":"游戏","sentiment":"negative","emergency":"normal","features":["sarcasm"]}
+{"text":"氪了两百多出的限定皮肤，手感还不如原皮，血亏，以后再也不在凌晨冲动消费了。","category":"游戏","sentiment":"negative","emergency":"normal","features":["slang"]}
+{"text":"公会里活跃的就剩我一个了，晚上连个开黑的都凑不齐，纯纯电子孤儿。","category":"游戏","sentiment":"negative","emergency":"normal","features":["slang"]}
+{"text":"和室友开黑连输四把，现在谁也不想先开口说话，宿舍安静得只剩键盘声，气氛怪尴尬的。","category":"游戏","sentiment":"negative","emergency":"normal","features":[]}
+{"text":"连输十二把之后，我盯着结算界面看了半小时，突然觉得自己干什么都不行。","category":"游戏","sentiment":"negative","emergency":"attention","features":["hyperbole"]}
+{"text":"这几天一上线就手抖，怕又遇到昨天那种被全队骂的局，晚上躺床上还在想那些话。","category":"游戏","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"被公会踢了，理由也没说。我在这个会待了两年，现在连个问的人都没有，真的很难受。","category":"游戏","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"我室友已经两天没怎么吃饭了，每天就抱着手机刷新战绩，从下午看到熄灯。我跟他说去食堂他也不动，只回一句不饿，我有点慌，不知道该不该告诉辅导员，我真的很担心他。","category":"游戏","sentiment":"negative","emergency":"attention","features":["implicit_risk"]}
+{"text":"我妈说再为游戏熬夜就拔网线，可我已经三天没在两点前睡过了，心跳快得发慌，还是停不下来。","category":"游戏","sentiment":"negative","emergency":"attention","features":["implicit_risk"]}
+{"text":"谢谢你安慰我，我知道只是游戏，可眼泪就是止不住，感觉自己最近真的撑得很累。","category":"游戏","sentiment":"negative","emergency":"attention","features":["positive_feedback","mixed"]}
+{"text":"今晚八点公会战，记得清日常。","category":"游戏","sentiment":"neutral","emergency":"normal","features":[]}
+{"text": "新版本的地图什么时候开放啊？", "category": "游戏", "sentiment": "neutral", "emergency": "normal", "features": []}
+{"text":"求问：新手十连抽哪个池子值？","category":"游戏","sentiment":"neutral","emergency":"normal","features":[]}
+{"text":"更新完了，登录界面换成了一个蓝头发的角色，背景音乐也换了，听着还挺耳熟。","category":"游戏","sentiment":"neutral","emergency":"normal","features":[]}
+{"text":"周五晚上二食堂门口，我们社团线下开黑，缺一个辅助，想来的群里扣1，截止周四晚八点。","category":"游戏","sentiment":"neutral","emergency":"normal","features":[]}
+{"text":"电竞社招新通知：本周三晚七点，活动中心302，有模拟赛。","category":"游戏","sentiment":"neutral","emergency":"normal","features":[]}
+{"text":"连输一晚上之后终于赢了一把，室友还请我吃了烤肠，心情一下就好了。","category":"游戏","sentiment":"positive","emergency":"normal","features":["recovery"]}
+{"text":"终于上钻石啦！谢谢野王带飞。","category":"游戏","sentiment":"positive","emergency":"normal","features":["positive_feedback","slang"]}
+{"text":"十连出金！还是我想要的限定，激动得把整层楼都喊醒了，非酋终于翻身。","category":"游戏","sentiment":"positive","emergency":"normal","features":["hyperbole","slang"]}
+{"text":"新版本把打野节奏改慢了，我这种老年手速居然能跟上，还混上了两把MVP，开心。","category":"游戏","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"和两年没见的初中同学重新开黑，输了也笑了一晚上。","category":"游戏","sentiment":"positive","emergency":"normal","features":["mixed"]}

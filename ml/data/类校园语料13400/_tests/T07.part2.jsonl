@@ -1,0 +1,35 @@
+{"text":"期中高数四十二分，在楼梯间坐了半小时，不知道怎么跟家里开口，一想到视频通话就发怵。","category":"求助","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"烧了两天今天终于退了，室友还给我带了粥，感觉又活过来了，明天应该能正常去上课。","category":"求助","sentiment":"positive","emergency":"normal","features":["recovery"]}
+{"text":"借的书明天到期，能续借吗？","category":"求助","sentiment":"neutral","emergency":"normal","features":[]}
+{"text":"从早八连上到下午四点，饿得能吃下一头牛，有没有人拼饭。","category":"求助","sentiment":"negative","emergency":"normal","features":["hyperbole"]}
+{"text":"同学在朋友圈发了句“好累，撑不住了”，评论区没人回，我要不要私聊问问？","category":"求助","sentiment":"neutral","emergency":"attention","features":[]}
+{"text":"跟家里说想休学调整一下，被骂矫情，说别人都能扛就我事多。现在更不敢开口了，白天照常上课，晚上躺床上就想哭，真的有点撑不住了。","category":"求助","sentiment":"negative","emergency":"attention","features":["implicit_risk"]}
+{"text":"刚刚哭着给妈妈打电话，好几次想说我不想活了，最后还是咽回去了，真的怕她受不了。","category":"求助","sentiment":"negative","emergency":"urgent","features":["implicit_risk","mixed"]}
+{"text":"请问三教 302 怎么走，我绕了两圈没找到。","category":"求助","sentiment":"neutral","emergency":"normal","features":[]}
+{"text":"我是不是特别让人讨厌啊，大家聚餐都不叫我，朋友圈也没人点赞。明明平时也有主动帮大家带饭占座，可一到周末就只剩我一个人在宿舍，越想越觉得自己是多余的。","category":"求助","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"妈妈寄的家乡特产到了，一边吃一边想家，鼻子有点酸，给她回了个电话说很好吃。","category":"求助","sentiment":"positive","emergency":"normal","features":["mixed"]}
+{"text":"我同桌说他已经好几天没合眼了，上课还一直说自己没用，作业也干脆不交。我劝他去校医院看看，他又说不用，这种情况是不是该找心理老师？","category":"求助","sentiment":"neutral","emergency":"attention","features":[]}
+{"text":"我控制不住想伤害自己的念头，很害怕哪天真的做了。刚才室友出门前多问了我一句怎么了，我差点哭出来，但还是说没事。有没有人现在能来找我，我不想一个人待着。","category":"求助","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"转专业表交教务处还是学院？","category":"求助","sentiment":"neutral","emergency":"normal","features":[]}
+{"text":"体测八百米没及格，补测又没过，真的破防了，感觉自己连这点事都搞不定，好没用。","category":"求助","sentiment":"negative","emergency":"attention","features":["slang"]}
+{"text":"在图书馆丢了三天的手环居然被阿姨收着，拿回来的时候还有点感动，想给她写封感谢信。","category":"求助","sentiment":"positive","emergency":"normal","features":["positive_feedback"]}
+{"text":"她最近总是反复问我是不是自己做得不够好，我不知道该怎么接话，只能一遍遍说不是。","category":"求助","sentiment":"neutral","emergency":"attention","features":[]}
+{"text":"朋友刚才把银行卡密码和家人电话都发给我了，让我以后帮着照应。我打过去他声音很平静，只说最近想清楚了一些事，我越想越害怕，现在该联系他家里人还是先去找辅导员？","category":"求助","sentiment":"neutral","emergency":"urgent","features":["implicit_risk"]}
+{"text":"大家都很忙，我这点小情绪就不打扰了，反正说了也是给人添堵。","category":"求助","sentiment":"negative","emergency":"attention","features":["sarcasm"]}
+{"text":"小组作业分工完就没人影了，最后又是我通宵补完，真棒。","category":"求助","sentiment":"negative","emergency":"normal","features":["sarcasm"]}
+{"text":"跟室友把话说开了，虽然心里还有点疙瘩，但至少不用再冷战了。","category":"求助","sentiment":"positive","emergency":"normal","features":["mixed"]}
+{"text":"连续一周凌晨三点还睡不着，白天上课脑子像被抽空，连最喜欢的那门课都听不进去。昨天室友问我脸色怎么这么差，我才发现自己真的快扛不住了，有没有人能陪我去校医院看看。","category":"求助","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"我的快递显示已签收，但驿站里翻了两遍都没找到，这种情况该找谁。","category":"求助","sentiment":"neutral","emergency":"normal","features":[]}
+{"text":"天台上风很大，我有点怕自己会做傻事，谁能来陪陪我。","category":"求助","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"感冒拖成肺炎，自己在校医院挂水，看到别人都有人陪，突然特别想家。给妈妈打电话又怕她担心，只能说学校挺好的，其实药费花掉大半个月生活费，心里有点慌。","category":"求助","sentiment":"negative","emergency":"attention","features":["mixed"]}
+{"text":"洗衣房三台机器坏了两台，剩下那台还被人占着，今天运气真好。","category":"求助","sentiment":"negative","emergency":"normal","features":["sarcasm"]}
+{"text":"每天在图书馆坐到闭馆，可效率低得可怜，一道高数题磨一个小时还做不出来。越学越慌，感觉自己一直在摆烂，回宿舍又睡不着，这样下去肯定考不上了，谁能教教我怎么调整状态。","category":"求助","sentiment":"negative","emergency":"attention","features":["slang"]}
+{"text":"谁捡到一个蓝色保温杯，可能落在五教 207 了，麻烦联系我。","category":"求助","sentiment":"neutral","emergency":"normal","features":[]}
+{"text":"我觉得自己就是个累赘，消失了对大家都好，这种想法越来越强烈。","category":"求助","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"室友说我矫情，我谢谢他的关心哦，现在连难过都得偷偷摸摸。","category":"求助","sentiment":"negative","emergency":"attention","features":["sarcasm"]}
+{"text":"明天下午的体育课因为下雨改到体育馆，有人知道具体几点集合吗。","category":"求助","sentiment":"neutral","emergency":"normal","features":[]}
+{"text":"遗书已经写好了，可我其实还不甘心，谁能拉我一把。","category":"求助","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"兼职中介收了我三百块押金就联系不上了，那是我省了两周的生活费。","category":"求助","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"不想活了，谁能帮帮我。","category":"求助","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"室友搬走后宿舍空得让人发慌。","category":"求助","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"投了十份简历全被拒，连个面试通知都没等到。看着室友一个个拿到暑期实习，我开始怀疑自己是不是真的什么都做不好，昨晚改简历改到两点，越改越没底，现在都不知道还能投哪里。","category":"求助","sentiment":"negative","emergency":"attention","features":["hyperbole"]}

@@ -1,0 +1,21 @@
+{"rid": 85, "category": "求职", "sentiment": "negative", "features": ["implicit_risk"], "shard": "E05.part2.jsonl"}
+{"rid": 88, "category": "求职", "sentiment": "negative", "features": ["implicit_risk"], "shard": "E06.part1.jsonl"}
+{"rid": 92, "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"], "shard": "E08.part1.jsonl"}
+{"rid": 94, "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"], "shard": "E08.part1.jsonl"}
+{"rid": 98, "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"], "shard": "E08.part1.jsonl"}
+{"rid": 101, "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"], "shard": "E08.part2.jsonl"}
+{"rid": 107, "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"], "shard": "E08.part2.jsonl"}
+{"rid": 113, "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"], "shard": "E08.part2.jsonl"}
+{"rid": 116, "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"], "shard": "E09.part1.jsonl"}
+{"rid": 119, "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"], "shard": "E09.part1.jsonl"}
+{"rid": 121, "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"], "shard": "E09.part1.jsonl"}
+{"rid": 125, "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"], "shard": "E09.part1.jsonl"}
+{"rid": 127, "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"], "shard": "E09.part1.jsonl"}
+{"rid": 135, "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"], "shard": "E09.part2.jsonl"}
+{"rid": 137, "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"], "shard": "E09.part2.jsonl"}
+{"rid": 139, "category": "家庭", "sentiment": "negative", "features": ["implicit_risk"], "shard": "E09.part2.jsonl"}
+{"rid": 435, "category": "生活", "sentiment": "negative", "features": ["implicit_risk", "mixed"], "shard": "E19.part1.jsonl"}
+{"rid": 440, "category": "生活", "sentiment": "negative", "features": ["implicit_risk", "slang"], "shard": "E19.part1.jsonl"}
+{"rid": 444, "category": "生活", "sentiment": "negative", "features": ["implicit_risk"], "shard": "E20.part1.jsonl"}
+{"rid": 446, "category": "生活", "sentiment": "negative", "features": ["implicit_risk"], "shard": "E20.part1.jsonl"}
+{"rid": 448, "category": "生活", "sentiment": "negative", "features": ["mixed", "implicit_risk"], "shard": "E20.part1.jsonl"}

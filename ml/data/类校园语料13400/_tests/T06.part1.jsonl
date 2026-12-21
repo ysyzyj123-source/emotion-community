@@ -1,0 +1,45 @@
+{"text":"早八的心理健康课，老师让我们放松，我越听越紧张，谢谢，更睡不着了。","category":"心理","sentiment":"negative","emergency":"normal","features":["sarcasm","slang"]}
+{"text":"抢课又没抢到，我可真是太幸运了。全校大概就剩我一个没选上心理学选修，系统还贴心地提示我下学期再接再厉，室友在旁边笑到捶桌，我只能跟着干笑，心里其实挺不是滋味。","category":"心理","sentiment":"negative","emergency":"normal","features":["sarcasm","mixed"]}
+{"text":"我们寝室真是整洁得很有个性。","category":"心理","sentiment":"negative","emergency":"normal","features":["sarcasm"]}
+{"text":"又是我一个人肝，服了。","category":"心理","sentiment":"negative","emergency":"normal","features":["slang"]}
+{"text": "早八连上五天，我人已经麻了，坐在教室都能原地睡着。", "category": "心理", "sentiment": "negative", "emergency": "normal", "features": ["slang", "hyperbole"]}
+{"text":"答辩名单出来，我在里面。高兴是真高兴，毕竟准备了大半年，可手心一直冒汗，总怕当场被老师问住，昨晚翻来覆去把开场白默了十几遍，还是没底，连吃饭都在走神。","category":"心理","sentiment":"negative","emergency":"normal","features":["mixed","implicit_risk"]}
+{"text":"最近总觉得自己拖累了室友，虽然他们什么都没说，我还是越来越不敢开口，连借个充电器都要在心里排练半天，最后干脆自己下楼去买。","category":"心理","sentiment":"negative","emergency":"normal","features":["implicit_risk"]}
+{"text":"失眠第三周，昨晚十点把手机放到客厅，居然断断续续睡了五个小时。","category":"心理","sentiment":"negative","emergency":"normal","features":["recovery"]}
+{"text":"高数挂科通知出来以后，我在教学楼后面坐了一个小时，不太想回宿舍见人。","category":"心理","sentiment":"negative","emergency":"attention","features":["implicit_risk"]}
+{"text":"连续两周每天只睡三小时，白天上课像在水里游，一躺下脑子却停不下来。","category":"心理","sentiment":"negative","emergency":"attention","features":["implicit_risk"]}
+{"text":"室友约周末唱歌，我说最近喜欢独处，其实已经一个人吃了五天外卖。","category":"心理","sentiment":"negative","emergency":"attention","features":["implicit_risk","sarcasm"]}
+{"text":"分手第三天，我把聊天记录翻到凌晨三点，明明知道没意思，手就是停不下来，真服了自己。","category":"心理","sentiment":"negative","emergency":"attention","features":["implicit_risk","slang"]}
+{"text":"今天在食堂听见有人夸我性格好，差点哭出来。其实我只是怕拒绝别人，怕他们也不理我，所以谁找我帮忙都答应，回到宿舍才觉得累得一句话都不想说，这种日子过久了，我都快忘了自己到底喜欢什么。","category":"心理","sentiment":"negative","emergency":"attention","features":["implicit_risk","mixed"]}
+{"text":"老觉得大家说话都绕着我，是不是我哪里惹人烦了？发条群消息都要删三遍。","category":"心理","sentiment":"negative","emergency":"attention","features":["implicit_risk"]}
+{"text":"小组汇报前我在厕所吐了，心脏像要蹦出来，准备两周还是怕得要死。","category":"心理","sentiment":"negative","emergency":"attention","features":["implicit_risk","hyperbole"]}
+{"text":"妈妈打电话又拿我和表姐比，说人家都拿奖学金了。挂了以后我在阳台站了很久，风挺大也没觉得冷，就是觉得自己怎么努力都不够，好像永远差一截，回宿舍还要装作刚才聊得挺好。","category":"心理","sentiment":"negative","emergency":"attention","features":["implicit_risk"]}
+{"text":"班主任让我去心理中心聊聊，我说好啊正好见识下——其实门都不敢敲。","category":"心理","sentiment":"negative","emergency":"attention","features":["implicit_risk","sarcasm"]}
+{"text":"论文初稿被导师批得一塌糊涂，批注比正文还长。我一边改一边想哭，可想到延毕又只能咬牙继续，改到凌晨两点把第三版发过去，才发现晚饭还放在桌上没动，早凉透了。","category":"心理","sentiment":"negative","emergency":"attention","features":["implicit_risk","mixed"]}
+{"text":"和咨询师聊了六次，今天第一次跟她说了家里的事，出来时腿有点软，心里却松了一块。","category":"心理","sentiment":"negative","emergency":"attention","features":["recovery"]}
+{"text":"崩溃那晚是室友陪我坐到两点，她没说几句大道理，就一直递纸巾，第二天还给我带了热豆浆。我现在好一些了，真的很谢谢她，也谢谢那天没硬撑的自己，下周打算请她吃顿好的。","category":"心理","sentiment":"negative","emergency":"attention","features":["positive_feedback"]}
+{"text":"实验数据又全废了，我真是天选科研人，别人一次成功，我直接表演重做三遍。","category":"心理","sentiment":"negative","emergency":"attention","features":["sarcasm","slang"]}
+{"text":"又被导师放鸽子，论文改到心态爆炸，我真的会谢。","category":"心理","sentiment":"negative","emergency":"attention","features":["slang"]}
+{"text":"室友天天开麦打游戏到半夜，沟通两次也没用，耳朵快废了，一到晚上就烦躁。","category":"心理","sentiment":"negative","emergency":"attention","features":["slang"]}
+{"text":"上台汇报我声音抖成筛子，台下还坐仨老师，我真是天生演讲家。","category":"心理","sentiment":"negative","emergency":"attention","features":["hyperbole","sarcasm"]}
+{"text":"拿到保研名额那天激动得手抖，给家里报完喜，转头又怕自己配不上这个位置。半夜翻来覆去把名单看了好几遍，把原本的喜悦都耗没了，只剩心里发虚，室友说我矫情，我也说不清。","category":"心理","sentiment":"negative","emergency":"attention","features":["mixed"]}
+{"text":"搬出宿舍一个人住，清净是真清净，可晚上回家开灯那一下，还是有点说不上来的空。","category":"心理","sentiment":"negative","emergency":"attention","features":["mixed"]}
+{"text":"大二起，我每天在镜子前站十几分钟才敢出门，总觉得路上的人都在看我。","category":"心理","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"想跟家里说我喜欢女生，话在嘴边转了一学期还是咽回去，怕他们眼神变掉。","category":"心理","sentiment":"negative","emergency":"attention","features":[]}
+{"text":"最近真的撑不住了，脑子里反复冒出不想活的念头，我有点害怕这样的自己。","category":"心理","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"如果哪天我突然不在了，大家会不会轻松点？知道这样想不对，就是控制不住。","category":"心理","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"昨晚一个人坐了很久，想着要是就这样结束一切，是不是就不用再这么累了。可我还是想找人说说。","category":"心理","sentiment":"negative","emergency":"urgent","features":[]}
+{"text": "已经三天没怎么吃东西了，觉得活着好没意义，有人能陪我说说话吗？", "category": "心理", "sentiment": "negative", "emergency": "attention", "features": ["implicit_risk"]}
+{"text":"不想再睁开眼了，每天醒来第一件事就是希望今天能直接跳过。谁能告诉我该怎么熬过去？","category":"心理","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text": "刚给朋友发了句“我有点扛不住了”，又撤回，怕吓到她。可我真的很需要有人在身边。", "category": "心理", "sentiment": "negative", "emergency": "attention", "features": []}
+{"text":"又开始想伤害自己了，我赶紧打了心理热线，现在手还在抖，但至少没有动手。","category":"心理","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"我是不是消失了更好？这个念头今天冒出来好多次，我一边哭一边问自己为什么这么想活又这么想放弃。","category":"心理","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"辅导员，我现在状态很差，脑子里有很危险的念头，能不能尽快帮我约一次咨询？我在宿舍等。","category":"心理","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"连续失眠一周，今天突然觉得这样下去不如结束算了，我马上给姐姐打了电话，她说让我等她过来。","category":"心理","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"每天醒来都像背着一块石头，我把想说的话偷偷写好了，可写到爸妈又哭了。其实我不想走，只是不知道怎么熬过今晚，谁能帮帮我，哪怕陪我说几句话也好，别让我一个人待着。","category":"心理","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"抑郁症又复发了，今晚我让室友陪我睡，我不敢一个人待着，怕脑子里那些念头真的变成行动。","category":"心理","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"不想活了，救救我。","category":"心理","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"在校医院门口转了三圈没敢进去，医生会不会觉得我矫情？可我真的不想活了。","category":"心理","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"室友发现我一直盯着窗外发呆，问我怎么了，我笑着说没事。其实我想说，救救我。","category":"心理","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"心理中心有个正念打卡活动，每天十分钟，我这周已经坚持四天，感觉还行。","category":"心理","sentiment":"neutral","emergency":"normal","features":["recovery"]}
+{"text":"求问心理中心预约是不是要抢，系统一放号就没了，手速慢根本约不上。","category":"心理","sentiment":"neutral","emergency":"normal","features":["slang"]}

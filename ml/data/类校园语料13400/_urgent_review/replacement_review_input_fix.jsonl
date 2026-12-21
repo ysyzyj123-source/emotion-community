@@ -1,0 +1,4 @@
+{"rid": 11, "text": "休学那阵我真的以为活不下去，连遗书都写好了。复学去复诊后本来好多了，可昨晚那种想死的念头又回来了，手抖得厉害。我真的怕自己撑不过今晚。", "category": "学业", "sentiment": "negative", "features": ["recovery"]}
+{"rid": 12, "text": "谢谢辅导员一直陪着我，这周本来好些了，可今晚那些想死的念头又停不下来，我真的怕自己会做傻事，能不能马上来个人陪陪我？", "category": "学业", "sentiment": "negative", "features": ["recovery", "positive_feedback"]}
+{"rid": 13, "text": "谢谢朋友那晚来陪我，我以为自己挺过来了，可今晚想结束一切的念头又涌上来，比之前更强烈，我好害怕，能再陪我说说话吗？", "category": "学业", "sentiment": "negative", "features": ["positive_feedback"]}
+{"rid": 39, "text": "谢谢她一直陪着我做咨询，本来这几天已经好多了，可刚才“不想活了”的念头又突然冲上来，我好怕自己会伤害自己，能陪陪我吗？", "category": "恋爱", "sentiment": "negative", "features": ["recovery", "positive_feedback"]}

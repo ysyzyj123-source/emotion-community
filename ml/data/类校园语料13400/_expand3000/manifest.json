@@ -1,0 +1,499 @@
+{
+ "total": 3000,
+ "shard_count": 20,
+ "shards": [
+  {
+   "id": "E01",
+   "category": "学业",
+   "count": 175,
+   "combos": {
+    "NN": 15,
+    "NA": 43,
+    "NU": 15,
+    "ZN": 5,
+    "ZA": 5,
+    "ZU": 1,
+    "PN": 90,
+    "PA": 1
+   },
+   "features": {
+    "sarcasm": 16,
+    "slang": 19,
+    "hyperbole": 16,
+    "mixed": 17,
+    "implicit_risk": 13,
+    "recovery": 29,
+    "positive_feedback": 23
+   }
+  },
+  {
+   "id": "E02",
+   "category": "学业",
+   "count": 175,
+   "combos": {
+    "NN": 15,
+    "NA": 42,
+    "NU": 15,
+    "ZN": 5,
+    "ZA": 5,
+    "PN": 92,
+    "PA": 1
+   },
+   "features": {
+    "sarcasm": 15,
+    "slang": 20,
+    "hyperbole": 16,
+    "mixed": 18,
+    "implicit_risk": 11,
+    "recovery": 29,
+    "positive_feedback": 23
+   }
+  },
+  {
+   "id": "E03",
+   "category": "恋爱",
+   "count": 150,
+   "combos": {
+    "NN": 10,
+    "NA": 45,
+    "NU": 25,
+    "ZN": 3,
+    "ZA": 5,
+    "ZU": 2,
+    "PN": 58,
+    "PA": 2
+   },
+   "features": {
+    "sarcasm": 14,
+    "slang": 16,
+    "hyperbole": 14,
+    "mixed": 16,
+    "implicit_risk": 19,
+    "recovery": 19,
+    "positive_feedback": 15
+   }
+  },
+  {
+   "id": "E04",
+   "category": "恋爱",
+   "count": 150,
+   "combos": {
+    "NN": 10,
+    "NA": 45,
+    "NU": 25,
+    "ZN": 2,
+    "ZA": 5,
+    "ZU": 1,
+    "PN": 60,
+    "PA": 2
+   },
+   "features": {
+    "sarcasm": 14,
+    "slang": 15,
+    "hyperbole": 14,
+    "mixed": 16,
+    "implicit_risk": 18,
+    "recovery": 19,
+    "positive_feedback": 15
+   }
+  },
+  {
+   "id": "E05",
+   "category": "求职",
+   "count": 150,
+   "combos": {
+    "NN": 10,
+    "NA": 28,
+    "NU": 3,
+    "ZN": 5,
+    "ZA": 4,
+    "PN": 100
+   },
+   "features": {
+    "sarcasm": 10,
+    "slang": 15,
+    "hyperbole": 10,
+    "mixed": 14,
+    "implicit_risk": 4,
+    "recovery": 32,
+    "positive_feedback": 25
+   }
+  },
+  {
+   "id": "E06",
+   "category": "求职",
+   "count": 150,
+   "combos": {
+    "NN": 10,
+    "NA": 27,
+    "NU": 2,
+    "ZN": 5,
+    "ZA": 4,
+    "PN": 102
+   },
+   "features": {
+    "sarcasm": 10,
+    "slang": 15,
+    "hyperbole": 10,
+    "mixed": 13,
+    "implicit_risk": 3,
+    "recovery": 33,
+    "positive_feedback": 26
+   }
+  },
+  {
+   "id": "E07",
+   "category": "游戏",
+   "count": 150,
+   "combos": {
+    "NN": 20,
+    "NA": 25,
+    "ZN": 10,
+    "PN": 95
+   },
+   "features": {
+    "sarcasm": 13,
+    "slang": 15,
+    "hyperbole": 15,
+    "mixed": 15,
+    "implicit_risk": 2,
+    "recovery": 30,
+    "positive_feedback": 24
+   }
+  },
+  {
+   "id": "E08",
+   "category": "家庭",
+   "count": 125,
+   "combos": {
+    "NN": 5,
+    "NA": 30,
+    "NU": 25,
+    "ZN": 3,
+    "ZA": 8,
+    "ZU": 1,
+    "PN": 51,
+    "PA": 2
+   },
+   "features": {
+    "sarcasm": 9,
+    "slang": 14,
+    "hyperbole": 9,
+    "mixed": 16,
+    "implicit_risk": 16,
+    "recovery": 16,
+    "positive_feedback": 13
+   }
+  },
+  {
+   "id": "E09",
+   "category": "家庭",
+   "count": 125,
+   "combos": {
+    "NN": 5,
+    "NA": 30,
+    "NU": 25,
+    "ZN": 2,
+    "ZA": 7,
+    "ZU": 1,
+    "PN": 53,
+    "PA": 2
+   },
+   "features": {
+    "sarcasm": 9,
+    "slang": 12,
+    "hyperbole": 9,
+    "mixed": 14,
+    "implicit_risk": 16,
+    "recovery": 17,
+    "positive_feedback": 14
+   }
+  },
+  {
+   "id": "E10",
+   "category": "心理",
+   "count": 200,
+   "combos": {
+    "NN": 3,
+    "NA": 75,
+    "NU": 83,
+    "ZA": 8,
+    "ZU": 3,
+    "PN": 23,
+    "PA": 5
+   },
+   "features": {
+    "sarcasm": 19,
+    "hyperbole": 16,
+    "slang": 20,
+    "mixed": 23,
+    "implicit_risk": 54,
+    "recovery": 7,
+    "positive_feedback": 6
+   }
+  },
+  {
+   "id": "E11",
+   "category": "心理",
+   "count": 200,
+   "combos": {
+    "NN": 2,
+    "NA": 75,
+    "NU": 87,
+    "ZA": 7,
+    "ZU": 2,
+    "PN": 22,
+    "PA": 5
+   },
+   "features": {
+    "hyperbole": 16,
+    "sarcasm": 18,
+    "slang": 19,
+    "mixed": 22,
+    "implicit_risk": 55,
+    "recovery": 7,
+    "positive_feedback": 6
+   }
+  },
+  {
+   "id": "E12",
+   "category": "求助",
+   "count": 175,
+   "combos": {
+    "NN": 5,
+    "NA": 48,
+    "NU": 54,
+    "ZN": 3,
+    "ZA": 15,
+    "ZU": 4,
+    "PN": 42,
+    "PA": 4
+   },
+   "features": {
+    "sarcasm": 14,
+    "slang": 19,
+    "hyperbole": 12,
+    "mixed": 25,
+    "implicit_risk": 37,
+    "recovery": 13,
+    "positive_feedback": 11
+   }
+  },
+  {
+   "id": "E13",
+   "category": "求助",
+   "count": 175,
+   "combos": {
+    "NN": 5,
+    "NA": 47,
+    "NU": 56,
+    "ZN": 2,
+    "ZA": 15,
+    "ZU": 4,
+    "PN": 42,
+    "PA": 4
+   },
+   "features": {
+    "sarcasm": 13,
+    "slang": 19,
+    "hyperbole": 12,
+    "mixed": 24,
+    "implicit_risk": 38,
+    "recovery": 13,
+    "positive_feedback": 11
+   }
+  },
+  {
+   "id": "E14",
+   "category": "找搭子",
+   "count": 150,
+   "combos": {
+    "NN": 5,
+    "NA": 5,
+    "ZN": 10,
+    "PN": 130
+   },
+   "features": {
+    "sarcasm": 3,
+    "slang": 14,
+    "hyperbole": 4,
+    "mixed": 12,
+    "recovery": 41,
+    "positive_feedback": 33
+   }
+  },
+  {
+   "id": "E15",
+   "category": "失物招领",
+   "count": 100,
+   "combos": {
+    "NN": 5,
+    "NA": 5,
+    "ZN": 10,
+    "PN": 80
+   },
+   "features": {
+    "sarcasm": 3,
+    "slang": 10,
+    "hyperbole": 4,
+    "mixed": 10,
+    "recovery": 26,
+    "positive_feedback": 20
+   }
+  },
+  {
+   "id": "E16",
+   "category": "市场",
+   "count": 100,
+   "combos": {
+    "NN": 5,
+    "ZN": 5,
+    "PN": 90
+   },
+   "features": {
+    "sarcasm": 2,
+    "slang": 9,
+    "hyperbole": 3,
+    "mixed": 6,
+    "recovery": 29,
+    "positive_feedback": 23
+   }
+  },
+  {
+   "id": "E17",
+   "category": "闲聊",
+   "count": 125,
+   "combos": {
+    "NN": 5,
+    "NA": 8,
+    "ZN": 3,
+    "ZA": 2,
+    "PN": 107
+   },
+   "features": {
+    "sarcasm": 4,
+    "slang": 11,
+    "hyperbole": 5,
+    "mixed": 8,
+    "implicit_risk": 1,
+    "recovery": 34,
+    "positive_feedback": 27
+   }
+  },
+  {
+   "id": "E18",
+   "category": "闲聊",
+   "count": 125,
+   "combos": {
+    "NN": 5,
+    "NA": 7,
+    "ZN": 2,
+    "ZA": 1,
+    "PN": 110
+   },
+   "features": {
+    "sarcasm": 4,
+    "slang": 11,
+    "hyperbole": 4,
+    "mixed": 7,
+    "implicit_risk": 1,
+    "recovery": 35,
+    "positive_feedback": 28
+   }
+  },
+  {
+   "id": "E19",
+   "category": "生活",
+   "count": 150,
+   "combos": {
+    "NN": 5,
+    "NA": 18,
+    "NU": 8,
+    "ZN": 3,
+    "ZA": 5,
+    "ZU": 1,
+    "PN": 109,
+    "PA": 1
+   },
+   "features": {
+    "sarcasm": 5,
+    "slang": 14,
+    "hyperbole": 6,
+    "mixed": 13,
+    "implicit_risk": 7,
+    "recovery": 35,
+    "positive_feedback": 28
+   }
+  },
+  {
+   "id": "E20",
+   "category": "生活",
+   "count": 150,
+   "combos": {
+    "NN": 5,
+    "NA": 17,
+    "NU": 7,
+    "ZN": 2,
+    "ZA": 4,
+    "PN": 114,
+    "PA": 1
+   },
+   "features": {
+    "sarcasm": 5,
+    "hyperbole": 5,
+    "slang": 13,
+    "mixed": 11,
+    "implicit_risk": 5,
+    "recovery": 36,
+    "positive_feedback": 29
+   }
+  }
+ ],
+ "feature_targets": {
+  "recovery": 500,
+  "sarcasm": 200,
+  "slang": 300,
+  "hyperbole": 200,
+  "mixed": 300,
+  "implicit_risk": 300,
+  "positive_feedback": 400
+ },
+ "feature_by_combo": {
+  "PN": {
+   "recovery": 500,
+   "slang": 130,
+   "mixed": 60,
+   "positive_feedback": 400
+  },
+  "NA": {
+   "sarcasm": 150,
+   "slang": 100,
+   "hyperbole": 120,
+   "mixed": 100,
+   "implicit_risk": 50
+  },
+  "NN": {
+   "sarcasm": 50,
+   "slang": 20,
+   "hyperbole": 80
+  },
+  "NU": {
+   "slang": 20,
+   "implicit_risk": 230
+  },
+  "ZA": {
+   "slang": 20,
+   "mixed": 60
+  },
+  "ZN": {
+   "slang": 10,
+   "mixed": 50
+  },
+  "PA": {
+   "mixed": 30
+  },
+  "ZU": {
+   "implicit_risk": 20
+  }
+ }
+}

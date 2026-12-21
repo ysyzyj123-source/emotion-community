@@ -1,0 +1,87 @@
+{"text":"今天是我二十岁生日，一个祝福都没收到，我买了块小蛋糕自己在操场吃，许愿是能消失就好了。","category":"求助","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"我们班有人传我偷东西，我解释了很多次没人信，被孤立得我喘不上气，想结束一切。","category":"求助","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"我知道这样很自私，但我真的不想给家里添负担了，我要是没来过就好了。","category":"求助","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"刚做完心理咨询出来，老师说我有中度抑郁，开了药，可我还是觉得好不了，想放弃自己。","category":"求助","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"哭到三点，不想活的念头又来了。","category":"求助","sentiment":"negative","emergency":"urgent","features":[]}
+{"text": "我知道很多人比我难，我不该这么矫情。可我每天一睁眼就希望自己别再醒来，昨晚甚至认真想过结束自己的生命。我是不是很对不起爸妈？有没有人能告诉我，这种状态还能怎么救？", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text": "兼职两个月的工资被老板一直拖着，今天去要还被当众骂了一顿。我走回学校的路上越想越觉得活着没意思，刚才甚至冒出想伤害自己的念头。我好累，谁能陪我说说话？", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": []}
+{"text": "导师说课题再没进展就别读了，可我已经熬了不知道多少个通宵。今天坐在实验楼门口，我第一次认真想：也许死掉就都不用面对了。我真的不想放弃，可我撑得好累，有人能帮帮我吗？", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": []}
+{"text": "室友都回家过周末了，我一个人在寝室突然心慌得厉害，手一直在抖。刚才我甚至想，如果今晚就这么死掉，会不会明天都没人发现。真的有人能回我一句吗？我好怕。", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text": "一直以为自己扛得住，今天在地铁上却莫名其妙哭到停不下来。回到宿舍我把自己锁起来，脑子里第一次清楚地冒出“不想活了”的念头。我不知道该找谁，能有人回我一下吗？", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text": "刷到同学晒offer，我直接破防到凌晨，越想越觉得自己是个废物，emo得整个人都麻了。刚才躺在床上，脑子里反复冒出不想活了的念头。真的绷不住了，有没有人能拉我一把？", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": ["slang", "implicit_risk"]}
+{"text": "我好像真的不适合读研，文献看不进去，实验也做不出来。可今天听说延毕时，我又害怕得整晚睡不着，一边想结束自己的生命一了百了，一边又拼命想留住这几年。真的好矛盾，我到底该怎么办？", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": ["mixed"]}
+{"text": "最好的朋友把我的秘密全说了出去，现在全班都在背后议论我。我躲在被子里想，是不是只有我死了他们才会闭嘴。可我又好不甘心，谁能陪陪我？我真的很怕自己会伤害自己。", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text": "别来找我了，我想一个人静一静。其实我已经认真想好要结束这一切了，只是不知道该怎么开口告别。等你们看到这条消息，别难过，对不起。", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text":"深更半夜给我妈发了句“妈，对不起”，她立刻打过来，我挂了，我真的不知道该怎么开口。","category":"求助","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text": "老师让我明天去办公室，说我状态很不对劲。其实我早就不想活了，昨晚把最坏的结果都想了一遍，甚至希望明天不用再去。终于有人问起，我却不知道怎么开口，能教教我吗？", "category": "求助", "sentiment": "negative", "emergency": "urgent", "features": ["implicit_risk"]}
+{"text":"今天又控制不住想伤害自己，过后很后悔，我是不是真的病了。","category":"求助","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"答辩被老师批得体无完肤，说这种水平也敢来，我回到自习室坐了很久，脑子里全是结束的念头。","category":"求助","sentiment":"negative","emergency":"urgent","features":[]}
+{"text":"谁能告诉我，一直觉得自己是累赘该怎么办，我真的好想放过他们，也放过自己。","category":"求助","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"谢谢大家，我撑不下去了。","category":"求助","sentiment":"negative","emergency":"urgent","features":["implicit_risk"]}
+{"text":"请问二教到实验楼怎么走最近？导航说要绕一大圈。","category":"求助","sentiment":"neutral","emergency":"normal","features":[]}
+{"text":"校园卡丢了，补办带啥？","category":"求助","sentiment":"neutral","emergency":"normal","features":[]}
+{"text":"室友这两天一直不怎么吃东西，问她只说没胃口，晚上还偷偷哭。今天我给她带了粥，她勉强喝了两口就说想睡，我不知道该不该告诉辅导员，看着她瘦了一圈的脸，我有点担心。","category":"求助","sentiment":"neutral","emergency":"attention","features":[]}
+{"text":"隔壁班有个同学已经一周没来上课，群里@他也不回，辅导员说正联系他家里人。","category":"求助","sentiment":"neutral","emergency":"attention","features":[]}
+{"text":"朋友昨晚发了句“不知道还能坚持多久”又删了，我有点担心。","category":"求助","sentiment":"neutral","emergency":"attention","features":["implicit_risk"]}
+{"text":"朋友说她最近每天到凌晨四点才睡得着，白天还要实习，我劝她去看看，她说没事。","category":"求助","sentiment":"neutral","emergency":"attention","features":[]}
+{"text":"她朋友圈清空了，我有点慌。","category":"求助","sentiment":"neutral","emergency":"attention","features":[]}
+{"text":"同桌连续两次模考都掉出一百名，今天在座位上一言不发，叫他也不应。","category":"求助","sentiment":"neutral","emergency":"attention","features":[]}
+{"text":"室友把药盒藏起来了，只说是维生素，我瞄到是抗抑郁的药，不知道该不该问。","category":"求助","sentiment":"neutral","emergency":"attention","features":[]}
+{"text":"妈妈打电话说爸爸最近总咳嗽还不肯去医院，我在学校干着急，不知道怎么劝。他这人一辈子要强，去年体检就没去，我怕再拖下去更麻烦，我妈在电话那头直叹气，我周末想回去一趟。","category":"求助","sentiment":"neutral","emergency":"attention","features":[]}
+{"text":"听室友说她们专业有个男生这学期几乎不参加活动，天天一个人泡自习室到闭馆。","category":"求助","sentiment":"neutral","emergency":"attention","features":[]}
+{"text":"室友一天只吃一顿，劝不动。","category":"求助","sentiment":"neutral","emergency":"attention","features":[]}
+{"text":"班委说我们班这学期已经有三个同学申请缓考，都是因为身体或情绪原因。","category":"求助","sentiment":"neutral","emergency":"attention","features":[]}
+{"text":"好朋友跟家里闹翻了，这周一直住在校外的小旅馆，也不肯来我这住。我去给她送过一次换洗衣服，她开门时眼睛都是肿的，问她什么都不说，我有点放心不下。","category":"求助","sentiment":"neutral","emergency":"attention","features":[]}
+{"text":"室友总把自己关在阳台打电话，声音很低，回来眼睛红红的，问只说没事。","category":"求助","sentiment":"neutral","emergency":"attention","features":[]}
+{"text":"室友昨天还拿了奖学金请我们喝奶茶，今天就哭着说自己不配，我不知哪个才是真的她。","category":"求助","sentiment":"neutral","emergency":"attention","features":["mixed"]}
+{"text":"朋友考过教资开心得请我吃饭，没两天又焦虑找不到工作，拉着我聊到半夜。","category":"求助","sentiment":"neutral","emergency":"attention","features":["mixed"]}
+{"text":"我室友刚给我发消息说“真的撑不下去了”，再打电话就没人接。我现在在宿舍楼下，门从里面反锁着，敲了半天也没动静，我该怎么办啊。我手一直在抖，心慌得厉害。","category":"求助","sentiment":"neutral","emergency":"urgent","features":["implicit_risk"]}
+{"text":"我同学刚刚在群里发了句“我不想活了，谢谢大家”，然后就退群了，我们几个正在找他。","category":"求助","sentiment":"neutral","emergency":"urgent","features":[]}
+{"text":"男朋友今晚突然跟我说“如果明天不用醒来就好了”，然后一直不回消息，我该怎么办。","category":"求助","sentiment":"neutral","emergency":"urgent","features":["implicit_risk"]}
+{"text":"刚接到我妈电话，说我表姐留了张字条就走了，手机也没带，家里现在乱成一团，亲戚都在到处找。我在学校回不去，手一直在抖，不知道该做什么。我该怎么办。","category":"求助","sentiment":"neutral","emergency":"urgent","features":[]}
+{"text":"谢谢阿姨，饭卡找到了！","category":"求助","sentiment":"positive","emergency":"normal","features":["positive_feedback"]}
+{"text":"上周还因挂科躲被子里哭，这周跟室友补了两天，错题都弄懂，心情好多了。","category":"求助","sentiment":"positive","emergency":"normal","features":["recovery","mixed"]}
+{"text":"问了三个学长终于弄明白转专业的流程，材料清单都整理好了，踏实多了。","category":"求助","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"终于拿到心仪的offer了，开心得想绕操场跑两圈，还特意去食堂加了两个菜。可一想到下个月就要搬去陌生的城市，又舍不得宿舍这帮人，晚上躺床上翻来覆去。","category":"求助","sentiment":"positive","emergency":"normal","features":["mixed"]}
+{"text":"在校园墙问哪里能修电脑，三个同学私信给我推荐，屏幕修好了，太感谢大家了。","category":"求助","sentiment":"positive","emergency":"normal","features":["positive_feedback"]}
+{"text":"图书馆四楼靠窗的位置今天居然空着，晒着太阳背完了整章毛概，幸福感爆棚。","category":"求助","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"高数期末居然考了78！对完答案直接笑出声，这门课算是被我拿捏了。","category":"求助","sentiment":"positive","emergency":"normal","features":["slang"]}
+{"text":"和室友把话说开了，虽然还有点尴尬，但至少不用再冷战，心里松快不少。","category":"求助","sentiment":"positive","emergency":"normal","features":["mixed"]}
+{"text":"失恋那阵子天天不想起床，饭也吃不下，课也听不进去。现在能按时吃早饭、去操场跑两圈了，虽然路过以前一起走的路偶尔还会难过，但我知道自己在慢慢变好。","category":"求助","sentiment":"positive","emergency":"normal","features":["recovery"]}
+{"text":"选课系统卡了一周，今天教务处老师两句话就帮我改好了，态度还特别好，谢谢老师。","category":"求助","sentiment":"positive","emergency":"normal","features":["positive_feedback"]}
+{"text":"在校门口迷路，一个骑车的学姐直接把我带到教学楼，还怕我迟到，好人真多。","category":"求助","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"抢到最后一节羽毛球课，还认识了超会打的搭子，这波血赚。","category":"求助","sentiment":"positive","emergency":"normal","features":["slang"]}
+{"text":"耳机找回来了，感动！","category":"求助","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"复查医生说我指标好很多了，药可以慢慢减，走出校医院的时候觉得天都亮了一点。上个月我还整夜整夜睡不着，现在终于敢跟家里说“我最近还行”了，谢谢医生。","category":"求助","sentiment":"positive","emergency":"normal","features":["recovery","positive_feedback"]}
+{"text":"今天鼓起勇气在班会上做了汇报，手心全是汗，但讲完大家都鼓掌了，原来我没那么差。","category":"求助","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"答辩顺利通过，挺高兴，可优秀名单里没有我，还是有点失落，也算圆满啦。","category":"求助","sentiment":"positive","emergency":"normal","features":["mixed"]}
+{"text":"室友教我做了第一道番茄炒蛋，虽然糊了一半，但自己做的还挺好吃，以后能养活自己了。","category":"求助","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"凌晨发烧给室友发消息，她二话不说陪我去急诊，还帮我带了粥，真的谢谢她。","category":"求助","sentiment":"positive","emergency":"normal","features":["positive_feedback"]}
+{"text":"导师说我论文初稿有进步，让我再润色一下，开心到飞起，立马去吃顿好的犒劳自己。","category":"求助","sentiment":"positive","emergency":"normal","features":["hyperbole"]}
+{"text":"下雨没带伞，在楼下便利店门口发愁，一个不认识的男生把伞借给我，还说不急着还。","category":"求助","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"上周崩溃到想退学，这两天把课表重新排了，跟辅导员聊完感觉有方向了，想再试试看。","category":"求助","sentiment":"positive","emergency":"normal","features":["recovery"]}
+{"text":"体育课测完一千米，本来以为要挂，结果跑了四分零五，及格了！晚上奖励自己一杯奶茶。","category":"求助","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"落下三周的课都不敢去问老师，怕被嫌弃。结果老师不但没说我，还约我答疑了一小时，把整理好的笔记也给了我，说“不懂再来”。那一刻真的想哭，太感动了。","category":"求助","sentiment":"positive","emergency":"normal","features":["positive_feedback"]}
+{"text":"今天在食堂帮一个女生捡了掉地上的校园卡，她连说了三声谢谢，我居然开心了一下午。","category":"求助","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"寝室拼了个小冰箱，爽！","category":"求助","sentiment":"positive","emergency":"normal","features":["slang"]}
+{"text":"给爸妈打了视频，说了最近考试的压力，本来准备好挨一顿数落，他们却只是让我慢慢来，问我钱够不够花。挂了电话感觉被充了电，今晚应该能睡个好觉了。真的谢谢他们。","category":"求助","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"挂科补考过了！从考场出来腿都是软的，但今晚终于能睡个踏实觉了。","category":"求助","sentiment":"positive","emergency":"normal","features":["recovery"]}
+{"text":"跟着室友夜跑了一周，今天上秤轻了三斤，而且心情莫名变好了。","category":"求助","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"高数擦线过了，庆幸得想哭，可看到室友挂了的表情又高兴不起来，把笔记借给她了。","category":"求助","sentiment":"positive","emergency":"normal","features":["mixed"]}
+{"text":"表白被拒后是室友拉着我出去吃烧烤，听我哭了一路，谢谢她们，我好像没那么难受了。","category":"求助","sentiment":"positive","emergency":"normal","features":["positive_feedback"]}
+{"text":"弄丢的U盘被隔壁班同学捡到还给我了，里面是明天的答辩PPT，我差点给他跪下。","category":"求助","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"闲鱼五十块淘到真题，卖家还送笔记，绝绝子。","category":"求助","sentiment":"positive","emergency":"normal","features":["slang"]}
+{"text":"分手一个月，今天第一次路过那家奶茶店没心酸，还给自己买了一杯，好像真的走出来了。","category":"求助","sentiment":"positive","emergency":"normal","features":["recovery","mixed"]}
+{"text":"体测八百米跑进四分，激动得快原地起飞，这半年夜跑真没白跑。","category":"求助","sentiment":"positive","emergency":"normal","features":["hyperbole"]}
+{"text":"校医院看牙，本来怕得要命，医生边弄边跟我聊天，居然一点不疼，比想象中顺利多了。","category":"求助","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"第一次投简历就收到面试邀约，感觉被幸运砸中，冲就完了。","category":"求助","sentiment":"positive","emergency":"normal","features":["slang"]}
+{"text":"拿到奖学金请家里吃了顿饭，我妈笑得合不拢嘴，可我知道这点钱离学费还差一大截，心里有点沉。","category":"求助","sentiment":"positive","emergency":"normal","features":["mixed"]}
+{"text":"谢谢室友这几天的陪伴，我从一想到论文就手抖，到现在能平静地改完了，状态回来了不少。昨天还跟她一起去操场走了三圈，吹了吹风，感觉日子没那么难熬了。","category":"求助","sentiment":"positive","emergency":"normal","features":["recovery","positive_feedback"]}
+{"text":"计算机二级过了，值了！","category":"求助","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"今天小组汇报我们组拿了最高分，组长请喝奶茶，被认可的感觉真好。","category":"求助","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"上岸啦！手都在抖。","category":"求助","sentiment":"positive","emergency":"normal","features":["slang"]}
+{"text":"之前一直不敢开口问路的我，今天主动找保安大叔问到了报告厅，还被他夸有礼貌，开心。","category":"求助","sentiment":"positive","emergency":"normal","features":[]}
+{"text":"谢谢大家关心，我已经好多了，可一到晚上还是会突然心慌，睡不着的时候还是想哭。","category":"求助","sentiment":"positive","emergency":"attention","features":["recovery","mixed","positive_feedback"]}
+{"text":"拿到offer很开心，可一想到要离开家去那么远的地方，就焦虑得整晚睡不着，又不敢跟爸妈说，怕他们觉得我不懂事。白天跟他们说的时候还装作很轻松。","category":"求助","sentiment":"positive","emergency":"attention","features":["mixed"]}
+{"text":"咨询了三次，终于能笑着讲起以前的事了，虽然偶尔还会低落，但谢谢咨询师一直没放弃我。走出咨询室的时候雨刚停，我抬头看了眼太阳，觉得还能继续试试。","category":"求助","sentiment":"positive","emergency":"attention","features":["recovery","mixed","positive_feedback"]}
+{"text":"补考过了，也跟室友和好了，本来该高兴的，可心里还是空落落的，总怕哪天又回到最差的时候。","category":"求助","sentiment":"positive","emergency":"attention","features":["mixed"]}
