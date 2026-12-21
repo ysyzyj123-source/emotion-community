@@ -42,3 +42,13 @@ def vectors(texts):
         x = encoder().encode(texts, batch_size=64, normalize_embeddings=True, show_progress_bar=False)
         np.save(cache, x)
     return np.load(cache)
+
+def examples():
+    posts = {r['id']: r['text'] for r in read(CAMPUS / '类校园语料13400.jsonl')}
+    rows = []
+    for line in (HERE / 'examples.txt').read_text(encoding='utf8').splitlines():
+        ident, data = line.split(' ', 1)
+        query, neutral, kind, hostile = data.split('|')
+        rows.append((ident, posts[ident], query, (neutral, kind, hostile)))
+    assert len(set(r[0] for r in rows)) == len(rows) == 48
+    return rows
