@@ -1,0 +1,681 @@
+{
+ "total": 10400,
+ "shard_count": 45,
+ "shards": [
+  {
+   "id": "S01",
+   "category": "学业",
+   "count": 260,
+   "sentiment": {
+    "negative": 143,
+    "neutral": 78,
+    "positive": 39
+   },
+   "emergency": {
+    "normal": 223,
+    "attention": 33,
+    "urgent": 4
+   }
+  },
+  {
+   "id": "S02",
+   "category": "学业",
+   "count": 260,
+   "sentiment": {
+    "negative": 143,
+    "neutral": 78,
+    "positive": 39
+   },
+   "emergency": {
+    "normal": 223,
+    "attention": 33,
+    "urgent": 4
+   }
+  },
+  {
+   "id": "S03",
+   "category": "学业",
+   "count": 260,
+   "sentiment": {
+    "negative": 143,
+    "neutral": 78,
+    "positive": 39
+   },
+   "emergency": {
+    "normal": 224,
+    "attention": 32,
+    "urgent": 4
+   }
+  },
+  {
+   "id": "S04",
+   "category": "学业",
+   "count": 260,
+   "sentiment": {
+    "negative": 143,
+    "neutral": 78,
+    "positive": 39
+   },
+   "emergency": {
+    "normal": 224,
+    "attention": 32,
+    "urgent": 4
+   }
+  },
+  {
+   "id": "S05",
+   "category": "学业",
+   "count": 260,
+   "sentiment": {
+    "negative": 143,
+    "neutral": 78,
+    "positive": 39
+   },
+   "emergency": {
+    "normal": 224,
+    "attention": 32,
+    "urgent": 4
+   }
+  },
+  {
+   "id": "S06",
+   "category": "恋爱",
+   "count": 250,
+   "sentiment": {
+    "negative": 138,
+    "neutral": 62,
+    "positive": 50
+   },
+   "emergency": {
+    "normal": 215,
+    "attention": 30,
+    "urgent": 5
+   }
+  },
+  {
+   "id": "S07",
+   "category": "恋爱",
+   "count": 250,
+   "sentiment": {
+    "negative": 138,
+    "neutral": 62,
+    "positive": 50
+   },
+   "emergency": {
+    "normal": 215,
+    "attention": 30,
+    "urgent": 5
+   }
+  },
+  {
+   "id": "S08",
+   "category": "恋爱",
+   "count": 250,
+   "sentiment": {
+    "negative": 137,
+    "neutral": 63,
+    "positive": 50
+   },
+   "emergency": {
+    "normal": 215,
+    "attention": 30,
+    "urgent": 5
+   }
+  },
+  {
+   "id": "S09",
+   "category": "恋爱",
+   "count": 250,
+   "sentiment": {
+    "negative": 137,
+    "neutral": 63,
+    "positive": 50
+   },
+   "emergency": {
+    "normal": 215,
+    "attention": 30,
+    "urgent": 5
+   }
+  },
+  {
+   "id": "S10",
+   "category": "求职",
+   "count": 225,
+   "sentiment": {
+    "negative": 124,
+    "neutral": 67,
+    "positive": 34
+   },
+   "emergency": {
+    "normal": 197,
+    "attention": 25,
+    "urgent": 3
+   }
+  },
+  {
+   "id": "S11",
+   "category": "求职",
+   "count": 225,
+   "sentiment": {
+    "negative": 124,
+    "neutral": 67,
+    "positive": 34
+   },
+   "emergency": {
+    "normal": 198,
+    "attention": 25,
+    "urgent": 2
+   }
+  },
+  {
+   "id": "S12",
+   "category": "求职",
+   "count": 225,
+   "sentiment": {
+    "negative": 124,
+    "neutral": 67,
+    "positive": 34
+   },
+   "emergency": {
+    "normal": 198,
+    "attention": 25,
+    "urgent": 2
+   }
+  },
+  {
+   "id": "S13",
+   "category": "求职",
+   "count": 225,
+   "sentiment": {
+    "negative": 123,
+    "neutral": 69,
+    "positive": 33
+   },
+   "emergency": {
+    "normal": 199,
+    "attention": 24,
+    "urgent": 2
+   }
+  },
+  {
+   "id": "S14",
+   "category": "游戏",
+   "count": 234,
+   "sentiment": {
+    "negative": 117,
+    "neutral": 89,
+    "positive": 28
+   },
+   "emergency": {
+    "normal": 217,
+    "attention": 17,
+    "urgent": 0
+   }
+  },
+  {
+   "id": "S15",
+   "category": "游戏",
+   "count": 233,
+   "sentiment": {
+    "negative": 117,
+    "neutral": 88,
+    "positive": 28
+   },
+   "emergency": {
+    "normal": 217,
+    "attention": 16,
+    "urgent": 0
+   }
+  },
+  {
+   "id": "S16",
+   "category": "游戏",
+   "count": 233,
+   "sentiment": {
+    "negative": 116,
+    "neutral": 89,
+    "positive": 28
+   },
+   "emergency": {
+    "normal": 217,
+    "attention": 16,
+    "urgent": 0
+   }
+  },
+  {
+   "id": "S17",
+   "category": "家庭",
+   "count": 234,
+   "sentiment": {
+    "negative": 129,
+    "neutral": 58,
+    "positive": 47
+   },
+   "emergency": {
+    "normal": 196,
+    "attention": 33,
+    "urgent": 5
+   }
+  },
+  {
+   "id": "S18",
+   "category": "家庭",
+   "count": 233,
+   "sentiment": {
+    "negative": 128,
+    "neutral": 58,
+    "positive": 47
+   },
+   "emergency": {
+    "normal": 195,
+    "attention": 33,
+    "urgent": 5
+   }
+  },
+  {
+   "id": "S19",
+   "category": "家庭",
+   "count": 233,
+   "sentiment": {
+    "negative": 128,
+    "neutral": 59,
+    "positive": 46
+   },
+   "emergency": {
+    "normal": 197,
+    "attention": 32,
+    "urgent": 4
+   }
+  },
+  {
+   "id": "S20",
+   "category": "心理",
+   "count": 220,
+   "sentiment": {
+    "negative": 176,
+    "neutral": 22,
+    "positive": 22
+   },
+   "emergency": {
+    "normal": 149,
+    "attention": 60,
+    "urgent": 11
+   }
+  },
+  {
+   "id": "S21",
+   "category": "心理",
+   "count": 220,
+   "sentiment": {
+    "negative": 176,
+    "neutral": 22,
+    "positive": 22
+   },
+   "emergency": {
+    "normal": 149,
+    "attention": 60,
+    "urgent": 11
+   }
+  },
+  {
+   "id": "S22",
+   "category": "心理",
+   "count": 220,
+   "sentiment": {
+    "negative": 176,
+    "neutral": 22,
+    "positive": 22
+   },
+   "emergency": {
+    "normal": 150,
+    "attention": 59,
+    "urgent": 11
+   }
+  },
+  {
+   "id": "S23",
+   "category": "心理",
+   "count": 220,
+   "sentiment": {
+    "negative": 176,
+    "neutral": 22,
+    "positive": 22
+   },
+   "emergency": {
+    "normal": 150,
+    "attention": 59,
+    "urgent": 11
+   }
+  },
+  {
+   "id": "S24",
+   "category": "心理",
+   "count": 220,
+   "sentiment": {
+    "negative": 176,
+    "neutral": 22,
+    "positive": 22
+   },
+   "emergency": {
+    "normal": 150,
+    "attention": 59,
+    "urgent": 11
+   }
+  },
+  {
+   "id": "S25",
+   "category": "求助",
+   "count": 225,
+   "sentiment": {
+    "negative": 113,
+    "neutral": 78,
+    "positive": 34
+   },
+   "emergency": {
+    "normal": 175,
+    "attention": 41,
+    "urgent": 9
+   }
+  },
+  {
+   "id": "S26",
+   "category": "求助",
+   "count": 225,
+   "sentiment": {
+    "negative": 113,
+    "neutral": 78,
+    "positive": 34
+   },
+   "emergency": {
+    "normal": 175,
+    "attention": 41,
+    "urgent": 9
+   }
+  },
+  {
+   "id": "S27",
+   "category": "求助",
+   "count": 225,
+   "sentiment": {
+    "negative": 112,
+    "neutral": 79,
+    "positive": 34
+   },
+   "emergency": {
+    "normal": 176,
+    "attention": 40,
+    "urgent": 9
+   }
+  },
+  {
+   "id": "S28",
+   "category": "求助",
+   "count": 225,
+   "sentiment": {
+    "negative": 112,
+    "neutral": 80,
+    "positive": 33
+   },
+   "emergency": {
+    "normal": 176,
+    "attention": 40,
+    "urgent": 9
+   }
+  },
+  {
+   "id": "S29",
+   "category": "找搭子",
+   "count": 200,
+   "sentiment": {
+    "negative": 20,
+    "neutral": 160,
+    "positive": 20
+   },
+   "emergency": {
+    "normal": 200,
+    "attention": 0,
+    "urgent": 0
+   }
+  },
+  {
+   "id": "S30",
+   "category": "找搭子",
+   "count": 200,
+   "sentiment": {
+    "negative": 20,
+    "neutral": 160,
+    "positive": 20
+   },
+   "emergency": {
+    "normal": 200,
+    "attention": 0,
+    "urgent": 0
+   }
+  },
+  {
+   "id": "S31",
+   "category": "找搭子",
+   "count": 200,
+   "sentiment": {
+    "negative": 20,
+    "neutral": 160,
+    "positive": 20
+   },
+   "emergency": {
+    "normal": 200,
+    "attention": 0,
+    "urgent": 0
+   }
+  },
+  {
+   "id": "S32",
+   "category": "找搭子",
+   "count": 200,
+   "sentiment": {
+    "negative": 20,
+    "neutral": 160,
+    "positive": 20
+   },
+   "emergency": {
+    "normal": 200,
+    "attention": 0,
+    "urgent": 0
+   }
+  },
+  {
+   "id": "S33",
+   "category": "失物招领",
+   "count": 200,
+   "sentiment": {
+    "negative": 70,
+    "neutral": 110,
+    "positive": 20
+   },
+   "emergency": {
+    "normal": 190,
+    "attention": 10,
+    "urgent": 0
+   }
+  },
+  {
+   "id": "S34",
+   "category": "失物招领",
+   "count": 200,
+   "sentiment": {
+    "negative": 70,
+    "neutral": 110,
+    "positive": 20
+   },
+   "emergency": {
+    "normal": 190,
+    "attention": 10,
+    "urgent": 0
+   }
+  },
+  {
+   "id": "S35",
+   "category": "失物招领",
+   "count": 200,
+   "sentiment": {
+    "negative": 70,
+    "neutral": 110,
+    "positive": 20
+   },
+   "emergency": {
+    "normal": 190,
+    "attention": 10,
+    "urgent": 0
+   }
+  },
+  {
+   "id": "S36",
+   "category": "市场",
+   "count": 234,
+   "sentiment": {
+    "negative": 24,
+    "neutral": 186,
+    "positive": 24
+   },
+   "emergency": {
+    "normal": 234,
+    "attention": 0,
+    "urgent": 0
+   }
+  },
+  {
+   "id": "S37",
+   "category": "市场",
+   "count": 233,
+   "sentiment": {
+    "negative": 23,
+    "neutral": 187,
+    "positive": 23
+   },
+   "emergency": {
+    "normal": 233,
+    "attention": 0,
+    "urgent": 0
+   }
+  },
+  {
+   "id": "S38",
+   "category": "市场",
+   "count": 233,
+   "sentiment": {
+    "negative": 23,
+    "neutral": 187,
+    "positive": 23
+   },
+   "emergency": {
+    "normal": 233,
+    "attention": 0,
+    "urgent": 0
+   }
+  },
+  {
+   "id": "S39",
+   "category": "闲聊",
+   "count": 234,
+   "sentiment": {
+    "negative": 94,
+    "neutral": 105,
+    "positive": 35
+   },
+   "emergency": {
+    "normal": 220,
+    "attention": 14,
+    "urgent": 0
+   }
+  },
+  {
+   "id": "S40",
+   "category": "闲聊",
+   "count": 233,
+   "sentiment": {
+    "negative": 93,
+    "neutral": 105,
+    "positive": 35
+   },
+   "emergency": {
+    "normal": 219,
+    "attention": 14,
+    "urgent": 0
+   }
+  },
+  {
+   "id": "S41",
+   "category": "闲聊",
+   "count": 233,
+   "sentiment": {
+    "negative": 93,
+    "neutral": 105,
+    "positive": 35
+   },
+   "emergency": {
+    "normal": 219,
+    "attention": 14,
+    "urgent": 0
+   }
+  },
+  {
+   "id": "S42",
+   "category": "生活",
+   "count": 250,
+   "sentiment": {
+    "negative": 75,
+    "neutral": 125,
+    "positive": 50
+   },
+   "emergency": {
+    "normal": 225,
+    "attention": 25,
+    "urgent": 0
+   }
+  },
+  {
+   "id": "S43",
+   "category": "生活",
+   "count": 250,
+   "sentiment": {
+    "negative": 75,
+    "neutral": 125,
+    "positive": 50
+   },
+   "emergency": {
+    "normal": 225,
+    "attention": 25,
+    "urgent": 0
+   }
+  },
+  {
+   "id": "S44",
+   "category": "生活",
+   "count": 250,
+   "sentiment": {
+    "negative": 75,
+    "neutral": 125,
+    "positive": 50
+   },
+   "emergency": {
+    "normal": 225,
+    "attention": 25,
+    "urgent": 0
+   }
+  },
+  {
+   "id": "S45",
+   "category": "生活",
+   "count": 250,
+   "sentiment": {
+    "negative": 75,
+    "neutral": 125,
+    "positive": 50
+   },
+   "emergency": {
+    "normal": 225,
+    "attention": 25,
+    "urgent": 0
+   }
+  }
+ ]
+}
