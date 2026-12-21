@@ -2,6 +2,7 @@
 
 > 结果报告：**[`results/experiment_report.md`](results/experiment_report.md)** ← 先看这个
 > 现有模型（V1/V2/V2-final/V3/V4-candidate/5051 完整链路）对比：**[`results/existing_vs_v5_report.md`](results/existing_vs_v5_report.md)**
+> 融合探索（V5-C × V3 概率平均/权重插值/决策层建议）：`results/fusion_ideas.md`
 > 实际运行配置：`results/run_config.json`
 > 结果表：`results/eval_v5_table.md`；bootstrap/混淆矩阵：`results/analysis_v5.json`
 
