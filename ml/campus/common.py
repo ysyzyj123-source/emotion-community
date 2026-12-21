@@ -1,0 +1,44 @@
+"""Shared offline corpus and local encoder for the campus experiments."""
+import json
+import hashlib
+import unicodedata
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+ML = HERE.parent
+DATA = ML / 'data'
+MODELS = DATA / 'models'
+LOCAL = MODELS / 'campus_20261221'
+LOCAL.mkdir(exist_ok=True)
+ENCODER = next((MODELS / 'hf_cache/models--shibing624--text2vec-base-chinese/snapshots').glob('183bb99*'))
+CAMPUS = DATA / '类校园语料13400'
+HUMAN = ML / 'sentiment/人工训练数据'
+
+
+def read(path):
+    return [json.loads(line) for line in path.read_text(encoding='utf8').splitlines() if line.strip()]
+
+
+def key(text):
+    return ''.join(c for c in unicodedata.normalize('NFKC', text).casefold() if c.isalnum())
+
+
+def encoder():
+    from sentence_transformers import SentenceTransformer
+    return SentenceTransformer(str(ENCODER), local_files_only=True)
+
+
+def save_report(name, report):
+    (HERE / (name + '.json')).write_text(json.dumps(report, ensure_ascii=False, indent=2,
+                                                    allow_nan=False) + '\n', encoding='utf8')
+
+
+def vectors(texts):
+    digest = hashlib.sha256(json.dumps(texts, ensure_ascii=False).encode()).hexdigest()
+    cache = LOCAL / (digest + '.npy')
+    if not cache.exists():
+        x = encoder().encode(texts, batch_size=64, normalize_embeddings=True, show_progress_bar=False)
+        np.save(cache, x)
+    return np.load(cache)
