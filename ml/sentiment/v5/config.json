@@ -1,0 +1,23 @@
+{
+  "status": "proposed_default_assumptions_not_project_decisions",
+  "seed": 42,
+  "model_name": "bert-base-chinese",
+  "max_length": 128,
+  "validation_fraction": 0.1,
+  "validation_stratify": ["sentiment", "emergency", "source"],
+  "selection_metric": "sentiment_macro_f1",
+  "epochs": 5,
+  "learning_rate": 0.00002,
+  "train_batch_size": 16,
+  "eval_batch_size": 32,
+  "weight_decay": 0.01,
+  "loss_weights": {"sentiment": 1.0, "emergency": 1.0, "valence": 0.5},
+  "versions": {
+    "V5-A": {"new_campus": 3000, "old_campus": 0, "loss_variant": "base"},
+    "V5-B": {"new_campus": 3000, "old_campus": 4000, "loss_variant": "base"},
+    "V5-C": {"new_campus": 3000, "old_campus": 4000, "loss_variant": "weighted_multitask"}
+  },
+  "old_sampling": {"seed": 42, "strata": ["sentiment", "emergency"], "rows": 4000},
+  "test_policy": "独立测试集800仅在三版本checkpoint和配置锁定后做一次最终评估；不参与训练、验证、选型或调参。",
+  "output_root": "ml/data/models/v5_experiments"
+}

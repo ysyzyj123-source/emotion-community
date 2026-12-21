@@ -1,0 +1,46 @@
+{
+  "status": "executed",
+  "date": "2026-12-21",
+  "seed": 42,
+  "base_checkpoint": "ml/data/models/multitask_bert_v3_multidomain",
+  "base_loading": "state_dict loaded with LayerNorm gamma->weight, beta->bias remap (205/205 keys matched; transformers 5.16 from_pretrained missed 50 LN params)",
+  "new_corpus": {
+    "file": "ml/data/类校园语料13400/类校园语料13400.jsonl",
+    "total": 13400,
+    "train": 12060,
+    "val": 1340,
+    "split": "train_test_split(test_size=0.1, random_state=42, stratify=sentiment x emergency)"
+  },
+  "old_corpus": {
+    "file": "ml/data/upgrade/sentiment_train.jsonl",
+    "pool": 6283,
+    "sample": 4000,
+    "sampling": "train_test_split(train_size=4000, random_state=42, stratify=sentiment x emergency)",
+    "strata": {"0_0": 1276, "0_1": 422, "0_2": 161, "1_0": 961, "2_0": 1180},
+    "emergency_loss_mask0": 1842,
+    "valence_loss_mask0": 344
+  },
+  "variants": {
+    "V5-A": {"data": "new_train only (12060)", "loss": "base: CE_s + CE_e(w=[1,2.5,4]) + 0.5*MSE_v"},
+    "V5-B": {"data": "new_train + old_4000 (16060)", "loss": "same base as V5-A"},
+    "V5-C": {
+      "data": "new_train + old_4000 (16060)",
+      "loss": "weighted_multitask",
+      "sent_class_weights": {"neg": 0.7406, "pos": 1.4226, "neu": 1.0561},
+      "emg_class_weights": {"normal": 0.4051, "attention": 2.5016, "urgent": 7.5934},
+      "valence_loss": "SmoothL1(beta=2.0)",
+      "multitask_weighting": "uncertainty weighting exp(-s_i)*L_i + s_i; s init [0, 0, ln2] (base weights 1:1:0.5); learnable"
+    }
+  },
+  "train_args": {
+    "max_length": 128, "epochs": 5, "per_device_train_batch_size": 16, "per_device_eval_batch_size": 32,
+    "learning_rate": 2e-5, "weight_decay": 0.01, "bf16": true, "seed": 42,
+    "eval_strategy": "epoch", "save_strategy": "epoch", "metric_for_best_model": "eval_sentiment_macro_f1",
+    "greater_is_better": true, "load_best_model_at_end": true, "report_to": []
+  },
+  "best_epoch_by_val_sentiment_macro_f1": {"V5-A": 5, "V5-B": 4, "V5-C": 5},
+  "test_policy": "独立测试集800 held-out; not used for training/validation/model selection; evaluated once after models & config locked",
+  "auxiliary_eval": "旧 BERT Gold 308 (only for old-ability regression check, not model selection)",
+  "eval_protocol": "raw argmax on three heads; no thresholds / risk words / LLM refiner",
+  "output_models": "ml/data/models/v5_experiments/V5-A|V5-B|V5-C"
+}
