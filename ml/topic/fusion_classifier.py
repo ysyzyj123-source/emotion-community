@@ -27,7 +27,8 @@ DEEPSEEK_SMALL_GAP = 0.05   # gap < 0.05 触发 DeepSeek
 LDA_VALID_PROB = 0.45
 LDA_VALID_GAP = 0.10
 LDA_BOOST = 0.15
-MODEL_VERSION = "topic_fusion_v3_human_lr"
+CAMPUS = os.getenv("EMPATHIA_CAMPUS_RELEASE")
+MODEL_VERSION = "topic_campus_frozen" if CAMPUS else "topic_fusion_v3_human_lr"
 
 sys.path.insert(0, os.path.dirname(__file__))
 from business_rules import detect_business
@@ -49,6 +50,10 @@ def _load_semantic():
         lr_dir = os.path.join(BASE, "data", "models", "topic_semantic_multi", "lr_v2")
         _clf = joblib.load(os.path.join(lr_dir, "clf.joblib"))
         _meta = json.load(open(os.path.join(lr_dir, "meta.json"), encoding="utf-8"))
+        if CAMPUS:
+            _clf = joblib.load(os.path.join(CAMPUS, "topic.joblib"))
+            with open(os.path.join(CAMPUS, "topic.json"), encoding="utf-8") as stream:
+                _meta = json.load(stream)
         _centroids = None
     return _sem_model, _centroids, _meta
 

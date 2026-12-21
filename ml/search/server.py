@@ -15,6 +15,7 @@ from search_engine import SearchEngine
 
 app = Flask(__name__)
 engine = SearchEngine()
+MODEL_VERSION = "search_campus_frozen" if os.getenv("EMPATHIA_CAMPUS_RELEASE") else "hybrid_search_v1"
 _reindex_lock = threading.Lock()
 _reindex_requested = False
 _reindex_running = False
@@ -31,7 +32,7 @@ def health():
     with _reindex_lock:
         state = "rebuilding" if _reindex_running else "idle"
         error = _reindex_error
-    return _ok({"status": "up", "indexed_posts": n, "version": "hybrid_search_v1",
+    return _ok({"status": "up", "indexed_posts": n, "version": MODEL_VERSION,
                 "reindex_state": state, "last_reindex_error": error})
 
 

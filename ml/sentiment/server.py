@@ -15,6 +15,7 @@
 """
 import os
 import sys
+from pathlib import Path
 
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 sys.path.append(os.path.dirname(__file__))
@@ -33,6 +34,10 @@ if os.getenv("SENTIMENT_CANDIDATE") == "v4":
     MODEL_VERSION = "v4_candidate"
     MODEL_DIR = os.path.join(BASE, "data", "models", "multitask_bert_v4_candidate")
 
+V7 = os.getenv("SENTIMENT_CANDIDATE") == "v7"
+if V7:
+    MODEL_VERSION = "v7_frozen"
+
 app = Flask(__name__)
 
 SENT_LABELS = ["负向", "正向", "中性"]
@@ -45,6 +50,12 @@ device = "cuda" if torch.cuda.is_available() else "cpu"
 
 def load_model():
     global tokenizer, model
+    if V7:
+        sys.path.insert(0, str(Path(__file__).resolve().parent / "v7"))
+        from live import Runtime
+        model = Runtime(device)
+        tokenizer = model.experts["V5-C"][0]
+        return
     config = BertConfig.from_pretrained(MODEL_DIR)
     tokenizer = AutoTokenizer.from_pretrained(MODEL_DIR)
     model = MultiTaskBert.from_pretrained(MODEL_DIR, config=config)
@@ -233,6 +244,9 @@ def predict():
 
 
 def risk_priority(probs):
+    if V7:
+        level = max(range(3), key=lambda i: probs[i])
+        return level, probs[level] if level else 1 - probs[0]
     if probs[2] >= URGENT_THRESHOLD:
         return 2, probs[2]
     if probs[1] >= ATTENTION_THRESHOLD:
@@ -266,12 +280,19 @@ def infer(text, allow_llm=False):
                        stride=48, return_overflowing_tokens=True, return_tensors="pt")
     inputs.pop("overflow_to_sample_mapping", None)
     n = len(inputs["input_ids"])
-    with torch.no_grad():
-        chunks = [model(**{k: v[i:i+8].to(device) for k, v in inputs.items()})
-                  for i in range(0, n, 8)]
-        sent_probs = torch.cat([o["sentiment_logits"] for o in chunks]).softmax(-1).mean(0)
-        valence = torch.cat([o["valence"].reshape(-1) for o in chunks]).mean().item()
-        risks = torch.cat([o["emergency_logits"] for o in chunks]).softmax(-1).tolist()
+    if V7:
+        windows = [cleaned] if n == 1 else tokenizer.batch_decode(inputs["input_ids"], skip_special_tokens=True)
+        results = [model.predict(windows[i:i+8]) for i in range(0, n, 8)]
+        sent_probs = torch.as_tensor([row.tolist() for s, _, _ in results for row in s]).mean(0)
+        valence = sum(float(v.sum()) for _, _, v in results) / n
+        risks = [row.tolist() for _, e, _ in results for row in e]
+    else:
+        with torch.no_grad():
+            chunks = [model(**{k: v[i:i+8].to(device) for k, v in inputs.items()})
+                      for i in range(0, n, 8)]
+            sent_probs = torch.cat([o["sentiment_logits"] for o in chunks]).softmax(-1).mean(0)
+            valence = torch.cat([o["valence"].reshape(-1) for o in chunks]).mean().item()
+            risks = torch.cat([o["emergency_logits"] for o in chunks]).softmax(-1).tolist()
     strongest = max(range(n), key=lambda i: risk_priority(risks[i]))
     emg_probs = risks[strongest]
 

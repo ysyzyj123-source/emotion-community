@@ -16,10 +16,9 @@ BASE = os.path.join(os.path.dirname(__file__), "..")
 sys.path.insert(0, os.path.dirname(__file__))
 
 from flask import Flask, request, jsonify
-from fusion_classifier import fusion_with_llm
+from fusion_classifier import MODEL_VERSION, fusion_with_llm
 
 app = Flask(__name__)
-MODEL_VERSION = "topic_fusion_v3_human_lr"
 
 
 @app.post("/predict")

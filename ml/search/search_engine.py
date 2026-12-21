@@ -186,6 +186,17 @@ class SearchEngine:
             from .ranking import rank_hits
         else:
             from ranking import rank_hits
+        release = os.getenv("EMPATHIA_CAMPUS_RELEASE")
+        if release and mode == "hybrid":
+            from pathlib import Path
+            with (Path(release) / "search.json").open(encoding="utf-8") as stream:
+                weights = json.load(stream)["weights"]
+            hits = rank_hits(self.docs, sem_hits, bm25_hits, mode, query, max(50, top_k),
+                             self._make_snippet, time.time())
+            for hit in hits:
+                hit["score"] = round(sum(weight * hit[field] for weight, field in zip(
+                    weights, ("semantic_score", "bm25_score", "freshness"))), 4)
+            return sorted(hits, key=lambda hit: hit["score"], reverse=True)[:top_k]
         return rank_hits(self.docs, sem_hits, bm25_hits, mode, query, top_k,
                          self._make_snippet, time.time())
 

@@ -108,6 +108,17 @@ try {
     }
   }
   if (!$WithoutModels) {
+    $campusRelease = Join-Path $root 'ml/data/models/frozen_campus_20261221'
+    $v7Release = Join-Path $root 'ml/data/models/frozen_v7_20261221'
+    if ((Test-Path $campusRelease) -and (Test-Path $v7Release) -and $env:EMPATHIA_LEGACY_MODELS -ne '1') {
+      & $ModelPython (Join-Path $root 'ml/campus/release.py') verify
+      if ($LASTEXITCODE -ne 0) { throw 'Campus model integrity check failed' }
+      & $ModelPython (Join-Path $root 'ml/sentiment/v7/live.py')
+      if ($LASTEXITCODE -ne 0) { throw 'V7 model integrity check failed' }
+      $env:EMPATHIA_CAMPUS_RELEASE = $campusRelease
+      $env:SENTIMENT_CANDIDATE = 'v7'
+      $env:TEXT2VEC_MODEL_PATH = Join-Path $campusRelease 'encoder'
+    }
     $modelPorts = [ordered]@{sentiment=5051;topic=5052;reply=5053;search=5054}
     foreach ($part in $modelPorts.Keys) {
       Start-CommunityProcess $part $ModelPython "-u ../lazy_server.py $part" "$root\ml\$part" $modelPorts[$part]

@@ -1,0 +1,21 @@
+{
+  "MacBERT/config.json": "9251116fcee70d06eaf5e142ae5d17153575e8f383341ee3ab479f74812b8bc7",
+  "MacBERT/model.safetensors": "fb87f546fd7fd9fea07dc61dec768b7235d4d6cf9ebacea24cf4e011fcd08641",
+  "MacBERT/vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c",
+  "recipe.json": "f803a67a0e6db4dc466978ed319b58f7636991f9264622937d62d38ab7657ce0",
+  "V5-A/config.json": "de9bc5d4c66a1de7e7002174baf5b0a46239127372dea231621a584edeba2417",
+  "V5-A/final_eval.json": "93de9652622b79484ff0ded5771f08edd01d6c0b69ce3bae0d11d278fb14d78d",
+  "V5-A/model.safetensors": "988c6c0ea0b8d6f9dc8a7229ee6c4621e053a653846fbc95bf6cec6e6c53a134",
+  "V5-A/tokenizer.json": "75ce1f61959fea5e506c672b2353612ed6d8434faa5301384cdd20843133c1ab",
+  "V5-A/tokenizer_config.json": "dcf44083a6a8427f31430b99feb5e34ee043ae88b6fa0d389cd15183c9e8e354",
+  "V5-B/config.json": "de9bc5d4c66a1de7e7002174baf5b0a46239127372dea231621a584edeba2417",
+  "V5-B/final_eval.json": "20e4c59837581e067eda12920ede7331fa0a6d535cfa6f95e09b750647305517",
+  "V5-B/model.safetensors": "6a5b371a80cac259e9ebf920287b7b8b4a39f6864a39e2580d61ba6a95767f47",
+  "V5-B/tokenizer.json": "75ce1f61959fea5e506c672b2353612ed6d8434faa5301384cdd20843133c1ab",
+  "V5-B/tokenizer_config.json": "dcf44083a6a8427f31430b99feb5e34ee043ae88b6fa0d389cd15183c9e8e354",
+  "V5-C/config.json": "e342f7a4f89834be60f0b43fb638a56679c2b491cd52af21d003ae35692c6f83",
+  "V5-C/final_eval.json": "1c5a769b814eca6161c1829615b2536af06fe2a82d1ac2b31fff30b9b88d5ed8",
+  "V5-C/model.safetensors": "bda5fadb45c7ec1af0dc30ee437c488c6a547a09fd5b5e2970f092df36dd361c",
+  "V5-C/tokenizer.json": "75ce1f61959fea5e506c672b2353612ed6d8434faa5301384cdd20843133c1ab",
+  "V5-C/tokenizer_config.json": "dcf44083a6a8427f31430b99feb5e34ee043ae88b6fa0d389cd15183c9e8e354"
+}

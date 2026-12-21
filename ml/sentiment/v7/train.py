@@ -31,9 +31,9 @@ DEVICE = "cuda"
 
 
 class Expert(nn.Module):
-    def __init__(self):
+    def __init__(self, source=SOURCE):
         super().__init__()
-        config = BertConfig.from_pretrained(str(SOURCE))
+        config = BertConfig.from_pretrained(str(source))
         self.bert = BertModel(config, add_pooling_layer=False)
         self.head = nn.Sequential(nn.LayerNorm(2 * config.hidden_size), nn.Dropout(0.15),
                                   nn.Linear(2 * config.hidden_size, 7))

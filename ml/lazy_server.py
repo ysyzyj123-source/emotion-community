@@ -27,7 +27,7 @@ def worker(name, pipe):
         except Exception:
             server.engine.build_index()
         server.engine._load_model()
-        version = 'hybrid_search_v1'
+        version = server.MODEL_VERSION
     elif name == 'topic':
         server.warmup()
         version = server.MODEL_VERSION

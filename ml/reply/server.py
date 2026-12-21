@@ -34,14 +34,20 @@ AUGMENT = V2 and os.getenv("REPLY_AUGMENT") == "1"
 CANDIDATE = "reply_bert_v2_augmented" if AUGMENT else "reply_bert_v2_candidate"
 MODEL_DIR = os.path.join(BASE, "data", "models", CANDIDATE if V2 else "reply_bert")
 head = None
+CAMPUS = os.getenv("EMPATHIA_CAMPUS_RELEASE")
+campus_head = campus_encoder = None
+if CAMPUS:
+    MODEL_DIR = str(Path(CAMPUS) / "reply_bert")
 
 
 def version():
+    if CAMPUS:
+        return "reply_campus_frozen"
     return CANDIDATE if V2 else ('reply_linear_v3' if head is not None else 'v1')
 
 
 def load_model():
-    global tokenizer, model, head
+    global tokenizer, model, head, campus_head, campus_encoder
     tokenizer = AutoTokenizer.from_pretrained(MODEL_DIR)
     config = BertConfig.from_pretrained(MODEL_DIR)
     model = ReplyBert.from_pretrained(MODEL_DIR, config=config)
@@ -49,7 +55,13 @@ def load_model():
     model.eval()
     head = None
     path = Path(BASE)/'data/models/reply_linear_v3.npz'
-    if not V2 and os.getenv('EMPATHIA_REPLY_LEGACY') != '1' and path.is_file():
+    if CAMPUS:
+        import joblib
+        from sentence_transformers import SentenceTransformer
+        campus_head = joblib.load(Path(CAMPUS) / "reply.joblib")
+        campus_encoder = SentenceTransformer(str(Path(CAMPUS) / "encoder"), local_files_only=True)
+        path = Path(CAMPUS) / "reply_linear_v3.npz"
+    if CAMPUS or not V2 and os.getenv('EMPATHIA_REPLY_LEGACY') != '1' and path.is_file():
         try:
             with np.load(path, allow_pickle=False) as params:
                 w,b = params['coef'],params['bias']
@@ -87,6 +99,13 @@ def predict():
         label = label_of(aggression, sunshine)
         if head is not None:
             label = ('中性','友善','攻击')[torch.nn.functional.linear(pooled,*head).argmax().item()]
+
+    if campus_head is not None:
+        context = (data.get("context") or "")[:512]
+        embeddings = campus_encoder.encode([text, context + "。" + text], normalize_embeddings=True)
+        scores = campus_head["clf"].predict_proba(embeddings.reshape(1, -1))[0]
+        prior = torch.nn.functional.linear(pooled, *head).softmax(-1)[0].cpu().numpy()
+        label = ("中性", "友善", "攻击")[int(np.argmax(scores + campus_head["prior"] * prior))]
 
     return jsonify({
         "aggression": round(aggression, 4),
