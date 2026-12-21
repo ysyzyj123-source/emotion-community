@@ -5,6 +5,7 @@ import {MediaDisplay} from '../components/CommunityMedia'
 import Avatar from '../components/Avatar'
 import {groupDiscussion} from './adminDiscussion'
 import Dashboard from './Dashboard'
+import {Evaluation} from '../components/Evolution'
 import './management.css'
 import ModelCenter from './ModelCenter'
 import TeacherReview from './TeacherReview'
@@ -169,7 +170,7 @@ export default function AdminPanel(){
     <div className="ops-line ops-page-heading"><h2>{tabs[tab]}</h2><button onClick={refresh}>刷新</button></div>
     <div className="ops-box">
     <nav aria-label="管理模块">{Object.entries(tabs).map(([key,name])=><button key={key} aria-pressed={tab===key} onClick={()=>jump(key)}>{name}<Badge count={key==='teacher-applications'?pendingApplications:key==='reports'?stats.reports_pending:0}/></button>)}</nav>
-    {tab==='home'&&<><Dashboard embedded revision={revision} adminStats={stats} onNavigate={jump}/>{stats.failed&&<p className="ops-empty" role="alert">管理统计加载失败，请刷新</p>}</>}
+    {tab==='home'&&<><Dashboard embedded revision={revision} adminStats={stats} onNavigate={jump}/><Evaluation revision={revision}/>{stats.failed&&<p className="ops-empty" role="alert">管理统计加载失败，请刷新</p>}</>}
     {hints[tab]&&<form className="ops-line ops-tools" onSubmit={e=>{e.preventDefault();apply(keyword.trim());go(1)}}>
       <input type="search" aria-label="关键词" value={keyword} placeholder={'搜索'+hints[tab]} onChange={e=>search(e.target.value)}/>
       {states[tab]&&<select aria-label="状态" value={status} onChange={e=>{filter(e.target.value);go(1)}}><option value="">全部状态</option>{states[tab].map((s,i)=><option key={s} value={i}>{s}</option>)}</select>}

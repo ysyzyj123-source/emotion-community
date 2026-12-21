@@ -1,3 +1,4 @@
+import {Evolution} from '../components/Evolution'
 import {formatBeijing} from '../time'
 import {warmModels} from '../api/post'
 import Avatar from '../components/Avatar'
@@ -305,7 +306,7 @@ export default function PostDetail() {
           {progressDraft !== null && <form onSubmit={e => {
             e.preventDefault()
             interact(async () => {
-              await request.put(`/post/${id}/progress`, { text: progressDraft })
+              await request.put(`/post/${id}/progress`, { text: progressDraft }, {timeout:75000})
               setProgressDraft(null)
             })
           }}>
@@ -320,7 +321,8 @@ export default function PostDetail() {
           {post.following ? '取消关注进展' : '关注进展'}
         </button>}
       </section>
-      {post.is_mine&&post.checkin&&<Checkin key={id} post={post} onSaved={load}/>}
+      {post.is_mine&&post.checkin&&<Checkin key={id+'-'+post.checkin.stage+'-'+post.checkin.due} post={post} onSaved={load}/>}
+      {(post.is_mine||auth?.role==='teacher')&&<Evolution key={id} id={id} revision={post} owner={post.is_mine}/>}
       {auth?.role==='student'&&<RelatedLink postId={post.post_id}/>}
 
       <div style={{ display: 'flex', gap: 12, marginTop: 12, alignItems: 'center' }}>

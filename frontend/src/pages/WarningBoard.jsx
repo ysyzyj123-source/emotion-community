@@ -1,3 +1,4 @@
+import {Evolution,SharedEvolution} from '../components/Evolution'
 import {formatBeijing} from '../time'
 import Badge from '../Badge'
 import { useEffect, useState, useRef } from 'react'
@@ -116,6 +117,7 @@ export default function WarningBoard() {
   return (
     <div>
       <h2>AI 风险工作台</h2>
+      <SharedEvolution revision={stats}/>
       <p aria-live="polite">每 30 秒刷新 · {stats.review || 0} 条人工复核尚未完成
         <button onClick={() => setRevision(v => v+1)}>立即刷新</button>
       </p>
@@ -199,6 +201,7 @@ export default function WarningBoard() {
           </div>
 
           {/* 讨论氛围变化（动态社区情感） */}
+          {selected.post?.id&&<Evolution key={selected.post.id} id={selected.post.id} revision={stats}/>}
           {selected.dynamic_sentiment && (
             <div style={{ margin: '12px 0', padding: 12, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--soft)' }}>
               <b>讨论氛围变化</b>

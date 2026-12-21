@@ -1,0 +1,14 @@
+.evolution{margin:16px 0;padding:16px;border:1px solid var(--border);background:var(--surface);border-radius:16px;min-width:0;color:var(--ink);overflow-wrap:anywhere}
+.evolution summary{font-size:15px;font-weight:650;color:var(--accent);cursor:pointer}
+.evo-stats{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));margin:16px 0}
+.evo-stats span{background:var(--mist);padding:10px;border-radius:12px;font-size:12px}
+.evo-stats b{display:block;font-size:18px;margin-top:6px}
+.evo-plot{height:250px;max-width:100%;color:var(--muted)}
+.evolution select{max-width:100%;font-size:13px}
+.evolution p,.evolution small,.evo-feedback{font-size:13px;line-height:1.7;color:var(--muted)}
+.evo-feedback{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.evo-table{overflow:auto}
+.evo-table table{white-space:nowrap;width:100%;text-align:left;font-size:13px}
+.evo-table td,.evo-table th{padding:8px}
+.mutual-card .evo-option{display:flex;align-items:center;gap:6px;font-size:13px;margin:10px 0}
+.app-main .mutual-card .evo-option input{width:16px;height:16px;flex-shrink:0}
