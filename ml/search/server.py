@@ -35,6 +35,17 @@ def health():
                 "reindex_state": state, "last_reindex_error": error})
 
 
+@app.post("/search/pair")
+def pair():
+    data = request.get_json(silent=True)
+    texts = data.get("texts") if isinstance(data, dict) else None
+    if not isinstance(texts,list) or len(texts)!=2 or not all(
+            isinstance(t,str) and 0<len(t)<=512 for t in texts):
+        return jsonify({"code":1,"msg":"invalid pair"}),400
+    left, right = engine._encode(texts)
+    return _ok({"similarity":float(left @ right)})
+
+
 @app.post("/search")
 def search():
     body = request.get_json() or {}

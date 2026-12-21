@@ -46,7 +46,7 @@ def _category_id_by_name(name):
 @jwt_required()
 def warm_models(action):
     role, _ = current_identity()
-    targets = {"publish": ("SENTIMENT", "TOPIC"), "reply": ("REPLY",), "search": ("SEARCH",)}
+    targets = {"publish": ("SENTIMENT", "TOPIC"), "reply": ("REPLY", "SEARCH"), "search": ("SEARCH",)}
     if action not in targets or role not in ("student", "teacher") or (action == "publish" and role != "student"):
         return _fail("无效操作", http=403)
     with requests.Session() as client:
@@ -205,6 +205,8 @@ def create_post():
 
     from ..services.review import queue_review
     warning_created = queue_review(post.id, post_text, senti)
+    from ..services.evolution import snapshot
+    snapshot(post)
 
     # 发帖积分：发布者 +5
     # 发布积分在首次收到他人的有效回复时结算。
@@ -420,17 +422,29 @@ def save_progress(post_id):
         return _fail("进展最多 200 字")
     if "seeking_support" in data and not isinstance(data["seeking_support"], bool):
         return _fail("求助状态无效")
-    post = Post.query.filter_by(id=post_id, status=1).with_for_update().first()
+    from ..services.evolution import similarity, record, snapshot, EmotionEvent
+    preview = db.session.get(Post,post_id)
+    if not preview or preview.status!=1:
+        return _fail("帖子不可用", http=404)
+    if preview.user_id!=uid:
+        return _fail("仅楼主可更新进展", http=403)
+    if text and text.strip():
+        pair = similarity(preview,text.strip())
+        analysis = analyze_sentiment(text.strip()) or {}
+    post = Post.query.filter_by(id=post_id,status=1,user_id=uid).populate_existing().with_for_update().first()
     if not post:
         return _fail("帖子不可用", http=404)
-    if post.user_id != uid:
-        return _fail("仅楼主可更新进展", http=403)
     now = datetime.utcnow()
     if "seeking_support" in data:
         post.seeking_support = data["seeking_support"]
     if "text" in data and (text.strip() or None) != post.progress_text:
         post.progress_text = text.strip() or None
         post.progress_at = now
+        if not post.progress_text:
+            EmotionEvent.query.filter_by(post_id=post_id,kind='progress').delete()
+        else:
+            record(post,post.progress_text,pair,analysis=analysis)
+        snapshot(post)
         if post.progress_text:
             recent = {uid for uid, in db.session.query(Inbox.user_id).filter_by(
                 post_id=post_id, kind="progress"
@@ -465,13 +479,11 @@ def checkin(post_id):
     if not info:
         info = PostSupport(post_id=post_id)
         db.session.add(info)
-    if data['mood'] == 'skip' and info.feedback_at and info.mood != 'skip':
-        return _ok({'saved': True})
-    info.mood = data['mood']
-    info.helpful = helpful if data['mood'] != 'skip' else None
-    info.feedback_at = datetime.utcnow()
-    if info.mood == 'need_help':
-        post.seeking_support = True
+    from ..services.evolution import submit
+    try:
+        submit(post,info,data,datetime.utcnow())
+    except ValueError as exc:
+        return _fail(str(exc))
     db.session.commit()
     return _ok({'saved': True})
 

@@ -13,6 +13,13 @@ class ReindexSchedulingTests(unittest.TestCase):
         server._reindex_error = None
         self.client = server.app.test_client()
 
+    def test_pair(self):
+        import numpy as np
+        with patch.object(server.engine, '_encode',return_value=np.array([[1.,0.],[.6,.8]])):
+            self.assertEqual(self.client.post('/search/pair',json={'texts':['a']}).status_code,400)
+            response=self.client.post('/search/pair',json={'texts':['a','b']})
+            self.assertAlmostEqual(response.json['data']['similarity'],.6)
+
     def test_requests_are_coalesced(self):
         with patch.object(server.threading, "Thread") as thread:
             first = self.client.post("/index/reindex")

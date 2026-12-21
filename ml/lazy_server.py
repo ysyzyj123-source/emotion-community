@@ -101,7 +101,7 @@ class Runtime:
                 self.version = self.receive()
             if path is None:
                 return
-            rebuild = self.name == 'search' and self.dirty.exists()
+            rebuild = self.name == 'search' and path != '/search/pair' and self.dirty.exists()
             self.pipe.send((path, body, rebuild))
             result = self.receive()
             if result[1] >= 500:
@@ -148,7 +148,7 @@ def create_app(rt):
                 rt.dirty.touch()
             return dict(code=0, data=dict(accepted=True, state='queued')), 202
 
-        for path in ('/search', '/search/vector', '/search/bm25'):
+        for path in ('/search', '/search/vector', '/search/bm25', '/search/pair'):
             app.add_url_rule(path, view_func=predict, methods=['POST'])
     else:
         app.add_url_rule('/predict', view_func=predict, methods=['POST'])

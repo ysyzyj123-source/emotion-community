@@ -32,3 +32,5 @@ class AdminLog(db.Model):
 from .wellbeing import MoodDay, FutureLetter, AnonymousHug, WarmFavorite
 from .support import SupportCase, SupportMessage, ConsultationSlot, ConsultationBooking, TeacherResponse, TeacherPresence
 from .media import CommunityMedia
+
+from .evolution import EmotionEvent, EmotionSnapshot, EmotionFeedback, EmotionEvaluation

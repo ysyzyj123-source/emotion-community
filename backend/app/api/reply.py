@@ -6,6 +6,7 @@ from flask_jwt_extended import jwt_required
 from .. import db
 from ..models import Post, Reply, SentimentResult, User, ReplyReaction
 from ..services.mutual_support import REACTIONS
+from ..services.evolution import record, similarity, snapshot, EmotionEvent
 from ..models.incentive import ReplyLike, Inbox, PointRecord, RewardClaim
 import hashlib
 from ..services.ml_service import analyze_sentiment, analyze_reply
@@ -68,6 +69,7 @@ def create_reply(post_id):
 
     from ..services.review import queue_review
     from ..services.risk_recheck import apply_risk_recheck
+    pair = similarity(post,content)
     friend = analyze_reply(content, parent.content if parent_id else post.content) or {}
     aggression = friend.get("aggression", 0.0)
     sunshine = friend.get("sunshine", 0.0)
@@ -135,6 +137,8 @@ def create_reply(post_id):
                 author_points += add_points(post.user_id, "post", post_remark,
                                             unique_source=reward_text(post.content))
 
+    record(post,content,pair,reply=reply)
+    snapshot(post)
     comment_emo = ai_valence if ai_valence is not None else 0.0
     db.session.commit()
 
@@ -180,11 +184,13 @@ def delete_reply(reply_id):
             break
         levels.append(children)
     for ids in reversed(levels):
+        EmotionEvent.query.filter(EmotionEvent.reply_id.in_(ids)).delete(synchronize_session=False)
         ReplyLike.query.filter(ReplyLike.reply_id.in_(ids)).delete(synchronize_session=False)
         ReplyReaction.query.filter(ReplyReaction.reply_id.in_(ids)).delete(synchronize_session=False)
         SentimentResult.query.filter(SentimentResult.target_type=="reply",
                                      SentimentResult.target_id.in_(ids)).delete(synchronize_session=False)
         Reply.query.filter(Reply.id.in_(ids)).delete(synchronize_session=False)
+    snapshot(db.session.get(Post,post_id))
     db.session.commit()
 
     # 重算帖子动态情感（删除评论后 current_valence 变化）
@@ -309,6 +315,8 @@ def reaction(reply_id, kind):
         db.session.add(ReplyReaction(user_id=uid, reply_id=reply_id, kind=kind))
     if request.method == 'DELETE' and row:
         db.session.delete(row)
+    if (request.method == "PUT") != bool(row):
+        snapshot(post)
     db.session.commit()
     return _ok()
 
@@ -389,5 +397,6 @@ def interact(reply_id):
         if points:
             message += f"，积分 +{points}"
         db.session.add(Inbox(user_id=reply.user_id, post_id=pid, kind="reply", reply_id=reply.id, content=message))
+    snapshot(post)
     db.session.commit()
     return _ok({"like_count":reply.like_count, "adopted":bool(reply.adopted)})

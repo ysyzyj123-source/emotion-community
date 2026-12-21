@@ -418,6 +418,8 @@ def change(kind, key):
             obj.hidden = not state
             db.session.flush()
             update_post_dynamic_sentiment(obj.post_id, commit=False)
+            from ..services.evolution import snapshot
+            snapshot(db.session.get(Post,obj.post_id))
         else:
             if cls == Category:
                 order = data.get("sort", obj.sort or 0)
