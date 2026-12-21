@@ -2,7 +2,7 @@
 
 > **性质声明**：本语料（含测试集）是 **AI 逐条编写的“类真实”校园语料**，模拟大学生校园匿名社区口吻，
 > **不是从真实学生/真实社区采集的数据**，不能称作“真实用户数据/真实学生帖子”。
-> 原有 `类校园语料10000`（10,400 条）**未改动**；本目录是续作：新增 3,000 条 → 13,400 条。
+> 原有 `类校园语料10000`（10,400 条）的文本与 sentiment/emergency 标签**未改**；本次为全部数据补上 `valence` 字段。本目录是续作：新增 3,000 条 → 13,400 条。
 
 ## 1. 文件
 
@@ -18,18 +18,20 @@
 | `_qa_expansion_report.json` / `_qa_test_report.json` | 机器 QA 结果 |
 | `_make_*` / `qa_*` / `merge_*` / `_apply_review.py` | 可复现的配额、prompt、QA、合并与复审应用脚本 |
 
-SHA256：
-- `类校园语料13400.jsonl` → `A81297FAF79D6C98082368E16DB366C70B1424A7CC45E240E0EC596FAE16B3E1`
-- `类校园语料扩充3000.jsonl` → `45CE112E653A1C3B02EDC7C0F1E3582ADDF8D6F025F77D9DC2AFE34D708C3C85`
-- `独立测试集800.jsonl` → `497609EC2E04171266C8CE22E6FE98752087D5167A850F90575E2A5AF43A2503`
+SHA256（已含 valence）：
+- `类校园语料13400.jsonl` → `B80A07D6009D05D61F710529F1F458E9DBB9DA3FE3DA41FC53D2BD19818809DE`
+- `类校园语料扩充3000.jsonl` → `8AA356110BDA4A7CAD7D57B0681BA6267C5F667D564D827C2B67BF7AD4EC3037`
+- `独立测试集800.jsonl` → `D7F68F4C340D2204B9F112D5E56D0C09AB02331154453422098CE4B43C336821`
+- `../类校园语料10000/类校园语料10000.jsonl` → `66B99F574492365C56897F050B8F57DE5B18D9AA2A957804F45687B21FC9FDEE`
 
 ## 2. 字段
 
 ```json
-{"id":"10401","text":"……","category":"学业","sentiment":"negative","emergency":"attention","features":["recovery","mixed"],"shard":"E01"}
+{"id":"10401","text":"……","category":"学业","sentiment":"negative","emergency":"attention","valence":-5.2,"features":["recovery","mixed"],"shard":"E01"}
 ```
 - `id`：全局唯一（原 10000 保留 00001–10400；新增 10401–13400；测试集 T0001–T0800）
 - `text` / `category` / `sentiment` / `emergency`：同前作 12 板块、3 情感、3 紧急度口径
+- `valence`：**本次新增的情感强度回归分（-10～+10，一位小数，带符号）**，全部 13,400 + 测试集 800 + 原 10,400 均已写入。
 - `features`：数组，仅新增 3,000 与测试集有（原 10000 在合并文件里补空数组 `[]`，原文件未改）
   - `recovery`：情绪恢复、走出低谷
   - `sarcasm`：反讽、阴阳怪气
@@ -109,3 +111,24 @@ SHA256：
 - 训练时：用 `类校园语料13400.jsonl`；**`独立测试集800.jsonl` 只用来最终评测**。
 - 若只想用新增数据：`类校园语料扩充3000.jsonl`。
 - 论文/答辩写“AI 编写的类真实校园语料”，不要写“真实用户数据”；它是候选补充语料，不能冒充独立真实采集集。
+
+## 7. valence（情感强度回归，-10～+10）
+
+- **全部 13,400 + 独立测试集 800 = 14,200 条**都已打上 `valence`（带符号，1 位小数）；同时回写原 `类校园语料10000.jsonl`（其 10,400 条）。
+- 由 20 个标注代理按统一锚点刻度逐条打分（`_valence/guide.md`），不是公式生成：
+
+| sentiment | emergency | 实际区间 | 均值 |
+|---|---|---:|---:|
+| negative | normal | -4.0 ～ -1.0 | -2.52 |
+| negative | attention | -8.0 ～ -4.0 | -6.10 |
+| negative | urgent | -10.0 ～ -8.3 | -9.31 |
+| neutral | normal | -0.6 ～ 0.7 | 0.00 |
+| neutral | attention | -1.5 ～ -0.4 | -1.14 |
+| neutral | urgent | -2.0 ～ -1.6 | -1.86 |
+| positive | attention | 0.8 ～ 3.2 | 2.43 |
+| positive | normal | 1.0 ～ 9.4 | 5.83 |
+
+- 一致性 QA：14,200 条全覆盖、无重无漏；范围 [-10, 9.4]；negative 全部 <0、positive 全部 >0、neutral 在 [-2,0.7]；无违规。
+- 分布唯一值 166 个(整体)，有梯度；零分 2,831 个（主要是中性）。
+- 测试集 800 的 valence：negative 均值 -4.90 / neutral -0.24 / positive +5.80；neg normal -2.56 / attention -6.20 / urgent -9.50。
+- 说明：valence 也是 AI 标注（依据文本强度），不是真人回归评分；可作回归头的训练/验证标签。根目录、测试、原 10000 文件都含该字段。

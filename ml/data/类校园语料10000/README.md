@@ -22,7 +22,7 @@
 - 每行字段：
 
 ```json
-{"id": "00001", "text": "高数补考又挂了，麻了", "category": "学业", "sentiment": "negative", "emergency": "normal", "shard": "S01"}
+{"id": "00001", "text": "高数补考又挂了，麻了", "category": "学业", "sentiment": "negative", "emergency": "normal", "valence": -3.0, "shard": "S01"}
 ```
 
 | 字段 | 取值 |
@@ -32,6 +32,7 @@
 | `category` | 12 类：学业 / 恋爱 / 求职 / 游戏 / 家庭 / 心理 / 求助 / 找搭子 / 失物招领 / 市场 / 闲聊 / 生活 |
 | `sentiment` | `negative` / `neutral` / `positive` |
 | `emergency` | `normal` / `attention` / `urgent` |
+| `valence` | **后续新增：情感强度回归分 -10～+10，1 位小数**（2026-12-21 标注；见 13400 README 第7节） |
 | `shard` | 写作分片编号（追溯用） |
 
 ## 3. 标签口径
@@ -87,7 +88,7 @@
 
 - 长度：≤15字 1555（15.0%）/ 16–35字 4167（40.1%）/ 36–70字 3109（29.9%）/ >70字 1569（15.1%）。
 - 整体：平均 40.6 字，中位 33，最短 5，最长 136；总字数 421,871。
-- 文件 SHA256：`9248aceaa0760e777e7c4466d4dda67e158f9fb808f7107d7de9dc831d2eefb8`
+- 文件 SHA256（含 valence）：`66B99F574492365C56897F050B8F57DE5B18D9AA2A957804F45687B21FC9FDEE`
 
 ## 5. 它是怎么写的（透明说明）
 
