@@ -166,17 +166,24 @@ def hugs(uid, post_id):
         kind = body().get("kind") if request.method == "PUT" else None
         if request.method == "PUT" and kind not in (*HUGS, "triple"):
             return fail("无效的互动类型")
-        if kind == "triple":
-            from ..services.point_service import credit_once
-            credit_once(post.user_id, 2, "triple_hug", f"收到三连关怀 #{post_id}",
-                        f"triple:{post_id}:{uid}")
         row = AnonymousHug.query.filter_by(user_id=uid, post_id=post_id).with_for_update().first()
-        if row:
-            row.kind = kind
-        elif kind:
-            db.session.add(AnonymousHug(user_id=uid, post_id=post_id, kind=kind))
-            db.session.add(Inbox(user_id=post.user_id, post_id=post_id, kind="hug", content="有同学向你送来一份匿名关怀"))
-        db.session.commit()
+        if row and row.kind == "triple":
+            # 三连一经送出不可撤销、不可改选；重复提交 triple 幂等返回。
+            if request.method == "DELETE":
+                return fail("三连关怀已送出，不可取消", 409)
+            if kind != "triple":
+                return fail("三连关怀已送出，不可更改", 409)
+        else:
+            if kind == "triple":
+                from ..services.point_service import credit_once
+                credit_once(post.user_id, 2, "triple_hug", f"收到三连关怀 #{post_id}",
+                            f"triple:{post_id}:{uid}")
+            if row:
+                row.kind = kind
+            elif kind:
+                db.session.add(AnonymousHug(user_id=uid, post_id=post_id, kind=kind))
+                db.session.add(Inbox(user_id=post.user_id, post_id=post_id, kind="hug", content="有同学向你送来一份匿名关怀"))
+            db.session.commit()
     row = db.session.get(AnonymousHug, (uid, post_id))
     counts = dict(db.session.query(AnonymousHug.kind, db.func.count()).filter(
         AnonymousHug.post_id == post_id, AnonymousHug.kind.isnot(None)).group_by(AnonymousHug.kind).all())

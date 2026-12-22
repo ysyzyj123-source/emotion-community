@@ -113,9 +113,14 @@ class WellbeingTests(TestCase):
         self.assertEqual(PointRecord.query.count(),0)
 
     def test_triple_and_grants(self):
-        for kind in ('triple','triple','listen','triple'):
-            result=self.call('PUT','wellbeing/hugs/1',{'kind':kind},uid=2)
-            self.assertEqual(sum(result['counts'].values()),1 if kind=='listen' else 3)
+        path='wellbeing/hugs/1'
+        for _ in range(2):
+            result=self.call('PUT',path,{'kind':'triple'},uid=2)
+            self.assertEqual((result['mine'],result['counts']),('triple',{'hug':1,'listen':1,'encourage':1}))
+        self.call('PUT',path,{'kind':'listen'},uid=2,status=409)
+        self.call('DELETE',path,uid=2,status=409)
+        result=self.call('GET',path,uid=2)
+        self.assertEqual((result['mine'],result['counts']),('triple',{'hug':1,'listen':1,'encourage':1}))
         self.assertEqual(db.session.get(User,1).points,2)
         path='admin/users/1/rewards'
         grant=dict(points=10,credits=3,token='test-grant-123456789')

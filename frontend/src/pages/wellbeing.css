@@ -26,8 +26,9 @@
 @media(max-width:700px){.well-grid {grid-template-columns:1fr;} .well-card{padding:12px;} }
 
 .hug-actions{position:relative}
+.hug-action{position:relative;display:inline-flex}
 .hold-hug{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.embrace{position:absolute;z-index:20;left:50%;bottom:88%;transform:translateX(-50%);pointer-events:none;width:min(240px,90%);padding:12px 14px 18px;background:var(--soft);border:1px solid var(--border);color:var(--accent);box-shadow:0 10px 36px #10362b26;border-radius:24px;text-align:center;font-size:14px}
+.embrace{position:absolute;z-index:20;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);pointer-events:none;width:min(220px,64vw);padding:0;background:none;border:0;box-shadow:none;border-radius:0;color:var(--accent);text-align:center;font-size:14px}
 .embrace svg{width:100%;display:block}
 .embrace path{stroke-dasharray:1;animation:drawEmbrace 1.25s linear both}
 .embrace.complete svg{animation:squeeze .6s ease-in-out}
