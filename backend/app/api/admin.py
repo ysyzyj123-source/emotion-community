@@ -565,13 +565,13 @@ def upload_app_release():
             elif version_name != info["version_name"]:
                 return _fail("versionName 与 APK 实际值不一致")
         if version_code is None or version_code <= 0 or not version_name:
-            return _fail("无法读取 APK 版本信息，请填写 versionCode 和 versionName")
+            return _fail("无法从 APK 读取版本信息，请确认上传的是有效 APK（服务端需具备 Android build-tools）")
         expected_signer = (current_app.config.get("APP_SIGNER_SHA256") or "").lower()
         if info.get("signer_sha256") and expected_signer and info["signer_sha256"].lower() != expected_signer:
             return _fail("APK 签名证书与当前应用不一致，请使用原签名 keystore 打包")
         max_code = db.session.query(db.func.max(AppRelease.version_code)).filter_by(platform="android").scalar()
         if max_code is not None and version_code <= max_code:
-            return _fail(f"versionCode 必须大于当前最新版本（{max_code}）")
+            return _fail(f"该 APK 的 versionCode 为 {version_code}，当前最新已是 {max_code}；请准备 versionCode 更大的新 APK")
         sha = sha256_file(temp_path)
         filename = f"empathia-{version_code}-{sha[:8]}.apk"
         os.replace(temp_path, os.path.join(directory, filename))

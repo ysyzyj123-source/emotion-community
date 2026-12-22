@@ -54,13 +54,26 @@ class AppReleaseTests(TestCase):
         return {"package": package, "version_code": code, "version_name": name,
                 "signer_sha256": self.app.config["APP_SIGNER_SHA256"] if signer is None else signer}
 
-    def upload(self, code=13, name="1.0.12", notes="更新说明", force="0", meta=None, filename="Empathia-1.0.12.apk"):
+    def upload(self, code=13, name="1.0.12", notes="更新说明", force="0", meta=None, filename="Empathia-1.0.12.apk",
+               include_version=True):
         meta = meta or self.meta(code=code, name=name)
+        data = {"file": self.apk(filename), "notes": notes, "force": force}
+        if include_version:
+            data.update({"versionCode": str(code), "versionName": name})
         with patch("app.services.app_release_service.inspect_apk", return_value=meta):
             return self.client.post("/api/admin/app-releases", headers=self.headers(),
-                                    content_type="multipart/form-data",
-                                    data={"file": self.apk(filename), "versionCode": str(code), "versionName": name,
-                                          "notes": notes, "force": force})
+                                    content_type="multipart/form-data", data=data)
+
+    def test_upload_only_needs_apk_file(self):
+        """管理端只上传 APK 时，服务端自动读取 versionCode/versionName 并发布。"""
+        res = self.upload(13, "1.0.12", notes="", include_version=False)
+        self.assertEqual(res.status_code, 200, res.get_json())
+        data = res.get_json()["data"]
+        self.assertEqual((data["version_code"], data["version_name"], data["force"], data["is_latest"]),
+                         (13, "1.0.12", False, True))
+        again = self.upload(13, "1.0.12", notes="", include_version=False)
+        self.assertEqual(again.status_code, 400)
+        self.assertIn("当前最新已是 13", again.get_json()["msg"])
 
     def test_upload_latest_download_and_activate(self):
         res = self.upload(13, "1.0.12", notes="修复与优化", force="1")
