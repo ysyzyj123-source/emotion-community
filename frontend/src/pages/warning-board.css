@@ -37,6 +37,9 @@
   overflow-wrap: anywhere;
 }
 .risk-detail-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
   width: 34px;
   height: 34px;
@@ -45,10 +48,10 @@
   border-radius: 50%;
   background: var(--soft, #edf5f0) !important;
   color: var(--ink) !important;
-  font-size: 22px;
-  line-height: 1;
+  line-height: 0;
   cursor: pointer;
 }
+.risk-detail-close svg { display: block; width: 16px; height: 16px; }
 .risk-detail-close:hover:not(:disabled) { background: var(--border) !important; }
 .risk-detail-close:disabled { opacity: .5; cursor: default; }
 .risk-detail-body {

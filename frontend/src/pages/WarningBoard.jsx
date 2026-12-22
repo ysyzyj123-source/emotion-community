@@ -202,7 +202,9 @@ export default function WarningBoard() {
           <div className="risk-detail-shell">
             <div className="risk-detail-head">
               <h3 id="risk-detail-title">风险详情 #{selected.warning_id}（{selected.post?.title}）</h3>
-              <button type="button" className="risk-detail-close" aria-label="关闭风险详情" disabled={saving} onClick={closeDetail}>×</button>
+              <button type="button" className="risk-detail-close" aria-label="关闭风险详情" disabled={saving} onClick={closeDetail}>
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"/></svg>
+              </button>
             </div>
             <div className="risk-detail-body">
               <p style={{ whiteSpace: 'pre-wrap', background: 'var(--soft)', padding: 10, borderRadius: 4 }}>{selected.reply_id && <strong>预警回复 #{selected.reply_id} · {selected.source_content}<br/><br/>原帖背景 · </strong>}{selected.post?.content}</p>
