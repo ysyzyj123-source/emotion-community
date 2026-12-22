@@ -27,10 +27,32 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.MessageDigest;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicReference;
 
 /** Native helper for downloading a signed APK and handing it to Android's package installer. */
 @CapacitorPlugin(name = "AppUpdater")
 public class AppUpdaterPlugin extends Plugin {
+    private static class Download {
+        volatile boolean cancelled;
+        volatile HttpURLConnection connection;
+
+        void checkCancelled() throws IOException {
+            if (cancelled) throw new IOException("已取消下载");
+        }
+    }
+
+    private final AtomicReference<Download> currentDownload = new AtomicReference<>();
+
+    @PluginMethod
+    public void cancelDownload(PluginCall call) {
+        Download task = currentDownload.get();
+        if (task != null) {
+            task.cancelled = true;
+            HttpURLConnection connection = task.connection;
+            if (connection != null) new Thread(connection::disconnect, "CancelApkDownload").start();
+        }
+        call.resolve();
+    }
 
     @PluginMethod
     public void getVersionInfo(PluginCall call) {
@@ -75,16 +97,37 @@ public class AppUpdaterPlugin extends Plugin {
             call.reject("版本号无效");
             return;
         }
+        if (!expectedSha.matches("[0-9a-f]{64}") || expectedSize <= 0) {
+            call.reject("更新校验信息无效");
+            return;
+        }
+        Download task = new Download();
+        if (!currentDownload.compareAndSet(null, task)) {
+            call.reject("已有下载正在进行");
+            return;
+        }
         new Thread(() -> {
             HttpURLConnection connection = null;
-            File target = null;
+            File partial = null;
+            JSObject result = null;
+            String error = null;
             try {
                 File dir = new File(getContext().getCacheDir(), "updates");
                 if (!dir.exists() && !dir.mkdirs()) throw new IOException("无法创建更新缓存目录");
-                target = new File(dir, "empathia-" + versionCode + ".apk");
+                File target = new File(dir, "empathia-" + versionCode + ".apk");
+                partial = new File(dir, target.getName() + ".part");
+                if (partial.exists() && !partial.delete()) throw new IOException("无法清理未完成的下载");
+                task.checkCancelled();
+                if (target.isFile() && target.length() == expectedSize &&
+                        expectedSha.equals(hashFile(target, task))) {
+                    result = downloadResult(target, expectedSize, expectedSha);
+                    return;
+                }
                 if (target.exists() && !target.delete()) throw new IOException("无法清理旧安装包");
 
                 connection = (HttpURLConnection) new URL(url).openConnection();
+                task.connection = connection;
+                task.checkCancelled();
                 connection.setConnectTimeout(15000);
                 connection.setReadTimeout(30000);
                 connection.setInstanceFollowRedirects(true);
@@ -92,15 +135,17 @@ public class AppUpdaterPlugin extends Plugin {
                 connection.setRequestProperty("Cache-Control", "no-cache");
                 int status = connection.getResponseCode();
                 if (status != HttpURLConnection.HTTP_OK) throw new IOException("下载服务返回 HTTP " + status);
-                long total = expectedSize > 0 ? expectedSize : connection.getContentLengthLong();
+                long total = expectedSize;
                 long received = 0L;
                 long lastEmit = 0L;
                 MessageDigest digest = MessageDigest.getInstance("SHA-256");
                 try (InputStream in = new BufferedInputStream(connection.getInputStream());
-                     OutputStream out = new FileOutputStream(target)) {
+                     OutputStream out = new FileOutputStream(partial)) {
                     byte[] buffer = new byte[16384];
                     int read;
                     while ((read = in.read(buffer)) != -1) {
+                        task.checkCancelled();
+                        if (received + read > expectedSize) throw new IOException("安装包大小超过预期");
                         out.write(buffer, 0, read);
                         digest.update(buffer, 0, read);
                         received += read;
@@ -111,26 +156,54 @@ public class AppUpdaterPlugin extends Plugin {
                         }
                     }
                 }
-                emitProgress(100, received, total);
-                if (expectedSize > 0 && received != expectedSize) {
+                task.checkCancelled();
+                if (received != expectedSize) {
                     throw new IOException("安装包大小校验失败（可能下载不完整）");
                 }
                 String actualSha = hex(digest.digest());
-                if (expectedSha.isEmpty() || !expectedSha.equalsIgnoreCase(actualSha)) {
+                if (!expectedSha.equals(actualSha)) {
                     throw new IOException("安装包校验失败（SHA-256 不一致），请重试");
                 }
-                JSObject ret = new JSObject();
-                ret.put("filePath", target.getAbsolutePath());
-                ret.put("size", received);
-                ret.put("sha256", actualSha);
-                resolveOnUi(call, ret);
+                if (!partial.renameTo(target)) throw new IOException("无法保存安装包");
+                File[] outdated = dir.listFiles(file -> !file.equals(target) &&
+                        file.getName().matches("empathia-[0-9]+\\.apk(\\.part)?"));
+                if (outdated != null) {
+                    for (File file : outdated) file.delete();
+                }
+                emitProgress(100, received, total);
+                result = downloadResult(target, received, actualSha);
             } catch (Exception e) {
-                if (target != null && target.exists()) target.delete();
-                rejectOnUi(call, e.getMessage() == null ? "下载失败，请重试" : e.getMessage());
+                error = e.getMessage();
             } finally {
                 if (connection != null) connection.disconnect();
+                if (partial != null && partial.exists()) partial.delete();
+                currentDownload.compareAndSet(task, null);
+                if (task.cancelled) rejectOnUi(call, "已取消下载");
+                else if (result != null) resolveOnUi(call, result);
+                else rejectOnUi(call, error == null ? "下载失败，请重试" : error);
             }
         }, "EmpathiaApkDownload").start();
+    }
+
+    private static String hashFile(File file, Download task) throws Exception {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        try (InputStream in = new BufferedInputStream(new java.io.FileInputStream(file))) {
+            byte[] buffer = new byte[16384];
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                task.checkCancelled();
+                digest.update(buffer, 0, read);
+            }
+        }
+        return hex(digest.digest());
+    }
+
+    private static JSObject downloadResult(File file, long size, String sha256) {
+        JSObject result = new JSObject();
+        result.put("filePath", file.getAbsolutePath());
+        result.put("size", size);
+        result.put("sha256", sha256);
+        return result;
     }
 
     @PluginMethod
