@@ -12,7 +12,13 @@ try {
         $modelPath = Join-Path $root '.tmp\model-python.path'
         if (Test-Path -LiteralPath $modelPath) { $expected += (Get-Content -LiteralPath $modelPath -Raw -Encoding UTF8).Trim() }
         $web = Get-Process -Id $listenerIds[0]
-        if ($web.Path -notin $expected) { throw 'Unexpected process executable; refusing to stop it.' }
+        # Python 3.13 venv launchers re-exec the base interpreter as a child;
+        # the listener can therefore report the base python path. Accept it only
+        # when its command line proves it is this project's public_web process.
+        $webCmd = (Get-CimInstance Win32_Process -Filter "ProcessId=$($web.Id)" -ErrorAction SilentlyContinue).CommandLine
+        $venvPython = Join-Path $root 'backend\.venv\Scripts\python.exe'
+        $isVenvChild = $webCmd -and ($webCmd -like "*$venvPython*") -and ($webCmd -like '*public_web.py*')
+        if ($web.Path -notin $expected -and -not $isVenvChild) { throw 'Unexpected process executable; refusing to stop it.' }
         Write-Host 'Restarting the Empathia website (AI models will be reused)...'
         Stop-Process -InputObject $web -ErrorAction Stop
         if (!$web.WaitForExit(10000)) { throw 'Previous website did not exit.' }
