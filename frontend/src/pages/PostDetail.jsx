@@ -1,3 +1,4 @@
+import {ScorePanel} from './ReviewTools'
 import {Evolution} from '../components/Evolution'
 import {formatBeijing} from '../time'
 import {warmModels} from '../api/post'
@@ -266,7 +267,7 @@ export default function PostDetail() {
   }
   const actions = r => <div className="reply-actions">
     {auth?.role==='student'&&<DiscussionButton icon="reply" label="回复" onClick={()=>onReplyTarget(r.reply_id,r.content||'',r.author_nickname)}/>}
-    {Object.entries({warm:'感到温暖', helpful:'很有帮助', resonate:'深有共鸣'}).map(([kind,label])=>{
+    {Object.entries({warm:'感到温暖'}).map(([kind,label])=>{
       const active=!!r.my_reactions?.includes(kind), count=r.reactions?.[kind]||0
       return auth?.role==='student'&&!r.is_mine?<DiscussionButton key={kind} icon={kind} label={label} count={count} active={active} disabled={busy} onClick={()=>interact(()=>request({url:`/reply/${r.reply_id}/reaction/${kind}`,method:active?'delete':'put'}))}/>:count>0?<span className="discussion-count" key={kind} title={label} aria-label={label+' '+count}><DiscussionIcon name={kind}/>{count}</span>:null
     })}
@@ -341,6 +342,7 @@ export default function PostDetail() {
       </span></div>
       <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.8 }}>{post.content}</p>
       <MediaDisplay media={post.media} />
+      {['teacher','admin'].includes(auth?.role)&&!post.is_private&&<ScorePanel key={id} id={id} onSaved={load}/>}
       {post.is_private && error && <p role="alert">{error}</p>}
       {!post.is_private && <>
       {auth?.role === 'student' && <HugActions key={id} postId={id} own={post.is_mine}/>}

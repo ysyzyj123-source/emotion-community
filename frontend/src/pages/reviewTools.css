@@ -1,0 +1,9 @@
+.staff-tools{margin:14px 0;padding:12px 16px;background:var(--soft);border:1px solid var(--border);border-radius:14px;font-size:14px;overflow-wrap:anywhere}
+.staff-tools summary{cursor:pointer;color:var(--accent);padding:8px 0}
+.staff-tools form,.score-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.score-row{padding:8px 0}
+.score-row span{flex:1;min-width:130px;white-space:pre-wrap}
+.score-row+.score-row{border-top:1px solid var(--border)}
+.staff-tools input[type=number]{width:86px;padding:6px}
+.staff-tools button{padding:6px 12px;cursor:pointer}
+.staff-tools [role=status]:not(:empty){margin-top:10px}

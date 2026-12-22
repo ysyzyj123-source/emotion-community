@@ -89,7 +89,9 @@ class WellbeingTests(TestCase):
         self.assertIsNone(owner["mine"])
         self.assertEqual(set(owner),{"mine","counts"})
         self.call("DELETE",path,uid=2)
-        self.call("PUT",path,{"kind":"company"},uid=2)
+        for retired in ("company","resonate"):
+            self.call("PUT",path,{"kind":retired},uid=2,status=400)
+        self.call("PUT",path,{"kind":"encourage"},uid=2)
         self.assertEqual(Inbox.query.filter_by(kind="hug").count(),1)
         self.assertEqual(PointRecord.query.count(),0)
 
@@ -109,3 +111,34 @@ class WellbeingTests(TestCase):
         self.call("DELETE",path,uid=2)
         self.assertEqual(self.call("GET","wellbeing/favorites",uid=2)["items"],[])
         self.assertEqual(PointRecord.query.count(),0)
+
+    def test_triple_and_grants(self):
+        for kind in ('triple','triple','listen','triple'):
+            result=self.call('PUT','wellbeing/hugs/1',{'kind':kind},uid=2)
+            self.assertEqual(sum(result['counts'].values()),1 if kind=='listen' else 3)
+        self.assertEqual(db.session.get(User,1).points,2)
+        path='admin/users/1/rewards'
+        grant=dict(points=10,credits=3,token='test-grant-123456789')
+        self.call('POST',path,grant,role='teacher',status=403)
+        result=self.call('POST',path,grant,role='admin')
+        self.assertEqual((result['points'],result['credits']),(12,3))
+        self.call('POST',path,grant,role='admin',status=409)
+
+    def test_staff_scores(self):
+        path='post/1/scores'
+        self.call('GET',path,status=403)
+        data=self.call('GET',path,role='teacher')
+        update=dict(value=-5,previous=data['value'],reply_id=None)
+        self.call('PUT',path,update,role='teacher')
+        self.call('PUT',path,update,role='admin',status=409)
+        change=dict(value=1.3,previous=data['replies'][0]['value'],reply_id=1)
+        self.call('PUT',path,change,role='teacher',status=400)
+        change['value']=0.8
+        result=self.call('PUT',path,change,role='admin')
+        self.assertEqual(result['replies'][0]['value'],0.8)
+        self.assertEqual(result['value'],-5)
+        db.session.get(Post,1).status=3
+        db.session.commit()
+        for role in ('teacher','admin'):
+            self.call('GET',path,role=role,status=404)
+            self.call('PUT',path,change,role=role,status=404)

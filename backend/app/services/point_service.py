@@ -79,3 +79,18 @@ def add_points(user_id: int, action: str, remark: str = "", *, unique_source=Non
 
 def level_of(points: int) -> int:
     return points // LEVEL_STEP + 1
+
+
+def credit_once(uid, amount, action, remark, key):
+    """Serialize grants with purchases and keep a permanent idempotency receipt."""
+    from ..models.incentive import RewardClaim
+    user = User.query.filter_by(id=uid).populate_existing().with_for_update().one()
+    digest = hashlib.sha256(key.encode()).hexdigest()
+    if db.session.get(RewardClaim, digest, with_for_update=True):
+        return False
+    db.session.add(RewardClaim(claim_key=digest))
+    if amount:
+        user.points = (user.points or 0) + amount
+        user.level = max(user.level or 1, level_of(user.points))
+        db.session.add(PointRecord(user_id=uid, change=amount, action=action, remark=remark))
+    return True

@@ -346,7 +346,7 @@ def manage(kind):
         if request.args.get("tone") in ("友善", "中性", "攻击"):
             query = query.filter(Reply.result == request.args["tone"])
         field = Reply.content
-        row = lambda r: dict(id=r.id, content=r.content, status=int(not r.hidden),
+        row = lambda r: dict(id=r.id, post_id=r.post_id, content=r.content, status=int(not r.hidden),
                              tone=r.result, aggression=r.aggression, sunshine=r.sunshine,
                              create_time=format_beijing(r.create_time))
     elif kind == "categories":
@@ -451,3 +451,38 @@ def change(kind, key):
         threading.Thread(target=reindex_search_async,
                          args=(current_app.config.get("ML_SEARCH_REINDEX_URL"),), daemon=True).start()
     return _ok()
+
+
+@admin_bp.route("/users/<int:uid>/rewards", methods=["GET", "POST"])
+def user_rewards(uid):
+    import hashlib
+    from ..models.incentive import HelpCredit
+    from ..services.point_service import credit_once
+    from ..services.rewards import gallery
+    user = db.session.get(User, uid)
+    if not user:
+        return _fail("账号不存在", 404)
+    if request.method == "POST":
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return _fail("参数错误")
+        points, credits = data.get("points"), data.get("credits")
+        token = data.get("token")
+        if (type(points) is not int or type(credits) is not int or not 0 <= points <= 10000
+                or not 0 <= credits <= 100 or not points + credits
+                or not isinstance(token, str) or not 16 <= len(token) <= 64):
+            return _fail("请填写有效的积分和认可次数")
+        key = f"grant:{current_identity()[1]}:{uid}:{token}"
+        if not credit_once(uid, points, "admin_grant", "管理员发放", key):
+            return _fail("该笔奖励已处理，请刷新详情", 409)
+        for i in range(credits):
+            digest = hashlib.sha256(f"{key}:{i}".encode()).hexdigest()
+            db.session.add(HelpCredit(pair_key=digest, recipient_id=uid))
+        log(f"学生 #{uid} 积分 +{points} 互助认可 +{credits}")
+        db.session.commit()
+    help_data = gallery(user, "help")
+    return _ok(dict(points=user.points or 0, level=user.level, credits=help_data["balance"],
+                    earned=help_data["earned"], titles=[i["name"] for i in help_data["items"] if i["owned"]],
+                    posts=Post.query.filter_by(user_id=uid,status=1).count(),
+                    replies=Reply.query.join(Post, Reply.post_id==Post.id).filter(
+                        Reply.user_id==uid, Post.status==1, Reply.hidden.isnot(True)).count()))

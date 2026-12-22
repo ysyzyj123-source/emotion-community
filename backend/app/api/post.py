@@ -645,3 +645,49 @@ def withdraw(post_id):
     db.session.commit()
     _refresh_search()
     return _ok()
+
+
+@post_bp.route("/<int:post_id>/scores", methods=["GET", "PUT"])
+@jwt_required()
+def review_scores(post_id):
+    from ..models import Reply
+    from ..services.dynamic_sentiment import update_post_dynamic_sentiment
+    from ..services.evolution import EmotionEvent, snapshot
+    role, uid = current_identity()
+    if role not in ("admin", "teacher"):
+        return _fail("无评分权限", http=403)
+    query = Post.query.filter_by(id=post_id).filter(Post.status.in_((0, 1) if role=="admin" else (1,)))
+    post = query.with_for_update().first() if request.method=="PUT" else query.first()
+    if not post:
+        return _fail("帖子不可用", http=404)
+    replies = Reply.query.filter_by(post_id=post.id)
+    if role == "teacher":
+        replies = replies.filter(Reply.hidden.isnot(True))
+    if request.method == "PUT":
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return _fail("参数错误")
+        rid, value = data.get("reply_id"), data.get("value")
+        if "reply_id" not in data or (rid is not None and (type(rid) is not int or rid <= 0)):
+            return _fail("评分对象无效")
+        low, high = (0, 1) if rid else (-10, 10)
+        if type(value) not in (int, float) or not low <= value <= high:
+            return _fail("分值超出范围")
+        target = replies.filter_by(id=rid).with_for_update().first() if rid else post
+        if not target:
+            return _fail("评论不可用", http=404)
+        field = "sunshine" if rid else "emotion_value"
+        old = getattr(target, field)
+        if "previous" not in data or data["previous"] != old:
+            return _fail("分值已变化，请刷新后重评", http=409)
+        setattr(target, field, value)
+        if not rid:
+            SentimentResult.query.filter_by(target_type="post", target_id=post_id).update({"valence":value})
+        db.session.add(EmotionEvent(post_id=post_id, kind="score_review", features=dict(
+            role=role, reviewer=uid, target=rid, field=field, before=old, after=value)))
+        db.session.flush()
+        update_post_dynamic_sentiment(post_id, commit=False)
+        snapshot(post)
+        db.session.commit()
+    return _ok(dict(value=post.emotion_value, replies=[
+        dict(id=r.id, text=r.content, value=r.sunshine) for r in replies.order_by(Reply.id)]))

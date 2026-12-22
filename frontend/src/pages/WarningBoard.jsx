@@ -1,3 +1,4 @@
+import {ScorePanel} from './ReviewTools'
 import {Evolution,SharedEvolution} from '../components/Evolution'
 import {formatBeijing} from '../time'
 import Badge from '../Badge'
@@ -201,6 +202,7 @@ export default function WarningBoard() {
           </div>
 
           {/* 讨论氛围变化（动态社区情感） */}
+          {selected.post?.id&&<ScorePanel key={selected.post.id} id={selected.post.id} onSaved={()=>openDetail(selected.warning_id)}/>}
           {selected.post?.id&&<Evolution key={selected.post.id} id={selected.post.id} revision={stats}/>}
           {selected.dynamic_sentiment && (
             <div style={{ margin: '12px 0', padding: 12, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--soft)' }}>

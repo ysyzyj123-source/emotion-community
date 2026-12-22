@@ -331,7 +331,7 @@ def reaction(reply_id, kind):
     role, uid = current_identity()
     if role != 'student':
         return _fail('仅学生可操作', http=403)
-    if kind not in REACTIONS:
+    if kind not in REACTIONS or (request.method == 'PUT' and kind != 'warm'):
         return _fail('反馈类型无效')
     pid = db.session.query(Reply.post_id).filter_by(id=reply_id).scalar()
     post = Post.query.filter_by(id=pid, status=1).with_for_update().first()

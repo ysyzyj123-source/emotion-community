@@ -1,3 +1,4 @@
+import {ScorePanel,GrantPanel} from './ReviewTools'
 import Badge from '../Badge'
 import {useEffect,useRef,useState} from 'react'
 import request from '../api/request'
@@ -123,6 +124,7 @@ function PostReview({row,onChangeStatus,busy}){
       <MediaDisplay media={detail.media} mediaBase={detail.mediaBase} eager/>
     </>}
     <footer className="ops-line ops-post-actions"><button className="primary" disabled={busy} onClick={()=>onChangeStatus(post,1-post.status)}>{verbs.posts[1-post.status]}帖子</button></footer>
+    <ScorePanel id={post.id}/>
     <PostDiscussion key={post.id} post={post}/>
   </section>
 }
@@ -167,7 +169,7 @@ export default function AdminPanel(){
   function toggle(r){pick(ids=>ids.includes(r.id)?ids.filter(id=>id!==r.id):[...ids,r.id])}
   const inspect=(k,r)=>open({k,rows:[r]})
   const ask=(k,rows,state)=>open({k,rows,state})
-  const k=modal?.k,r=modal?.rows?.[0]
+  const k=modal?.k,original=modal?.rows?.[0],r=k==='replies'?(data?.items?.find(x=>x.id===original?.id)||original):original
   const pages=Math.ceil((data?.total||0)/size)
   return <section className="management ops">
     <div className="ops-line ops-page-heading"><h2>{tabs[tab]}</h2><button onClick={refresh}>刷新</button></div>
@@ -213,8 +215,10 @@ export default function AdminPanel(){
       {modal.errors?modal.errors.map(x=><p key={x}>{x}</p>):modal.state!=null?<><div className="ops-review">{modal.rows.map(x=><p key={x.id}>{k!=='users'&&!isContent(k)&&'#'+x.id+'　'}{title(k,x)} {k==='replies'&&x.content}</p>)}</div>
       {k==='users'&&!modal.state&&<p>停用后，相关学生将退出登录。</p>}
       <button className="primary" disabled={busy} onClick={()=>save({status:modal.state})}>{busy?'处理中…':'确认'+verbs[k][modal.state]}</button></>:k==='posts'?<PostReview key={r.id} row={r} busy={busy} onChangeStatus={(p,state)=>ask('posts',[p],state)}/>:<>
-        <h3>{title(k,r)}</h3><small>{(k==='users'?meta(k,r):[!isContent(k)&&r.id&&'#'+r.id,...meta(k,r),states[k]?.[r.status],r.create_time]).filter(Boolean).join(' · ')}</small>
+        <h3>{title(k,r)}</h3><small>{(k==='users'?[states.users[r.status],r.create_time]:[!isContent(k)&&r.id&&'#'+r.id,...meta(k,r),states[k]?.[r.status],r.create_time]).filter(Boolean).join(' · ')}</small>
         {r.content&&<p>{r.content}</p>}
+        {k==='users'&&<GrantPanel key={r.id} user={r} refresh={refresh}/>}
+        {k==='replies'&&r.post_id&&<ScorePanel key={r.id} id={r.post_id} replyId={r.id} onSaved={refresh}/>}
         {r.evidence&&<><strong>被举报内容</strong><blockquote>{r.evidence}</blockquote></>}
         {k==='reports'&&!r.status&&<div><button disabled={busy} onClick={()=>confirm('确认驳回举报并结案？')&&save({decision:'dismiss'})}>驳回举报</button><button className="primary" disabled={busy} onClick={()=>confirm('确认隐藏被举报内容并结案？')&&save({decision:'hide'})}>隐藏并结案</button></div>}
         {['points','categories'].includes(k)&&<form onSubmit={e=>{e.preventDefault();save({status:r.status,[r.action?'points':'sort']:Number(e.target.elements.amount.value)})}}><label>{r.action?'奖励积分':'板块排序'} <input required type="number" min="0" max={r.action?100:9999} name="amount" defaultValue={r.points??r.sort}/></label><button className="primary" disabled={busy}>保存</button></form>}

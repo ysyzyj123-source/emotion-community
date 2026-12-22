@@ -72,7 +72,7 @@ export default function Rewards({ currency }) {
     <nav className="mutual-options" aria-label="互助成长"><Link className="mutual-badge" to="/rewards/points" aria-current={points?'page':undefined}>积分与装扮</Link><Link className="mutual-badge" to="/rewards/help" aria-current={!points?'page':undefined}>互助称号</Link></nav>
     <header className="rewards-header">
       <div><h1>{heading}</h1>
-        <p>{points ? '用社区互动获得的积分兑换社区装扮。发帖积分在收到他人的有效回复后结算。' : '把同学给你的认可，兑换成可以展示的称号。'}</p>
+        <p>{points ? '用社区互动获得的积分兑换社区装扮。发帖积分在收到他人的有效回复后结算。' : '把获得的互助认可，兑换成可以展示的称号。'}</p>
       </div>
       {data && <div className="rewards-balance"><span>可用{points ? '积分' : '认可'}</span><strong>{data.balance}</strong>
         {!points && <span>累计收到 {data.earned} 次</span>}
@@ -84,7 +84,7 @@ export default function Rewards({ currency }) {
           {Object.keys(groups).filter(kind => kind !== 'title').map(kind =>
             <button key={kind} onClick={() => setTab(kind)} aria-pressed={tab === kind}>{groups[kind]}</button>)}
         </nav>
-      : <p className="rewards-note">楼主标记他人的回复为有帮助时，同一对账号仅记首次认可。<Link to="/?support=waiting">去回应</Link></p>}
+      : <p className="rewards-note">楼主采纳回复时，同一对账号仅记首次认可。管理员也可发放认可。<Link to="/?support=waiting">去回应</Link></p>}
     <label className="rewards-filter"><input type="checkbox" checked={ownedOnly}
       onChange={e => setOwnedOnly(e.target.checked)} /> 只看已兑换</label>
     {error && <p role="alert">{error}{!data && <button onClick={() => load()}>重新加载</button>}</p>}

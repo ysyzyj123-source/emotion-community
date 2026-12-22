@@ -10,7 +10,7 @@ from ..services.ml_service import analyze_sentiment
 
 wellbeing_bp = Blueprint("wellbeing", __name__)
 WEATHERS = ("sunny", "partly", "cloudy", "rain", "storm")
-HUGS = ("hug", "listen", "encourage", "resonate", "company")
+HUGS = ("hug", "listen", "encourage")
 
 
 def today():
@@ -164,8 +164,12 @@ def hugs(uid, post_id):
         if post.user_id == uid:
             return fail("不能向自己的帖子发送拥抱", 403)
         kind = body().get("kind") if request.method == "PUT" else None
-        if request.method == "PUT" and kind not in HUGS:
+        if request.method == "PUT" and kind not in (*HUGS, "triple"):
             return fail("无效的互动类型")
+        if kind == "triple":
+            from ..services.point_service import credit_once
+            credit_once(post.user_id, 2, "triple_hug", f"收到三连关怀 #{post_id}",
+                        f"triple:{post_id}:{uid}")
         row = AnonymousHug.query.filter_by(user_id=uid, post_id=post_id).with_for_update().first()
         if row:
             row.kind = kind
@@ -176,7 +180,7 @@ def hugs(uid, post_id):
     row = db.session.get(AnonymousHug, (uid, post_id))
     counts = dict(db.session.query(AnonymousHug.kind, db.func.count()).filter(
         AnonymousHug.post_id == post_id, AnonymousHug.kind.isnot(None)).group_by(AnonymousHug.kind).all())
-    return ok(dict(mine=row.kind if row else None, counts={k: counts.get(k, 0) for k in HUGS}))
+    return ok(dict(mine=row.kind if row else None, counts={k: counts.get(k, 0) + counts.get("triple", 0) for k in HUGS}))
 
 
 @wellbeing_bp.get("/favorites")
