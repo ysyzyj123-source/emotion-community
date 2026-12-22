@@ -11,6 +11,18 @@ load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 class Config:
     MAX_CONTENT_LENGTH = 32 * 1024 * 1024
+    # === Android APK update ===
+    APP_RELEASE_DIR = os.getenv(
+        "APP_RELEASE_DIR",
+        os.path.join(os.path.dirname(__file__), "app_data", "app_releases"),
+    )
+    APP_PACKAGE_NAME = os.getenv("APP_PACKAGE_NAME", "top.empathia.mobile")
+    # SHA-256 of the certificate that must sign every update APK (same keystore as the installed app).
+    APP_SIGNER_SHA256 = os.getenv(
+        "APP_SIGNER_SHA256",
+        "4cefbaa02cbbd6c4f0219677e0782f8e548947f48f782a47af24b5c623782cf2",
+    )
+    PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "https://empathia.top").rstrip("/")
     # === 基础 ===
     _CONFIGURED_SECRET = os.getenv("SECRET_KEY", "")
     SECRET_KEY_IS_EPHEMERAL = not _CONFIGURED_SECRET or _CONFIGURED_SECRET == "dev-secret-key-change-me"

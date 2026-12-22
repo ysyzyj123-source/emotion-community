@@ -10,6 +10,7 @@ __pycache__/
 .venv/
 venv/
 .env
+backend/app_data/
 
 # 模型重量级文件
 *.pt

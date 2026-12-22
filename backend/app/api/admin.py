@@ -503,3 +503,109 @@ def user_rewards(uid):
                     posts=Post.query.filter_by(user_id=uid,status=1).count(),
                     replies=Reply.query.join(Post, Reply.post_id==Post.id).filter(
                         Reply.user_id==uid, Post.status==1, Reply.hidden.isnot(True)).count()))
+
+
+@admin_bp.get("/app-releases")
+def list_app_releases():
+    from ..models import AppRelease
+    from ..services.app_release_service import serialize_release
+    rows = AppRelease.query.order_by(AppRelease.version_code.desc()).all()
+    latest = next((row for row in rows if row.is_latest), None)
+    return _ok({"items": [serialize_release(row, admin=True) for row in rows],
+                "latest": serialize_release(latest, admin=True) if latest else None})
+
+
+@admin_bp.post("/app-releases")
+def upload_app_release():
+    import os
+    import uuid
+    from ..models import AppRelease
+    from ..services.app_release_service import inspect_apk, release_dir, serialize_release, sha256_file
+
+    file = request.files.get("file")
+    if not file or not file.filename:
+        return _fail("请选择 APK 文件")
+    if not file.filename.lower().endswith(".apk"):
+        return _fail("仅支持 .apk 文件")
+    raw_code = (request.form.get("versionCode") or "").strip()
+    version_name = (request.form.get("versionName") or "").strip()
+    notes = (request.form.get("notes") or "").strip()
+    force = (request.form.get("force") or "").strip().lower() in ("1", "true", "on", "yes")
+    if raw_code and not raw_code.isdecimal():
+        return _fail("versionCode 必须为正整数")
+    if len(notes) > 2000:
+        return _fail("更新说明最多 2000 字")
+    if len(version_name) > 32:
+        return _fail("versionName 最长 32 字")
+
+    directory = release_dir()
+    temp_path = os.path.join(directory, "upload-" + uuid.uuid4().hex + ".apk")
+    try:
+        file.save(temp_path)
+        size = os.path.getsize(temp_path)
+        limit = current_app.config.get("MAX_CONTENT_LENGTH") or (32 * 1024 * 1024)
+        if size <= 0 or size > limit:
+            return _fail("APK 文件为空或超过大小限制")
+        try:
+            info = inspect_apk(temp_path)
+        except ValueError as exc:
+            return _fail(str(exc))
+        expected_package = current_app.config.get("APP_PACKAGE_NAME", "top.empathia.mobile")
+        if info.get("package") and info["package"] != expected_package:
+            return _fail("APK 包名必须为 " + expected_package)
+        version_code = int(raw_code) if raw_code else None
+        if info.get("version_code") is not None:
+            if version_code is None:
+                version_code = info["version_code"]
+            elif version_code != info["version_code"]:
+                return _fail("versionCode 与 APK 实际值不一致")
+        if info.get("version_name"):
+            if not version_name:
+                version_name = info["version_name"]
+            elif version_name != info["version_name"]:
+                return _fail("versionName 与 APK 实际值不一致")
+        if version_code is None or version_code <= 0 or not version_name:
+            return _fail("无法读取 APK 版本信息，请填写 versionCode 和 versionName")
+        expected_signer = (current_app.config.get("APP_SIGNER_SHA256") or "").lower()
+        if info.get("signer_sha256") and expected_signer and info["signer_sha256"].lower() != expected_signer:
+            return _fail("APK 签名证书与当前应用不一致，请使用原签名 keystore 打包")
+        max_code = db.session.query(db.func.max(AppRelease.version_code)).filter_by(platform="android").scalar()
+        if max_code is not None and version_code <= max_code:
+            return _fail(f"versionCode 必须大于当前最新版本（{max_code}）")
+        sha = sha256_file(temp_path)
+        filename = f"empathia-{version_code}-{sha[:8]}.apk"
+        os.replace(temp_path, os.path.join(directory, filename))
+        temp_path = None
+        AppRelease.query.filter_by(platform="android", is_latest=True).update({"is_latest": False})
+        release = AppRelease(platform="android", version_code=version_code, version_name=version_name,
+                             filename=filename, sha256=sha, size=size, notes=notes, force=force,
+                             is_latest=True, signer_sha256=info.get("signer_sha256"),
+                             created_by=current_identity()[1])
+        db.session.add(release)
+        db.session.flush()
+        log(f"app_release {release.id} version={version_name} code={version_code}")
+        db.session.commit()
+        return _ok(serialize_release(release, admin=True), "版本已发布")
+    finally:
+        if temp_path and os.path.exists(temp_path):
+            try:
+                os.remove(temp_path)
+            except OSError:
+                pass
+
+
+@admin_bp.post("/app-releases/<int:release_id>/activate")
+def activate_app_release(release_id):
+    import os
+    from ..models import AppRelease
+    from ..services.app_release_service import release_dir, serialize_release
+    release = db.session.get(AppRelease, release_id)
+    if not release:
+        return _fail("版本不存在", 404)
+    if not os.path.isfile(os.path.join(release_dir(), os.path.basename(release.filename))):
+        return _fail("安装包文件不存在，无法设为最新版本", 409)
+    AppRelease.query.filter_by(platform=release.platform, is_latest=True).update({"is_latest": False})
+    release.is_latest = True
+    log(f"app_release activate id={release.id} version={release.version_name}")
+    db.session.commit()
+    return _ok(serialize_release(release, admin=True), "已设为最新版本")

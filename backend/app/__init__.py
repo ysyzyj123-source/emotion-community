@@ -75,6 +75,7 @@ def create_app(config_class=Config):
     from .api.search import search_bp
     from .api.wellbeing import wellbeing_bp
     from .api.support import support_bp
+    from .api.app_release import app_release_bp
 
     from .api import evolution
     from .api import teacher_application  # register certification routes
@@ -88,6 +89,7 @@ def create_app(config_class=Config):
     app.register_blueprint(search_bp, url_prefix="/api/search")
     app.register_blueprint(wellbeing_bp, url_prefix="/api/wellbeing")
     app.register_blueprint(support_bp, url_prefix="/api/support")
+    app.register_blueprint(app_release_bp, url_prefix="/api/app")
 
     if app.config["AUTO_CREATE_TABLES"]:
         with app.app_context():

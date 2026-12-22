@@ -1,0 +1,33 @@
+/* 管理端 · 应用更新（Android APK 发布） */
+.ops .app-update-form{display:grid;gap:12px;padding:18px 20px;border-top:1px solid var(--border);margin:0}
+.ops .app-update-form h3{margin:0 0 2px}
+.ops .app-update-form label{display:grid;gap:6px;margin:0;color:var(--muted);font-size:13px}
+.ops .app-update-form input[type=file]{width:100%;padding:12px;border:1px dashed var(--border);border-radius:10px;background:var(--soft);color:var(--ink)}
+.ops .app-update-form input[type=text],.ops .app-update-form input[type=number]{width:180px}
+.ops .app-update-form textarea{width:100%;min-height:76px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;resize:vertical}
+.ops .app-update-fields{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
+.ops .app-update-fields .app-update-check{display:flex;align-items:center;gap:8px;height:40px;color:var(--ink);font-size:14px}
+.ops .app-update-form .ops-line{gap:12px;justify-content:flex-start}
+.ops .app-update-hint{margin:0;color:var(--muted);font-size:13px;line-height:1.7}
+.ops .app-update-file{margin:0;color:var(--accent);font-size:13px}
+.ops .app-update-progress{margin:0;color:var(--accent);font-size:13px}
+.ops .app-update-error{margin:0;padding:12px 20px;color:#b33b38;background:#fff4f2;border-top:1px solid var(--border);font-size:13px}
+.ops .app-update-list{border-top:1px solid var(--border);padding:18px 20px 8px}
+.ops .app-update-list h3{margin:0 0 8px}
+.ops .app-update-row{padding:14px 0;gap:16px;align-items:flex-start}
+.ops .app-update-row>div:first-child{flex:1;min-width:240px}
+.ops .app-update-title{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.ops .app-update-title strong{font-size:16px}
+.ops .app-update-code{font-size:12px;color:var(--muted)}
+.ops .app-update-latest,.ops .app-update-force{border-radius:20px;padding:3px 9px;font-size:12px}
+.ops .app-update-latest{background:var(--soft);color:var(--accent)}
+.ops .app-update-force{background:#fff1db;color:#91531d}
+.ops .app-update-notes{margin:8px 0 4px;white-space:pre-wrap;color:var(--ink);line-height:1.7}
+.ops .app-update-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ops .app-update-actions a{color:var(--accent);text-decoration:none;padding:6px 2px}
+.ops .app-update-actions a:hover{text-decoration:underline}
+@media (max-width:640px){
+  .ops .app-update-form,.ops .app-update-list{padding:14px}
+  .ops .app-update-form input[type=text],.ops .app-update-form input[type=number]{width:100%}
+  .ops .app-update-fields{flex-direction:column;align-items:stretch}
+}

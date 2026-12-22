@@ -5,6 +5,7 @@ from .post import Category, Post, Reply, Collect, PostSentimentState, PostFollow
 from .analysis import SentimentResult, TopicResult, RiskRecheckRecord, ModelFeedback
 from .incentive import PointRecord, Report, Feedback, Notice, Inbox, ReplyLike, RewardClaim, HelpCredit, RewardUnlock
 from .warning import WarningRecord
+from .app_release import AppRelease
 
 __all__ = [
     "User", "Teacher", "Admin",
@@ -12,6 +13,7 @@ __all__ = [
     "SentimentResult", "TopicResult", "RiskRecheckRecord", "ModelFeedback",
     "PointRecord", "Report", "Feedback", "Notice",
     "WarningRecord", "Inbox", "ReplyLike", "RewardClaim",
+    "AppRelease",
 ]
 
 from datetime import datetime

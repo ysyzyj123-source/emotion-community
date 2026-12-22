@@ -42,7 +42,10 @@ if (!(Test-Path $private)) {
     if($LASTEXITCODE){throw 'Signing key generation failed'}
 }
 if (!(Test-Path $store) -or !(Test-Path $pass)) {throw 'Restore original signing material before updating'}
-$out=Join-Path $parent 'Empathia-1.0.11.apk'
+$gradle=Get-Content (Join-Path $PSScriptRoot 'android\app\build.gradle') -Raw
+$version=[regex]::Match($gradle,'versionName\s+"([^"]+)"')
+if(!$version.Success){throw 'Missing versionName in android/app/build.gradle'}
+$out=Join-Path $parent ('Empathia-'+$version.Groups[1].Value+'.apk')
 & "$tools\apksigner.bat" sign --ks $store --ks-pass "file:$pass" --out $out $unsigned
 if($LASTEXITCODE){throw 'Signing failed'}
 & "$tools\apksigner.bat" verify --verbose $out
