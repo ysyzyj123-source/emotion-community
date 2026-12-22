@@ -45,3 +45,28 @@ def queue_review(post_id, text, result, reply_id=None, *, reuse_pending=False):
     db.session.add(WarningRecord(post_id=post_id, reply_id=reply_id, emergency=level,
                                  review_reason=why, status="pending"))
     return why is None
+
+
+def review_discussion(post, state, now):
+    """仅在楼主再次表达时检查近期直接回应。调用方持有帖子行锁。"""
+    from datetime import timedelta
+    from .. import db
+    from ..models import Reply, WarningRecord
+    delta = state.get("delta")
+    if delta is None or delta >= -0.12:
+        return
+    owner_replies = db.select(Reply.id).where(
+        Reply.post_id == post.id, Reply.user_id == post.user_id, Reply.hidden.isnot(True))
+    recent = Reply.query.filter(
+        Reply.post_id == post.id, Reply.user_id != post.user_id,
+        Reply.hidden.isnot(True), Reply.result == "攻击",
+        Reply.create_time.between(now - timedelta(hours=24), now),
+        db.or_(Reply.parent_id.is_(None), Reply.parent_id.in_(owner_replies)))
+    if recent.limit(2).count() < 2:
+        return
+    reason_text = "近24小时楼主收到至少两条疑似攻击回应，随后表达分值下降，请复核互动上下文"
+    existing = WarningRecord.query.filter_by(post_id=post.id, review_reason=reason_text).filter(
+        db.or_(WarningRecord.status != "resolved", WarningRecord.create_time >= now - timedelta(hours=24)))
+    if not existing.first():
+        db.session.add(WarningRecord(post_id=post.id, emergency=post.emergency or "正常",
+                                     review_reason=reason_text, status="pending"))

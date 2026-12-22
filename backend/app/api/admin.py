@@ -303,6 +303,7 @@ def update_post_status(post_id):
 def get_points_config():
     rules = dict(RULES, **{r.action:r.points for r in PointRule.query.all() if r.action in RULES})
     labels = {
+        "warm_reply": "温暖回应",
         "post": "发布帖子", "reply": "有效回复", "adopted": "回复被采纳",
         "reply_liked": "回复获赞", "post_replied": "帖子收到回复",
     }
@@ -342,8 +343,11 @@ def manage(kind):
                              content=r.reason, status=r.status, resolution=r.resolution)
     elif kind == "replies":
         query = Reply.query.filter(Reply.post_id.in_(_moderated_post_ids()))
+        if request.args.get("tone") in ("友善", "中性", "攻击"):
+            query = query.filter(Reply.result == request.args["tone"])
         field = Reply.content
         row = lambda r: dict(id=r.id, content=r.content, status=int(not r.hidden),
+                             tone=r.result, aggression=r.aggression, sunshine=r.sunshine,
                              create_time=format_beijing(r.create_time))
     elif kind == "categories":
         query = Category.query

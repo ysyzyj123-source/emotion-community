@@ -69,8 +69,23 @@ def create_reply(post_id):
 
     from ..services.review import queue_review
     from ..services.risk_recheck import apply_risk_recheck
+    confirmed = False
+    context = parent.content if parent_id else post.content
+    friend = (analyze_reply(content, context) or {}) if content else {}
+    if friend.get("label") == "攻击":
+        from itsdangerous import URLSafeTimedSerializer, BadData
+        from flask import current_app
+        signer = URLSafeTimedSerializer(current_app.config["JWT_SECRET_KEY"], salt="reply-review")
+        marker = [uid, post_id, parent_id, hashlib.sha256(
+            (content + "\0" + context).encode()).hexdigest()]
+        try:
+            confirmed = signer.loads(str(data.get("confirmation", "")), max_age=300) == marker
+        except BadData:
+            confirmed = False
+        if not confirmed:
+            return jsonify(code=409, confirmation=signer.dumps(marker),
+                           msg="这句话可能让对方感到被指责。可以先回应感受，再说出不同意见。"), 409
     pair = similarity(post,content)
-    friend = analyze_reply(content, parent.content if parent_id else post.content) or {}
     aggression = friend.get("aggression", 0.0)
     sunshine = friend.get("sunshine", 0.0)
     reply_label = friend.get("label", "未评估")
@@ -89,6 +104,8 @@ def create_reply(post_id):
     if parent_id and not Reply.query.filter_by(id=parent_id,post_id=post_id).filter(Reply.hidden.isnot(True)).with_for_update().first():
         return _fail("原回复已删除",http=404)
 
+    if confirmed and not _claim("tone-confirm:" + data["confirmation"]):
+        return _fail("已处理过此条确认，请刷新查看", http=409)
     # 回复友善度结果
     reply = Reply(
         post_id=post_id,
@@ -123,12 +140,15 @@ def create_reply(post_id):
                              content="有人回复了你的评论" if parent_id else "你的帖子收到新回复"))
     reply_points = author_points = 0
     normalized = reward_text(content)
-    if recipient != uid and normalized and _claim(f"reply:{post_id}:{uid}:{normalized}"):
+    if reply_label != "攻击" and recipient != uid and normalized and _claim(f"reply:{post_id}:{uid}:{normalized}"):
         # 以固定顺序锁定涉及的账户，避免互相回复时交叉加锁。
         User.query.filter(User.id.in_([uid,post.user_id])).order_by(User.id).with_for_update().all()
         if post.user_id != uid:
             reply_points = add_points(uid, "reply", f"回复帖子 #{post_id}",
                                       unique_source=normalized, daily_source=str(post.user_id))
+            if reply_points and reply_label == "友善" and pair[0] >= 0.5:
+                reply_points += add_points(uid, "warm_reply", f"温暖回应 #{post_id}",
+                                           unique_source=normalized, daily_source=str(post.user_id))
             author_points = add_points(post.user_id, "post_replied", f"帖子 #{post_id} 收到回复", daily_source=str(uid))
             post_remark = f"发布帖子 #{post_id}"
             if _claim(f"post-engaged:{post_id}") and not PointRecord.query.filter_by(
@@ -138,7 +158,10 @@ def create_reply(post_id):
                                             unique_source=reward_text(post.content))
 
     record(post,content,pair,reply=reply)
-    snapshot(post)
+    state = snapshot(post)
+    if uid == post.user_id and content:
+        from ..services.review import review_discussion
+        review_discussion(post, state, reply.create_time)
     comment_emo = ai_valence if ai_valence is not None else 0.0
     db.session.commit()
 
@@ -234,12 +257,16 @@ def list_replies(post_id):
         if role == 'student' and row.user_id == uid:
             mine.setdefault(row.reply_id, []).append(row.kind)
 
+    relevance = {event.reply_id: event.features.get("relevance", 0)
+                 for event in EmotionEvent.query.filter_by(post_id=post_id, kind="reply")}
     def _item(r, reply_to=None):
         return {
             "reply_id": r.id,
             "content": r.content,
             "media": attachments.get(r.id, []),
-            "result": r.result,
+            "result": r.result if role in ("teacher", "admin") or (role == "student" and uid == r.user_id)
+                      else ("友善" if r.result == "友善" else None),
+            "warm_relevant": r.result == "友善" and (relevance.get(r.id) or 0) >= 0.5,
             "adopted": r.adopted,
             "pinned": bool(r.pinned),
             "appearance": appearances.get(r.user_id, {}),
@@ -292,7 +319,10 @@ def list_replies(post_id):
     for root in roots:
         root["children"].sort(key=lambda item: not item["pinned"])
     roots.sort(key=lambda item: not (item["pinned"] or any(child["pinned"] for child in item["children"])))
-    return _ok({"items": roots})
+    assessed = [r for r in replies if r.content and r.result in ("中性", "友善", "攻击")]
+    return _ok({"items": roots, "atmosphere": {
+        "assessed": len(assessed), "friendly": sum(r.result == "友善" for r in assessed)
+    }})
 
 
 @reply_bp.route('/<int:reply_id>/reaction/<kind>', methods=['PUT', 'DELETE'])

@@ -635,6 +635,45 @@ class EngineeringTests(unittest.TestCase):
             self.assertEqual(data["total"],3)
             self.assertEqual(search("%25")["total"],0)
 
+    def test_reply_tone_confirmation_and_rewards(self):
+        from app.models import Reply, WarningRecord
+        from app.services.review import review_discussion
+        from datetime import datetime
+        post = Post(user_id=1, category_id=1, title="讨论", content="考试问题")
+        db.session.add_all([post, User(nickname="同学的乙乙", password="unused")])
+        db.session.commit()
+        guest = {"Authorization":"Bearer "+create_access_token(identity="student:2")}
+        def send(text, confirmation=None):
+            return self.client.post("/api/reply/1", headers=guest,
+                                    json=dict(content=text, confirmation=confirmation))
+        with patch("app.api.reply.analyze_reply", return_value=dict(label="攻击")) as classify, \
+             patch("app.api.reply.similarity", return_value=(.8,"vector")), \
+             patch("app.api.reply.analyze_sentiment", return_value=dict(emergency="正常",valence=0)):
+            for text in ("措辞测试甲","措辞测试乙"):
+                before = Reply.query.count()
+                response = send(text)
+                self.assertEqual(response.status_code,409)
+                token = response.json["confirmation"]
+                self.assertEqual(send(text+"修改", token).status_code,409)
+                self.assertEqual(Reply.query.count(),before)
+                sent = send(text,token)
+                self.assertEqual(sent.status_code,201,sent.json)
+                self.assertEqual(sent.json["data"]["reply_points"],0)
+                self.assertEqual(send(text,token).status_code,409)
+            classify.return_value = dict(label="友善")
+            warm = send("我可以陪你一起复习考试")
+            self.assertEqual(warm.json["data"]["reply_points"],3)
+        details = self.client.get("/api/reply/post/1",headers=self.headers("student")).json["data"]
+        self.assertEqual(details["atmosphere"],dict(assessed=3,friendly=1))
+        self.assertNotIn("攻击",str(details))
+        review_discussion(post,dict(delta=0),datetime.utcnow())
+        self.assertEqual(WarningRecord.query.count(),0)
+        for _ in range(2):
+            review_discussion(post,dict(delta=-.3),datetime.utcnow())
+        self.assertEqual(WarningRecord.query.count(),1)
+        filtered = self.client.get("/api/admin/manage/replies?tone=攻击",headers=self.headers("admin"))
+        self.assertEqual(filtered.json["data"]["total"],2)
+
     def test_community_interactions(self):
         from app.models import Reply, Collect, PointRecord
         from app.models.incentive import Inbox

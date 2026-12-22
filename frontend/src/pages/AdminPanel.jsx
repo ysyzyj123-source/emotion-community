@@ -10,14 +10,14 @@ import './management.css'
 import ModelCenter from './ModelCenter'
 import TeacherReview from './TeacherReview'
 
-const tabs={home:'数据看板',reports:'举报处理',users:'学生账号','teacher-applications':'教师认证',posts:'内容管理',categories:'社区板块',points:'积分规则',models:'模型中心',logs:'操作日志'}
+const tabs={home:'数据看板',reports:'举报处理',users:'学生账号','teacher-applications':'教师认证',posts:'内容管理',replies:'评论审核',categories:'社区板块',points:'积分规则',models:'模型中心',logs:'操作日志'}
 const contentTabs={posts:'帖子',replies:'评论'}
 const isContent=k=>k==='posts'||k==='replies'
 const urls={users:'users',posts:'posts/audit',points:'config/points','stats/board':'stats/board'}
 const states={reports:['待处理','已结案'],users:['已停用','正常'],posts:['已下架','已发布'],replies:['已隐藏','可见'],categories:['已停用','已启用']}
 const verbs={users:['停用','启用'],posts:['下架','恢复'],replies:['隐藏','恢复'],categories:['停用','启用']}
-const hints={users:'昵称',posts:'标题、正文或评论',reports:'举报原因',categories:'板块名称',logs:'操作原文或编号'}
-const actions={post:'发布帖子',reply:'有效回复',adopted:'回复被采纳',reply_liked:'回复获赞',post_replied:'帖子收到回复'}
+const hints={users:'昵称',posts:'标题、正文或评论',replies:'评论内容',reports:'举报原因',categories:'板块名称',logs:'操作原文或编号'}
+const actions={post:'发布帖子',reply:'有效回复',warm_reply:'温暖回应',adopted:'回复被采纳',reply_liked:'回复获赞',post_replied:'帖子收到回复'}
 function translate(s=''){
   const match=s.match(/^(user|posts?|replies|categories) (\d+) status=([01])$/)
   if(match){
@@ -35,7 +35,9 @@ function title(k,r){
   return r.nickname||r.title||r.label||'未命名'
 }
 function meta(k,r){
-  return ({users:[(r.points??0)+' 积分'],posts:[r.author,r.category,r.sentiment,r.emergency],replies:[r.author,r.post_title&&'帖子：'+r.post_title],
+  return ({users:[(r.points??0)+' 积分'],posts:[r.author,r.category,r.sentiment,r.emergency],replies:[r.author,r.tone==='攻击'?'疑似攻击':r.tone,
+    ['攻击','中性','友善'].includes(r.tone)&&r.aggression!=null&&r.sunshine!=null&&
+      '攻击值 '+r.aggression.toFixed(2)+' / 阳光值 '+r.sunshine.toFixed(2),r.post_title&&'帖子：'+r.post_title],
     logs:[r.title],reports:[r.resolution==='hide'?'已隐藏':r.resolution==='dismiss'?'已驳回':''],
     categories:['排序 '+r.sort],points:[r.points+' 分']})[k]||[]
 }
@@ -126,6 +128,7 @@ function PostReview({row,onChangeStatus,busy}){
 }
 export default function AdminPanel(){
   const [tab,select]=useState('home'),[page,go]=useState(1),[size,resize]=useState(10)
+  const [tone,setTone]=useState('')
   const [keyword,search]=useState(''),[query,apply]=useState(''),[status,filter]=useState('')
   const [data,set]=useState(null),[stats,board]=useState({}),[revision,reload]=useState(0)
   const [error,fail]=useState(''),[picked,pick]=useState([]),[modal,open]=useState(null),[busy,lock]=useState(false)
@@ -133,17 +136,17 @@ export default function AdminPanel(){
   const [pendingApplications,setPendingApplications]=useState(0)
   useEffect(()=>{let live=true;const load=()=>get('teacher-applications',{status:'pending',page_size:1}).then(r=>{if(live)setPendingApplications(r.pending)}).catch(()=>{});load();const timer=setInterval(load,30000);return ()=>{live=false;clearInterval(timer)}},[revision])
   const refresh=()=>reload(n=>n+1)
-  function jump(k,state=''){if(k!==tab)set(null);select(k);filter(state);go(1);search('');apply('');pick([]);open(null);say('')}
+  function jump(k,state=''){if(k!==tab)set(null);select(k);setTone('');filter(state);go(1);search('');apply('');pick([]);open(null);say('')}
   useEffect(()=>{if(!notice)return;const t=setTimeout(()=>say(''),3000);return ()=>clearTimeout(t)},[notice])
   useEffect(()=>{
     let live=true
     set(null);fail('');pick([])
     const list=tab==='home'?Promise.all([get('reports',{status:0,page_size:5}),get('logs',{page_size:6})])
-      :get(tab,{page,page_size:size,keyword:query,status})
+      :get(tab,{page,page_size:size,keyword:query,status,tone})
     list.then(d=>{if(live){if(page>1&&!d.items?.length)go(page-1);else set(d)}})
       .catch(e=>{if(live)fail(e.response?.data?.msg||'列表加载失败，请重试')})
     return ()=>{live=false}
-  },[tab,page,size,query,status,revision])
+  },[tab,page,size,query,status,tone,revision])
   useEffect(()=>{let live=true;get('stats/board').then(s=>{if(live)board(s)}).catch(()=>{if(live)board({failed:true})});return ()=>{live=false}},[revision,tab])
   async function save(body){
     if(busy)return
@@ -173,6 +176,9 @@ export default function AdminPanel(){
     {tab==='home'&&<><Dashboard embedded revision={revision} adminStats={stats} onNavigate={jump}/><Evaluation revision={revision}/>{stats.failed&&<p className="ops-empty" role="alert">管理统计加载失败，请刷新</p>}</>}
     {hints[tab]&&<form className="ops-line ops-tools" onSubmit={e=>{e.preventDefault();apply(keyword.trim());go(1)}}>
       <input type="search" aria-label="关键词" value={keyword} placeholder={'搜索'+hints[tab]} onChange={e=>search(e.target.value)}/>
+      {tab==='replies'&&<select aria-label="友善度" value={tone} onChange={e=>{setTone(e.target.value);go(1)}}>
+        <option value="">全部语气</option><option value="攻击">疑似攻击</option><option>中性</option><option>友善</option>
+      </select>}
       {states[tab]&&<select aria-label="状态" value={status} onChange={e=>{filter(e.target.value);go(1)}}><option value="">全部状态</option>{states[tab].map((s,i)=><option key={s} value={i}>{s}</option>)}</select>}
       <button className="primary">查询</button><button type="button" onClick={()=>jump(tab)}>重置</button>
       {tab==='logs'&&<select aria-label="操作类型" value={['user ','report ','points ','category ','replies ','post '].includes(query)?query:''} onChange={e=>{search(e.target.value);apply(e.target.value);go(1)}}><option value="">全部操作</option>{['user ','report ','points ','category ','replies ','post '].map((v,i)=><option key={v} value={v}>{['账号','举报','积分','板块','评论','帖子'][i]}</option>)}</select>}

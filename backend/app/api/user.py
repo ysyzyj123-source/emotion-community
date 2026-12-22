@@ -43,7 +43,12 @@ def profile():
     if not user:
         return _ok({"role": role, "name": "未知", "points": 0, "level": 1})
 
+    warm = Reply.query.join(Post, Post.id == Reply.post_id).filter(
+        Reply.user_id == uid, Post.status == 1, Reply.hidden.isnot(True),
+        Reply.result == "友善", Post.user_id != uid, Reply.content != "")
     return _ok({
+        "warm_replies": warm.count(),
+        "warm_adopted": warm.filter(Reply.adopted.is_(True)).count(),
         "user_id": user.id,
         "role": role,
         "name": user.nickname,

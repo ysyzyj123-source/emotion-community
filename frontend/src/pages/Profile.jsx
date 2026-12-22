@@ -105,6 +105,8 @@ export default function Profile() {
       <NicknameFields label="新昵称" value={nickname} onChange={setNickname}/>
       <button disabled={saving || !validName(nickname)}>保存</button>
     </form>}
+    {profile?.warm_replies != null && <p>我的互助贡献 · 温暖回应 {profile.warm_replies} 条，其中 {profile.warm_adopted} 条被采纳
+      {profile.warm_replies >= 10 && <strong className="mutual-badge" title="在他人公开帖子中累计 10 条可见友善回应">温暖传递者</strong>}</p>}
     <nav aria-label="个人中心栏目">
       {Object.entries(tabs).map(([key,name])=>
         <button key={key} aria-pressed={tab===key} onClick={()=>setParams({tab:key})}>{name}{key==='messages'&&<Badge count={unread}/>}</button>)}

@@ -117,6 +117,8 @@ export default function PostDetail() {
   const [highlightActive, setHighlightActive] = useState(false)
 
   const [replies, setReplies] = useState([])
+  const [atmosphere, setAtmosphere] = useState(null)
+  const [review, setReview] = useState(null)
   const [replyContent, setReplyContent] = useState('')
   const [replyMedia, setReplyMedia] = useState([])
   const [recording, setRecording] = useState(false)
@@ -140,6 +142,7 @@ export default function PostDetail() {
     return ()=>observer.disconnect()
   },[post?.post_id])
 
+  useEffect(() => { setReview(null) }, [id, replyContent, replyTarget])
   const [busy, setBusy] = useState(false)
   const [warmIds, setWarmIds] = useState(null)
   const sequence = useRef(0)
@@ -150,10 +153,12 @@ export default function PostDetail() {
       const r = p.data.is_private ? null : await listReplies(id)
       if (sequence.current !== seq) return
       setPost(p.data)
+      setAtmosphere(r?.data?.atmosphere)
       const rows = r?.data?.items || []
       rows.sort((a, b) => Number(Boolean(threadPinned(b))) - Number(Boolean(threadPinned(a))) ||
         Number(Boolean(b.adopted || b.children?.some(c => c.adopted))) -
-        Number(Boolean(a.adopted || a.children?.some(c => c.adopted))))
+        Number(Boolean(a.adopted || a.children?.some(c => c.adopted))) ||
+        Number(!!b.warm_relevant) - Number(!!a.warm_relevant))
       setReplies(rows)
     } catch (err) {
       if (sequence.current === seq) {
@@ -276,14 +281,14 @@ export default function PostDetail() {
     {canDelete(r)&&<DiscussionButton icon="trash" label="删除回复" onClick={()=>handleDelete(r.reply_id)}/>}
   </div>
 
-  const handleReply = async (e) => {
+  const handleReply = async (e, confirmation) => {
     e.preventDefault()
     setMsg('')
     setError('')
-    if (submitting || recording || (!replyContent.trim() && !replyMedia.length)) return
+    if ((review && !confirmation) || submitting || recording || (!replyContent.trim() && !replyMedia.length)) return
     setSubmitting(true)
     try {
-      const res = await createReply(id, replyContent, replyTarget?.reply_id, replyMedia)
+      const res = await createReply(id, replyContent, replyTarget?.reply_id, replyMedia, confirmation)
       try{sessionStorage.removeItem('reply-draft-'+auth?.userId+'-'+id)}catch{}
       expand(false)
       setAttachments(false)
@@ -300,7 +305,11 @@ export default function PostDetail() {
       }
       load()
     } catch (err) {
-      setError(err?.response?.data?.msg || '回复失败')
+      if (err.response?.status === 409 && err.response.data.confirmation) {
+        setReview(err.response.data)
+      } else {
+        setError(err?.response?.data?.msg || '回复失败')
+      }
     } finally {
       setSubmitting(false)
     }
@@ -419,6 +428,12 @@ export default function PostDetail() {
 
       <hr style={{ margin: '24px 0' }} />
 
+      {atmosphere?.assessed > 0 && <div className="tone-summary">
+        <strong>讨论氛围</strong>
+        <span>已评估 {atmosphere.assessed} 条文字回应，其中 {atmosphere.friendly} 条友善</span>
+        <progress aria-label="友善回应占比" max={atmosphere.assessed} value={atmosphere.friendly}/>
+        <b>{Math.round(100 * atmosphere.friendly / atmosphere.assessed)}%</b>
+      </div>}
       {missingReply && <p role="status">这条回复已删除或不可见。</p>}
       <TeacherResponses key={id} postId={id} role={auth?.role}/>
       <h3 id="responses">回应（{replies.reduce((n,r)=>n+1+(r.children?.length||0),0)}）</h3>
@@ -442,16 +457,23 @@ export default function PostDetail() {
       {auth?.role === "student" && <>
         <div className="discussion-spacer" aria-hidden="true" style={{height:dockHeight+12}}/>
         <form ref={dockRef} className={'respond reply-dock'+(expanded?' expanded':'')} onSubmit={handleReply}>
+          {review && <section role="alert" className="tone-review">
+            <strong>发送前，看看措辞</strong>
+            <p>{review.msg}</p>
+            <details><summary>参考表达</summary>我想听听你当时的感受。如果你愿意，我们可以一起想想下一步。</details>
+            <button type="button" disabled={submitting} onClick={()=>{setReview(null);textareaRef.current?.focus()}}>继续修改</button>
+            <button type="button" disabled={submitting||recording} onClick={e=>handleReply(e,review.confirmation)}>仍然发送</button>
+          </section>}
           {replyTarget&&<div className="discussion-target"><span>回复 <b>{replyTarget.author}</b> · {replyTarget.content.slice(0,36)}</span><DiscussionButton icon="close" label="取消回复对象" onClick={()=>setReplyTarget(null)}/></div>}
           <div className="discussion-compose">
-            <textarea onFocus={()=>{expand(true);warmModels('reply')}} ref={textareaRef}
+            <textarea readOnly={submitting} onFocus={()=>{expand(true);warmModels('reply')}} ref={textareaRef}
               onBlur={()=>{if(!replyContent.trim())expand(false)}}
               aria-label="写下你的回应" placeholder={replyTarget?'回复 '+replyTarget.author:'写下你的回应…'}
               value={replyContent} rows={expanded?2:1}
               onChange={e=>{setReplyContent(e.target.value);try{sessionStorage.setItem('reply-draft-'+auth?.userId+'-'+id,e.target.value)}catch{}}}
               onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&!e.nativeEvent.isComposing&&e.key==='Enter'){e.preventDefault();handleReply(e)}}}/>
             <DiscussionButton icon="attach" label="图片与语音附件" aria-expanded={attachments||replyMedia.length>0||recording} disabled={recording} onClick={()=>setAttachments(!attachments)}/>
-            <button type="submit" className="discussion-send" title="发送回应" aria-label="发送回应" disabled={submitting||recording||(!replyContent.trim()&&!replyMedia.length)}>{submitting?<span>发送中</span>:<DiscussionIcon name="send"/>}</button>
+            <button type="submit" className="discussion-send" title="发送回应" aria-label="发送回应" disabled={!!review||submitting||recording||(!replyContent.trim()&&!replyMedia.length)}>{submitting?<span>发送中</span>:<DiscussionIcon name="send"/>}</button>
           </div>
           <div className="discussion-attachments" hidden={!attachments&&!replyMedia.length&&!recording}><MediaComposer key={id} media={replyMedia} setMedia={setReplyMedia} disabled={submitting} onRecording={setRecording}/></div>
           {msg&&<p role="status">{msg}</p>}

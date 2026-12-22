@@ -229,6 +229,12 @@ def get_warning(warning_id):
             "handle_remark": w.handle_remark,
         },
         "replies": [{"content": r.content} for r in replies],
+        "discussion_evidence": [
+            dict(content=r.content, time=format_beijing(r.create_time),
+                 owner=r.user_id == post.user_id, flagged=r.result == "攻击")
+            for r in replies if post and not r.hidden and r.content
+        ] if w.review_reason and "疑似攻击回应" in w.review_reason else [],
+        "owner_progress": post.progress_text if post and w.review_reason and "疑似攻击回应" in w.review_reason else None,
         "create_time": format_beijing(w.create_time),
     })
 

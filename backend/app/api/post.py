@@ -520,8 +520,10 @@ def save_progress(post_id):
             EmotionEvent.query.filter_by(post_id=post_id,kind='progress').delete()
         else:
             record(post,post.progress_text,pair,analysis=analysis)
-        snapshot(post)
+        state = snapshot(post)
         if post.progress_text:
+            from ..services.review import review_discussion
+            review_discussion(post, state, now)
             recent = {uid for uid, in db.session.query(Inbox.user_id).filter_by(
                 post_id=post_id, kind="progress"
             ).filter(Inbox.created >= now - timedelta(minutes=15)).with_for_update()}

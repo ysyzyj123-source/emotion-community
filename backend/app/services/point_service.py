@@ -18,6 +18,7 @@ from ..models.user import User
 # 积分规则表（后续可改为数据库配置，由管理员动态调整）
 RULES = {
     "post": 5,          # 发帖
+    "warm_reply": 1,  # 有效且相关的友善回复
     "reply": 2,         # 有效回复他人
     "adopted": 8,       # 回复被采纳
     "reply_liked": 3,   # 回复被点赞
@@ -27,7 +28,7 @@ RULES = {
 LEVEL_STEP = 20  # 每 20 分升一级
 
 
-DAILY_LIMITS = {"post": 3, "reply": 8, "adopted": 3, "reply_liked": 5, "post_replied": 5}
+DAILY_LIMITS = {"warm_reply": 3, "post": 3, "reply": 8, "adopted": 3, "reply_liked": 5, "post_replied": 5}
 
 
 def reward_text(text):

@@ -216,6 +216,13 @@ export default function WarningBoard() {
           )}
 
           {selected.review_reason && <p style={{color:'#965600'}}>需人工复核 · {selected.review_reason}</p>}
+          {selected.discussion_evidence?.length > 0 && <details open>
+            <summary>互动复核 · 按时间查看</summary>
+            {selected.discussion_evidence.map((row,i)=><p key={i}>
+              <strong>{row.owner?'楼主':'同学'}{row.flagged?' · 疑似攻击':''}</strong>　{row.time}<br/>{row.content}
+            </p>)}
+            {selected.owner_progress && <p>楼主最新进展 · {selected.owner_progress}</p>}
+          </details>}
           <label>人工判断 <select value={outcome} onChange={e=>setOutcome(e.target.value)}>
             <option value="">尚未判断</option>
             {['正常','关注','紧急'].map(v=><option key={v}>{v}</option>)}
