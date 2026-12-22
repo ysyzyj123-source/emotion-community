@@ -8,7 +8,21 @@ async function androidRequest(config){
   const binary=config.responseType==='blob'
   const options={url,method:config.method.toUpperCase(),headers:config.headers.toJSON(),
     connectTimeout:10000,readTimeout:config.timeout,responseType:binary?'blob':'json',disableRedirects:true}
-  if(config.data!=null)options.data=typeof config.data==='string'?JSON.parse(config.data):config.data
+  if(config.data instanceof FormData){
+    options.headers={...config.headers.toJSON(),'Content-Type':'multipart/form-data'}
+    options.dataType='formData'
+    options.data=await Promise.all(Array.from(config.data,async ([key,value])=>{
+      if(typeof value==='string')return {key,value,type:'string'}
+      const base64=await new Promise((resolve,reject)=>{
+        const reader=new FileReader()
+        reader.onload=()=>resolve(reader.result.split(',')[1])
+        reader.onerror=()=>reject(reader.error)
+        reader.readAsDataURL(value)
+      })
+      return {key,type:'base64File',fileName:value.name.replace(/["\r\n]/g,'_'),
+        contentType:value.type||'application/octet-stream',value:base64}
+    }))
+  }else if(config.data!=null)options.data=typeof config.data==='string'?JSON.parse(config.data):config.data
   const r=await CapacitorHttp.request(options)
   const response={...r,config,statusText:String(r.status)}
   if(r.status<200||r.status>=300)throw new axios.AxiosError('HTTP '+r.status,'ERR_BAD_RESPONSE',config,null,response)
