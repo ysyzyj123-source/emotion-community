@@ -18,7 +18,7 @@ const urls={users:'users',posts:'posts/audit',points:'config/points','stats/boar
 const states={reports:['待处理','已结案'],users:['已停用','正常'],posts:['已下架','已发布'],replies:['已隐藏','可见'],categories:['已停用','已启用']}
 const verbs={users:['停用','启用'],posts:['下架','恢复'],replies:['隐藏','恢复'],categories:['停用','启用']}
 const hints={users:'昵称',posts:'标题、正文或评论',replies:'评论内容',reports:'举报原因',categories:'板块名称',logs:'操作原文或编号'}
-const actions={post:'发布帖子',reply:'有效回复',warm_reply:'温暖回应',adopted:'回复被采纳',reply_liked:'回复获赞',post_replied:'帖子收到回复'}
+const actions={post:'发布帖子',reply:'有效回复',warm_reply:'温暖回应',adopted:'回复被采纳',reply_liked:'回复获赞',post_replied:'帖子收到回复',triple_hug:'收到三连关怀'}
 function translate(s=''){
   const match=s.match(/^(user|posts?|replies|categories) (\d+) status=([01])$/)
   if(match){
@@ -207,6 +207,7 @@ export default function AdminPanel(){
         </>}
         {verbs[tab]&&<button onClick={()=>ask(tab,[item],1-item.status)}>{verbs[tab][1-item.status]}</button>}
       </div>)}
+      {tab==='points'&&<p style={{margin:'12px 2px',color:'var(--muted)',fontSize:13,lineHeight:1.7}}>可增加积分的方式：以上全部自动规则（发布帖子、回复、温暖回应、帖子收到回复、回复被采纳、回复获赞、收到三连关怀），以及「学生账号」详情中的手动“修改积分”。调整仅影响后续奖励。</p>}
       {pages>0&&<div className="ops-line ops-bar"><select aria-label="每页数量" value={size} onChange={e=>{resize(+e.target.value);go(1)}}>{[10,20,50].map(n=><option key={n} value={n}>{n} 条 / 页</option>)}</select><div><button disabled={page<=1} onClick={()=>go(page-1)}>上一页</button> {page} / {pages} <button disabled={page>=pages} onClick={()=>go(page+1)}>下一页</button></div></div>}
     </>}
     </div>
@@ -227,4 +228,3 @@ export default function AdminPanel(){
     </Modal>}
   </section>
 }
-

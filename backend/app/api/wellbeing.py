@@ -175,8 +175,8 @@ def hugs(uid, post_id):
                 return fail("三连关怀已送出，不可更改", 409)
         else:
             if kind == "triple":
-                from ..services.point_service import credit_once
-                credit_once(post.user_id, 2, "triple_hug", f"收到三连关怀 #{post_id}",
+                from ..services.point_service import credit_once, rule_points
+                credit_once(post.user_id, rule_points("triple_hug"), "triple_hug", f"收到三连关怀 #{post_id}",
                             f"triple:{post_id}:{uid}")
             if row:
                 row.kind = kind

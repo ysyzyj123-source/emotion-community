@@ -305,7 +305,7 @@ def get_points_config():
     labels = {
         "warm_reply": "温暖回应",
         "post": "发布帖子", "reply": "有效回复", "adopted": "回复被采纳",
-        "reply_liked": "回复获赞", "post_replied": "帖子收到回复",
+        "reply_liked": "回复获赞", "post_replied": "帖子收到回复", "triple_hug": "收到三连关怀",
     }
     return _ok({"rules": [{"action": key, "label": labels[key], "points": value}
                            for key, value in rules.items()], "level_step": LEVEL_STEP,

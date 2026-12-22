@@ -152,6 +152,21 @@ class WellbeingTests(TestCase):
         self.call('POST',path,dict(points=1.5,credits=0,token='test-float-123456789'),role='admin',status=400)
         self.call('POST',path,dict(points=0,credits=0,token='test-zero-123456789'),role='admin',status=400)
 
+    def test_points_rules_include_all_automatic_methods_and_triple_uses_rule(self):
+        expected={'post':'发布帖子','reply':'有效回复','warm_reply':'温暖回应','post_replied':'帖子收到回复',
+                  'adopted':'回复被采纳','reply_liked':'回复获赞','triple_hug':'收到三连关怀'}
+        rules=self.call('GET','admin/config/points',role='admin')['rules']
+        self.assertEqual({r['action']:r['label'] for r in rules},expected)
+        by={r['action']:r['points'] for r in rules}
+        self.assertEqual(by,{'post':5,'reply':2,'warm_reply':1,'post_replied':3,'adopted':8,'reply_liked':3,'triple_hug':2})
+        self.call('PUT','admin/manage/points/triple_hug',{'points':7},role='admin')
+        updated={r['action']:r['points'] for r in self.call('GET','admin/config/points',role='admin')['rules']}
+        self.assertEqual(updated['triple_hug'],7)
+        self.call('PUT','wellbeing/hugs/1',{'kind':'triple'},uid=2)
+        self.assertEqual(db.session.get(User,1).points,7)
+        rec=PointRecord.query.filter_by(user_id=1,action='triple_hug').one()
+        self.assertEqual(rec.change,7)
+
     def test_point_remark_display_hides_post_ids(self):
         from app.services.point_service import display_remark
         cases={

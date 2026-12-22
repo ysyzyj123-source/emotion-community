@@ -24,6 +24,7 @@ RULES = {
     "adopted": 8,       # 回复被采纳
     "reply_liked": 3,   # 回复被点赞
     "post_replied": 3,  # 帖子被回复（楼主）
+    "triple_hug": 2,    # 收到三连关怀
 }
 
 LEVEL_STEP = 20  # 每 20 分升一级
@@ -34,6 +35,13 @@ DAILY_LIMITS = {"warm_reply": 3, "post": 3, "reply": 8, "adopted": 3, "reply_lik
 
 def reward_text(text):
     return "".join(c for c in unicodedata.normalize("NFKC", text).casefold() if c.isalnum())
+
+
+def rule_points(action: str) -> int:
+    """读取管理端配置的积分规则；无配置时使用默认规则。"""
+    from ..models import PointRule
+    rule = db.session.get(PointRule, action)
+    return rule.points if rule else RULES.get(action, 0)
 
 
 def display_remark(remark: str) -> str:
@@ -51,9 +59,7 @@ def display_remark(remark: str) -> str:
 
 def add_points(user_id: int, action: str, remark: str = "", *, unique_source=None, daily_source=None) -> int:
     """给用户加分并记录。返回变动值（0 表示该 action 无积分或不生效）。"""
-    from ..models import PointRule
-    rule = db.session.get(PointRule, action)
-    points = rule.points if rule else RULES.get(action, 0)
+    points = rule_points(action)
     if points <= 0:
         return 0
 
