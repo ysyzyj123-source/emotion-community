@@ -44,7 +44,12 @@ def create_public_app():
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "same-origin")
         if request.path == "/api" or request.path.startswith("/api/"):
-            response.headers["Cache-Control"] = "private, no-store"
+            is_apk = (
+                request.endpoint == "app_release.download_release"
+                and response.status_code in (200, 206, 304)
+            )
+            if not is_apk:
+                response.headers["Cache-Control"] = "private, no-store"
         if hasattr(g, "publish_started"):
             app.logger.warning("Publish %s status=%s bytes=%s duration_ms=%d",
                                request.endpoint, response.status_code, request.content_length or 0,

@@ -110,9 +110,13 @@ def inspect_apk(path):
     return info
 
 
+def download_filename(release):
+    return f"empathia-{release.sha256}.apk"
+
+
 def download_url(release):
     base = (current_app.config.get("PUBLIC_BASE_URL") or "").rstrip("/")
-    return f"{base}/api/app/releases/{release.id}/download"
+    return f"{base}/api/app/releases/{release.id}/{download_filename(release)}"
 
 
 def serialize_release(release, *, admin=False):
