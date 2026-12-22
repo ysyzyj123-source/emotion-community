@@ -3,9 +3,7 @@ import {Evolution,SharedEvolution} from '../components/Evolution'
 import {formatBeijing} from '../time'
 import Badge from '../Badge'
 import { useEffect, useState, useRef } from 'react'
-import {Link,useSearchParams} from 'react-router-dom'
-import request from '../api/request'
-import {getAuth} from '../store/auth'
+import {Link,useSearchParams,useNavigate} from 'react-router-dom'
 import { listWarnings, warningStats, getWarning, updateWarningStatus, submitFeedback } from '../api/warning'
 import './warning-board.css'
 
@@ -18,6 +16,7 @@ const TREND_COLOR = { improved: '#2e8b57', stable: '#888', worsened: '#d33' }
 
 export default function WarningBoard() {
   const [params]=useSearchParams()
+  const navigate=useNavigate()
   const [filter, setFilter] = useState(params.get('filter')==='review'?'review':'')
   const [items, setItems] = useState([])
   const [stats, setStats] = useState({})
@@ -25,8 +24,6 @@ export default function WarningBoard() {
   const [status, setStatus] = useState('pending')
   const [remark, setRemark] = useState('')
   const [msg, setMsg] = useState('')
-  const [inviteText,setInviteText]=useState('你好，如果你愿意，我可以听听你的感受。是否愿意与我私下沟通？')
-  const [inviting,setInviting]=useState(false)
 
   // AI 反馈 state
   const [fb, setFb] = useState({
@@ -104,11 +101,16 @@ export default function WarningBoard() {
   const save = async () => {
     setSaving(true)
     detailRequest.current++
+    const warningId = selected.warning_id
     try {
-      await updateWarningStatus(selected.warning_id, { status, handle_remark: remark, review_outcome: outcome })
+      await updateWarningStatus(warningId, { status, handle_remark: remark, review_outcome: outcome })
       setMsg('已保存处理结果')
       setSelected(null)
       setRevision(v => v + 1)
+      if (status === 'following') {
+        window.dispatchEvent(new Event('support-update'))
+        navigate('/support?tab=cases&invite=' + warningId)
+      }
     } catch (err) {
       setMsg(err?.response?.data?.msg || '保存失败')
     } finally {
@@ -264,16 +266,10 @@ export default function WarningBoard() {
             {selected.history.map((h,i)=><p key={i}>{formatBeijing(h.time)} · 教师 #{h.teacher_id} · {STATUS_TEXT[h.status]} · {h.outcome || '未判断'}<br/>{h.remark || '无备注'}</p>)}
           </details>}
           <section className="invite-action" style={{margin:'16px 0',padding:12,border:'1px solid #d9e6e4',borderRadius:8}}>
-            <h4>主动关怀邀请</h4>
-            <p>先保存本人对该预警的人工复核结果（关注或紧急，状态为跟进中），再重新打开详情发送邀请。邀请不替代紧急预警处置。</p>
-            {selected.handling?.status==='following' && ['关注','紧急'].includes(selected.review_outcome) && Number(selected.handling?.handled_by)===Number(getAuth()?.userId) && <>
-              <textarea rows={3} maxLength={1000} value={inviteText} onChange={e=>setInviteText(e.target.value)} aria-label="关怀邀请内容" style={{width:'100%'}}/>
-              <button disabled={inviting||!inviteText.trim()} onClick={async()=>{
-                setInviting(true)
-                try{await request.post('/support/invitations/'+selected.warning_id,{introduction:inviteText});setMsg('关怀邀请已发送，等待学生自主选择。');window.dispatchEvent(new Event('support-update'))}
-                catch(e){setMsg(e.response?.data?.msg||'发送失败')}finally{setInviting(false)}
-              }}>发送关怀邀请</button>
-            </>}
+            <h4>师生关怀</h4>
+            <p>选择“跟进中”并保存处理结果后，会自动进入师生关怀给帖主发送关怀邀请；帖主接受后即可在师生关怀中对话。邀请不替代紧急预警处置。</p>
+            {selected.handling?.status==='following' && ['关注','紧急'].includes(selected.review_outcome) &&
+              <Link to={'/support?tab=cases&invite='+selected.warning_id}>前往师生关怀发送关怀邀请</Link>}
             <Link to="/support" style={{marginLeft:10}}>前往师生关怀工作台</Link>
           </section>
           {/* 处理 */}

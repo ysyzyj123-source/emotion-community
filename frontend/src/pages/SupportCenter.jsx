@@ -14,6 +14,7 @@ const fmt=formatBeijing
 const api=(path)=>'/support/'+path
 const errorText=e=>e.response?.data?.msg||'操作失败，请重试'
 const refreshNav=()=>window.dispatchEvent(new Event('support-update'))
+const DEFAULT_INVITE='你好，如果你愿意，我可以听听你的感受。是否愿意与我私下沟通？'
 
 function Action({label,action,busy,onAction,confirmText}) {
   return <button disabled={busy} onClick={()=>{if(!confirmText||confirm(confirmText))onAction(action)}}>{label}</button>
@@ -26,6 +27,7 @@ export default function SupportCenter(){
   const [params,setParams]=useSearchParams()
   const tab=params.get('tab')==='appointments'?'appointments':'cases'
   const selected=Number(params.get('case')||0)
+  const inviteId=isTeacher?Number(params.get('invite')||0):0
   const [date,choose]=useState('')
   const [cases,setCases]=useState([])
   const [teachers,setTeachers]=useState([])
@@ -43,10 +45,18 @@ export default function SupportCenter(){
   const [slotId,setSlotId]=useState('')
   const [teacherId,setTeacherId]=useState('')
   const [rating,setRating]=useState(5)
+  const [inviteWarning,setInviteWarning]=useState(null)
+  const [inviteText,setInviteText]=useState(DEFAULT_INVITE)
+  const [inviteError,setInviteError]=useState('')
+  const [inviteBusy,setInviteBusy]=useState(false)
   const chatEnd=useRef(null)
   const actionLock=useRef(false)
   const activeCase=detail?.id===selected?detail:null
   const activeTeacher=!isTeacher&&teachers.find(t=>String(t.id)===teacherId)
+  const inviteCase=inviteId?cases.find(c=>c.warning_id===inviteId):null
+  const inviteEligible=!!inviteWarning&&inviteWarning.handling?.status==='following'&&
+    ['关注','紧急'].includes(inviteWarning.review_outcome)&&
+    Number(inviteWarning.handling?.handled_by)===Number(auth?.userId)
   const update=()=>{setRevision(v=>v+1);refreshNav()}
 
   useEffect(()=>{
@@ -74,6 +84,18 @@ export default function SupportCenter(){
     load()
     return()=>{alive=false;clearTimeout(timer)}
   },[tab,revision,isTeacher])
+
+  useEffect(()=>{
+    if(!isTeacher||!inviteId){setInviteWarning(null);setInviteError('');return}
+    let alive=true
+    setInviteWarning(null);setInviteError('');setInviteText(DEFAULT_INVITE)
+    request.get('/warning/'+inviteId).then(r=>{if(alive)setInviteWarning(r.data)})
+      .catch(e=>{if(alive)setInviteError(errorText(e))})
+    return()=>{alive=false}
+  },[isTeacher,inviteId])
+  useEffect(()=>{
+    if(isTeacher&&inviteId&&inviteCase)setParams({tab:'cases',case:String(inviteCase.id)})
+  },[isTeacher,inviteId,inviteCase,setParams])
 
   useEffect(()=>{setMessage('');setDetail(null)},[selected,tab])
   useEffect(()=>{
@@ -111,7 +133,22 @@ export default function SupportCenter(){
   }
   const switchTab=t=>{setNotice('');setError('');setParams({tab:t})}
   const openCase=id=>{setFilters('all');setNotice('');setParams({tab:'cases',case:String(id)})}
-  const caseAction=action=>act(()=>request.put(api('cases/'+selected+'/status'),{action}))
+  const caseAction=action=>act(()=>request.put(api('cases/'+selected+'/status'),{action}),
+    action==='accept' ? (isTeacher?'已接受，可以开始对话了':'已接受师生关怀，现在可以和老师对话了')
+      : action==='decline' ? '已婉拒' : action==='close' ? '本次求助已结束' : '操作成功')
+  async function sendInvite(){
+    if(inviteBusy||!inviteText.trim())return
+    setInviteBusy(true);setInviteError('');setNotice('')
+    try{
+      const r=await request.post(api('invitations/'+inviteId),{introduction:inviteText.trim()})
+      setInviteText(DEFAULT_INVITE)
+      setParams({tab:'cases',case:String(r.data.id)})
+      setRevision(v=>v+1)
+      refreshNav()
+      setNotice('关怀邀请已发送，等待帖主选择是否接受；接受后即可在师生关怀中对话。')
+    }catch(e){setInviteError(errorText(e))}
+    finally{setInviteBusy(false)}
+  }
   const bookingAction=(id,action)=>act(()=>request.put(api('bookings/'+id+'/status'),{action}))
   const recipient=activeCase&&(activeCase.origin==='request'?isTeacher:!isTeacher)
   const matches=r=>!isTeacher||!date||day(r.starts_at)===date
@@ -120,6 +157,29 @@ export default function SupportCenter(){
 
   return <section className="support-page">
     <header className="support-header"><div><h2>{isTeacher?'师生关怀工作台':'教师支持'}</h2><p>{isTeacher?'处理求助、关怀会话和咨询预约。':'主动寻求老师的支持，选择适合自己的沟通方式。'}</p></div>{isTeacher&&<Link to="/warning">返回预警工作台</Link>}</header>
+    {isTeacher&&inviteId>0&&!inviteCase&&<section className="support-card support-invite-card">
+      <h3>发送关怀邀请</h3>
+      {inviteError&&<p role="alert" className="support-error">{inviteError}</p>}
+      {!inviteWarning&&!inviteError&&<p>正在读取预警信息…</p>}
+      {inviteWarning&&<>
+        <p className="support-text">关联预警：<b>{inviteWarning.post?.title||'（无标题）'}</b></p>
+        {inviteEligible?<>
+          <p>给帖主发送一条关怀邀请消息；对方选择接受后，你们可以在师生关怀中继续对话。邀请不替代紧急预警处置。</p>
+          <textarea rows={4} maxLength={1000} value={inviteText} onChange={e=>setInviteText(e.target.value)} aria-label="关怀邀请消息" placeholder="输入想对帖主说的话…"/>
+          <div className="support-actions">
+            <button disabled={inviteBusy||!inviteText.trim()} onClick={sendInvite}>{inviteBusy?'发送中…':'发送关怀邀请'}</button>
+            <button disabled={inviteBusy} onClick={()=>setParams({tab:'cases'})}>暂不发送</button>
+          </div>
+        </>:<>
+          <p role="alert">发送关怀邀请前，请先把该预警的人工判断设为“关注”或“紧急”，并将处理状态保存为“跟进中”。</p>
+          <div className="support-actions">
+            <Link to={'/warning?case='+inviteId}>返回预警详情</Link>
+            <button onClick={()=>setParams({tab:'cases'})}>暂不发送</button>
+          </div>
+        </>}
+      </>}
+      {inviteError&&inviteWarning&&<div className="support-actions"><button onClick={()=>setParams({tab:'cases'})}>暂不发送</button></div>}
+    </section>}
     {isTeacher&&!loading&&!error&&<Desk cases={cases} bookings={bookings} open={openCase} appointments={()=>{choose('');switchTab('appointments')}}/>}
     <nav className="support-tabs"><button aria-pressed={tab==='cases'} onClick={()=>switchTab('cases')}>{isTeacher?'求助与关怀':'我的求助'}<Badge count={caseCount??cases.filter(c=>c.unread).length}/></button><button aria-pressed={tab==='appointments'} onClick={()=>switchTab('appointments')}>咨询预约<Badge count={bookingCount}/></button></nav>
     {error&&<p role="alert" className="support-error">{error} <button onClick={update}>重试</button></p>}
