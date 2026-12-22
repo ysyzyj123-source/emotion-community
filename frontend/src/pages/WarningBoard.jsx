@@ -7,6 +7,7 @@ import {Link,useSearchParams} from 'react-router-dom'
 import request from '../api/request'
 import {getAuth} from '../store/auth'
 import { listWarnings, warningStats, getWarning, updateWarningStatus, submitFeedback } from '../api/warning'
+import './warning-board.css'
 
 const STATUS_TEXT = { pending: '待处理', following: '跟进中', resolved: '已处理' }
 const STATUS_COLOR = { pending: '#e6a23c', following: '#4a90d9', resolved: '#2e8b57' }
@@ -41,6 +42,7 @@ export default function WarningBoard() {
   const [saving, setSaving] = useState(false)
   const [revision, setRevision] = useState(0)
   const detailRequest = useRef(0)
+  const detailRef = useRef(null)
   useEffect(() => {
     let active = true
     let timer
@@ -80,6 +82,25 @@ export default function WarningBoard() {
     const id=Number(params.get('case'))
     if(Number.isSafeInteger(id)&&id>0)openDetail(id)
   },[params])
+
+  useEffect(() => {
+    const el = detailRef.current
+    if (!selected || !el) return
+    if (!el.open) el.showModal()
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previousOverflow
+      if (el.open) el.close()
+    }
+  }, [selected])
+
+  const closeDetail = () => {
+    if (saving) return
+    detailRequest.current++
+    setSelected(null)
+  }
+
   const save = async () => {
     setSaving(true)
     detailRequest.current++
@@ -173,11 +194,18 @@ export default function WarningBoard() {
         </tbody>
       </table>
 
-      {/* 详情 */}
+      {/* 详情弹窗 */}
       {selected && (
-        <div style={{ marginTop: 20, padding: 16, border: '1px solid #4a90d9', borderRadius: 6 }}>
-          <h3>风险详情 #{selected.warning_id}（{selected.post?.title}）</h3>
-          <p style={{ whiteSpace: 'pre-wrap', background: 'var(--soft)', padding: 10, borderRadius: 4 }}>{selected.reply_id && <strong>预警回复 #{selected.reply_id} · {selected.source_content}<br/><br/>原帖背景 · </strong>}{selected.post?.content}</p>
+        <dialog ref={detailRef} className="risk-detail-dialog" aria-labelledby="risk-detail-title"
+                onCancel={(e) => { e.preventDefault(); closeDetail() }}
+                onClick={(e) => { if (e.target === e.currentTarget) closeDetail() }}>
+          <div className="risk-detail-shell">
+            <div className="risk-detail-head">
+              <h3 id="risk-detail-title">风险详情 #{selected.warning_id}（{selected.post?.title}）</h3>
+              <button type="button" className="risk-detail-close" aria-label="关闭风险详情" disabled={saving} onClick={closeDetail}>×</button>
+            </div>
+            <div className="risk-detail-body">
+              <p style={{ whiteSpace: 'pre-wrap', background: 'var(--soft)', padding: 10, borderRadius: 4 }}>{selected.reply_id && <strong>预警回复 #{selected.reply_id} · {selected.source_content}<br/><br/>原帖背景 · </strong>}{selected.post?.content}</p>
 
           <div style={{ display: 'flex', gap: 24, margin: '12px 0', flexWrap: 'wrap' }}>
             <div>
@@ -260,7 +288,7 @@ export default function WarningBoard() {
             {msg && <p style={{ color: '#2e8b57' }}>{msg}</p>}
             <div style={{ marginTop: 8, display: 'flex', gap: 8 }}>
               <button disabled={saving} onClick={save} style={{ background: '#4a90d9', color: '#fff' }}>保存处理结果</button>
-              <button disabled={saving} onClick={() => {detailRequest.current++; setSelected(null)}}>关闭</button>
+              <button disabled={saving} onClick={closeDetail}>关闭</button>
             </div>
           </div>
 
@@ -316,7 +344,9 @@ export default function WarningBoard() {
             {fbMsg && <p style={{ color: '#2e8b57' }}>{fbMsg}</p>}
             <button onClick={submitFb} style={{ marginTop: 8, background: '#2e8b57', color: '#fff' }}>提交 AI 反馈</button>
           </div>)}
-        </div>
+            </div>
+          </div>
+        </dialog>
       )}
     </div>
   )
