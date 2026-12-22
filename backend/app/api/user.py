@@ -10,6 +10,7 @@ from flask_jwt_extended import jwt_required
 from ..models import User, PointRecord, Teacher
 from ..utils.auth_util import current_identity
 from ..services.rewards import CATALOG, gallery, appearance_for
+from ..services.point_service import display_remark
 from ..models import RewardUnlock
 
 user_bp = Blueprint("user", __name__)
@@ -71,7 +72,7 @@ def point_records():
     items = [{
         "change": r.change,
         "action": r.action,
-        "remark": r.remark,
+        "remark": display_remark(r.remark),
         "create_time": format_beijing(r.create_time),
     } for r in records]
     return _ok({"items": items})

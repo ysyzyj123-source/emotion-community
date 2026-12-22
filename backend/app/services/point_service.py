@@ -9,6 +9,7 @@
 """
 from datetime import datetime
 import hashlib
+import re
 import unicodedata
 
 from .. import db
@@ -33,6 +34,19 @@ DAILY_LIMITS = {"warm_reply": 3, "post": 3, "reply": 8, "adopted": 3, "reply_lik
 
 def reward_text(text):
     return "".join(c for c in unicodedata.normalize("NFKC", text).casefold() if c.isalnum())
+
+
+def display_remark(remark: str) -> str:
+    """积分明细展示文案：去掉内部追溯用的帖子编号（如“#290”）。
+
+    数据库里的 remark 仍保留编号（发帖积分去重依赖它），只在展示层清洗，
+    历史记录和新记录都立即不再显示编号。
+    """
+    text = remark or ""
+    text = re.sub(r"^帖子\s*#\d+\s*收到回复$", "帖子收到回复", text)
+    text = re.sub(r"\s*·\s*帖子\s*#\d+\s*$", "", text)
+    text = re.sub(r"\s*#\d+", "", text)
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def add_points(user_id: int, action: str, remark: str = "", *, unique_source=None, daily_source=None) -> int:

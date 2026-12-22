@@ -122,12 +122,29 @@ class WellbeingTests(TestCase):
         result=self.call('GET',path,uid=2)
         self.assertEqual((result['mine'],result['counts']),('triple',{'hug':1,'listen':1,'encourage':1}))
         self.assertEqual(db.session.get(User,1).points,2)
+        records=self.call('GET','user/points/records')['items']
+        self.assertEqual([r['remark'] for r in records],['收到三连关怀'])
         path='admin/users/1/rewards'
         grant=dict(points=10,credits=3,token='test-grant-123456789')
         self.call('POST',path,grant,role='teacher',status=403)
         result=self.call('POST',path,grant,role='admin')
         self.assertEqual((result['points'],result['credits']),(12,3))
         self.call('POST',path,grant,role='admin',status=409)
+
+    def test_point_remark_display_hides_post_ids(self):
+        from app.services.point_service import display_remark
+        cases={
+            '收到三连关怀 #290':'收到三连关怀',
+            '回复帖子 #290':'回复帖子',
+            '温暖回应 #290':'温暖回应',
+            '发布帖子 #290':'发布帖子',
+            '帖子 #290 收到回复':'帖子收到回复',
+            '你的回复获得了赞 · 帖子 #290':'你的回复获得了赞',
+            '兑换月亮邮差':'兑换月亮邮差',
+            '管理员发放':'管理员发放',
+        }
+        for raw,want in cases.items():
+            self.assertEqual(display_remark(raw),want)
 
     def test_staff_scores(self):
         path='post/1/scores'
