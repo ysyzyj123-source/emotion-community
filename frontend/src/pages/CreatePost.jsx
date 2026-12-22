@@ -34,6 +34,8 @@ export default function CreatePost() {
   const [seeking, setSeeking] = useState(draft.seeking ?? false)
   const [intent,setIntent]=useState(draft.intent||'')
   const chooseIntent=value=>{setIntent(value);setSeeking(['comfort','advice','resonance'].includes(value))}
+  const [isPrivate, setPrivate] = useState(draft.isPrivate ?? false)
+  const publishLabel = isPrivate ? '保存私密帖子' : '发布'
   const [title, setTitle] = useState(draft.title ?? '')
   const [content, setContent] = useState(draft.content ?? '')
   const [error, setError] = useState('')
@@ -51,9 +53,9 @@ export default function CreatePost() {
   useEffect(() => {
     try {
       if (result || (!title && !content && !seeking && !intent)) localStorage.removeItem(key)
-      else localStorage.setItem(key, JSON.stringify({ title, content, seeking,intent }))
+      else localStorage.setItem(key, JSON.stringify({ title, content, seeking, intent, isPrivate }))
     } catch { setDraftUnavailable(true) }
-  }, [key, title, content, seeking, intent, result])
+  }, [key, title, content, seeking, intent, isPrivate, result])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -66,7 +68,7 @@ export default function CreatePost() {
     progress(0);posting.current = true
     setLoading(true)
     try {
-      const res = await createPost({ title, content, seeking_support: seeking, support_intent:intent||null, media },e=>{if(e.total)progress(Math.round(100*e.loaded/e.total))})
+      const res = await createPost({ title, content, seeking_support: seeking, support_intent:intent||null, is_private:isPrivate, media },e=>{if(e.total)progress(Math.round(100*e.loaded/e.total))})
       try { localStorage.removeItem(key) } catch {}
       setMedia([])
       setResult(res.data)
@@ -81,7 +83,7 @@ export default function CreatePost() {
     <div className="compose">
       <Link to={state?.source||'/'}>← 返回社区</Link>
       <header><h2>分享心情</h2>
-        <button className="phone-only" form="publish" disabled={loading||recording||!title.trim()||(!content.trim()&&!media.length)}>{result?'已发布':loading?(!percent?'发布中':percent===100?'处理中':percent+'%'):'发布'}</button><button type="button" aria-pressed={preview} onClick={()=>setPreview(v=>!v)}>{preview?'继续编辑':'预览帖子'}</button></header>
+        <button className="phone-only" form="publish" disabled={loading||recording||!title.trim()||(!content.trim()&&!media.length)}>{result?'已保存':loading?(!percent?'保存中':percent===100?'处理中':percent+'%'):publishLabel}</button><button type="button" aria-pressed={preview} onClick={()=>setPreview(v=>!v)}>{preview?'继续编辑':'预览帖子'}</button></header>
       {preview&&<article className="review"><strong>{getAuth()?.name}</strong><h2>{title||'未填写标题'}</h2><p>{content||'暂无正文'}</p><small>{media.length} 个附件 {seeking?' · 想听听建议':''}</small></article>}
       <form id="publish" onSubmit={handleSubmit}>
         <div hidden={preview}>
@@ -118,17 +120,19 @@ export default function CreatePost() {
         </div>
         <MediaComposer media={media} setMedia={setMedia} disabled={loading} onRecording={setRecording} />
         <div role="group" aria-label="互助需求"><strong>此刻希望获得什么？</strong><div className="mutual-options">{Object.entries(intents).map(([value,label])=><button type="button" key={value} aria-pressed={intent===value} disabled={loading} onClick={()=>chooseIntent(intent===value?'':value)}>{label}</button>)}</div></div>
-        <p className="notice">以 <strong>{getAuth()?.name}</strong> 发布，社区用户可看到你的账号昵称和帖子内容。触发预警时，教师可在工作台查看相关内容并跟进。</p>
+        <label><input type="checkbox" checked={isPrivate} disabled={loading} onChange={e=>setPrivate(e.target.checked)}/> 仅自己可见</label>
+        {isPrivate ? <p className="notice">私密帖子只在「我的帖子」显示，保存时不会生成预警。</p> : <p className="notice">以 <strong>{getAuth()?.name}</strong> 发布，社区用户可看到你的账号昵称和帖子内容。触发预警时，教师可在工作台查看相关内容并跟进。</p>}
         <p className="notice">{draftUnavailable ? '本机草稿暂不可用，请在离开前复制正文。' : '草稿保存在此浏览器的当前账号下，共用电脑可手动清除。'}</p>
         <button type="button" disabled={loading || recording || !(title || content || seeking || media.length)}
           onClick={() => { if(!confirm('清除文字和附件？此操作无法撤销。'))return; setTitle(''); setContent(''); chooseIntent(''); setMedia([]); setError('') }}>清除草稿</button>
         {error && <p style={{ color: '#e74c3c' }}>{error}</p>}
         <button type="submit" disabled={loading || recording || !title.trim() || (!content.trim()&&!media.length)} style={{ padding: '8px 20px' }}>
-          {result ? '已发布' : loading ? '发布中...' : '发布'}
+          {result ? '已保存' : loading ? '保存中…' : publishLabel}
         </button>
       </form>
 
-      {result && (
+      {result?.is_private && <p role="status">已保存为私密帖子</p>}
+      {result && !result.is_private && (
         <div style={{ marginTop: 16, padding: 12, border: '1px solid var(--border)', borderRadius: 6 }}>
           <p>✅ 发布成功！智能分析结果：</p>
           <p>情感：{result.sentiment}　紧急程度：{result.emergency}</p>

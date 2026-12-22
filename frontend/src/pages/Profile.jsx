@@ -110,12 +110,14 @@ export default function Profile() {
         <button key={key} aria-pressed={tab===key} onClick={()=>setParams({tab:key})}>{name}{key==='messages'&&<Badge count={unread}/>}</button>)}
     </nav>
     {error && <p role="alert">{error} <button onClick={()=>setRefresh(n=>n+1)}>重新加载</button></p>}
+    {tab==='posts' && <Link to="/post/new" state={{source:'/profile?tab=posts'}}>写帖子</Link>}
     {!error && !result && <p>加载中…</p>}
     {tab==='messages' && !!result?.items.length && <button onClick={()=>read()}>全部标记已读</button>}
     {result?.items.length===0 && <p>这里暂时没有记录</p>}
     {result?.items.map((r,i)=>tab==='points'
       ? <article key={i}><strong>{r.change>0?'+':''}{r.change}</strong>　{r.remark || r.action}<small>{r.create_time}</small></article>
       : <article key={r.id}>
+          {tab==='posts' && r.is_private && <strong>仅自己可见　</strong>}
           {r.adopted && <strong>已采纳　</strong>}
           {tab==='messages' && !r.read && <button onClick={()=>read(r.id)}>标为已读</button>}
           {['support','support_booking'].includes(r.kind) ? <Link to={r.kind==='support_booking'?'/support?tab=appointments':'/support'} onClick={()=>{if(!r.read)read(r.id)}}>{r.title}</Link> : r.kind === 'future_letter' ? <Link to="/wellbeing?tab=letters" onClick={()=>{if(!r.read)read(r.id)}}>{r.title}</Link> : r.post_id ? <Link to={`/post/${r.post_id}${tab === 'messages'

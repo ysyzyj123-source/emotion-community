@@ -31,12 +31,16 @@ def reason(text, result):
     return None
 
 
-def queue_review(post_id, text, result, reply_id=None):
+def queue_review(post_id, text, result, reply_id=None, *, reuse_pending=False):
     from .. import db
     from ..models import WarningRecord
     why = reason(text, result)
     level = result.get("emergency")
     if why is None and level not in ("关注", "紧急"):
+        return False
+    if reuse_pending and WarningRecord.query.filter_by(
+        post_id=post_id, reply_id=reply_id, emergency=level, review_reason=why
+    ).filter(WarningRecord.status.in_(("pending", "following"))).first():
         return False
     db.session.add(WarningRecord(post_id=post_id, reply_id=reply_id, emergency=level,
                                  review_reason=why, status="pending"))

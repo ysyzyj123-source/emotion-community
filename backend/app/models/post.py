@@ -18,6 +18,7 @@ class Category(db.Model):
 class Post(db.Model):
     """帖子。"""
     __tablename__ = "post"
+    PRIVATE = 3
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     category_id = db.Column(db.Integer, db.ForeignKey("category.id"), nullable=False)
@@ -37,7 +38,7 @@ class Post(db.Model):
     progress_at = db.Column(db.DateTime)
     tags = db.Column(db.String(255))  # 作者填的 tag（可多个，如"#吃瓜 #八楼409"，空格/逗号分隔）
     emotion_value = db.Column(db.Float, default=0.0)  # 帖子整体情感值(-10~+10)，初始=贴主发帖分值，随评论加减
-    status = db.Column(db.Integer, default=1)  # 1=正常 0=下架 2=作者删除
+    status = db.Column(db.Integer, default=1)  # 1=正常 0=下架 2=作者删除 3=仅作者可见
     create_time = db.Column(db.DateTime, default=datetime.utcnow)
 
 

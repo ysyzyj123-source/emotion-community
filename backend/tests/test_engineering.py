@@ -173,6 +173,68 @@ class EngineeringTests(unittest.TestCase):
         self.assertEqual(self.client.get(path+'/media/review-image', headers=admin).status_code, 404)
         self.assertEqual(self.client.get(path+'/replies', headers=admin).status_code, 404)
 
+    def test_private_post_author_controls_and_access(self):
+        from app.models import WarningRecord
+        from app.models.media import CommunityMedia
+
+        owner = self.headers('student')
+        db.session.add(User(nickname='另一位学生', password='unused'))
+        db.session.commit()
+        other = {'Authorization': 'Bearer ' + create_access_token(identity='student:2')}
+        teacher = self.headers('teacher')
+        admin = self.headers('admin')
+
+        analysis = dict(sentiment='负向', emergency='关注', valence=-2)
+        with patch('app.api.post.analyze_sentiment', return_value=analysis) as infer, \
+             patch('app.api.post.analyze_topic', return_value={'category': '生活'}), \
+             patch('app.services.sentiment_fusion.sentiment_fusion', return_value=analysis), \
+             patch('app.services.risk_recheck.apply_risk_recheck', side_effect=lambda t, result: result), \
+             patch('app.api.post._refresh_search'):
+            created = self.client.post('/api/post', headers=owner, json={
+                'title': '私密题目', 'content': '私密正文', 'is_private': True,
+            })
+            self.assertEqual(created.status_code, 201, created.json)
+            infer.assert_not_called()
+            pid = created.json['data']['post_id']
+            url = f'/api/post/{pid}'
+            self.assertEqual(self.client.patch(url, headers=other, json={'title':'越权'}).status_code, 404)
+            self.assertEqual(self.client.delete(url, headers=other).status_code, 404)
+            self.assertEqual(self.client.patch(url, headers=owner, json={'is_private':False}).status_code, 200)
+            infer.assert_called_once()
+            self.assertEqual(self.client.get(url, headers=other).status_code, 200)
+            db.session.add(CommunityMedia(id='privacy-test-media', post_id=pid, kind='image',
+                                          mime='image/png', status='approved', position=0, payload=b'test'))
+            db.session.commit()
+            warning = WarningRecord.query.filter_by(post_id=pid).one()
+            warning_url = f'/api/warning/{warning.id}'
+            self.assertEqual(self.client.get(warning_url, headers=teacher).status_code, 200)
+
+            hidden = self.client.patch(url, headers=owner, json={
+                'title':'改后的私密题目', 'content':'改后的私密正文', 'is_private':True,
+            })
+            self.assertEqual(hidden.status_code, 200, hidden.json)
+            infer.assert_called_once()
+            self.assertEqual(self.client.get(url, headers=owner).json['data']['title'], '改后的私密题目')
+            self.assertEqual(self.client.get(url, headers=owner).headers['Cache-Control'], 'private, no-store')
+            self.assertEqual(self.client.get(url, headers=other).status_code, 404)
+            my_posts = self.client.get('/api/user/activity/posts', headers=owner).json['data']['items']
+            self.assertEqual([(item['post_id'], item['is_private']) for item in my_posts], [(pid, True)])
+            self.assertEqual(self.client.get('/api/user/activity/posts', headers=other).json['data']['total'], 0)
+            with patch('app.api.search.ml_search', return_value=([{'post_id': pid}], 1)):
+                hybrid = self.client.get('/api/search/posts?q=私密', headers=other).json['data']
+                self.assertEqual(hybrid['total'], 0)
+            self.assertEqual(self.client.get(f'/api/admin/posts/{pid}', headers=admin).status_code, 404)
+            self.assertEqual(self.client.get(warning_url, headers=teacher).status_code, 404)
+            media_url = '/api/post/media/privacy-test-media'
+            self.assertEqual(self.client.get(media_url, headers=owner).status_code, 200)
+            self.assertEqual(self.client.get(media_url, headers=other).status_code, 404)
+            self.assertEqual(self.client.get('/api/post/list', headers=other).json['data']['total'], 0)
+            results = self.client.get('/api/post/search?q=私密', headers=other).json['data']
+            self.assertEqual(results['total'], 0)
+            self.assertEqual(self.client.delete(url, headers=owner).status_code, 200)
+            self.assertEqual(self.client.get(url, headers=owner).status_code, 404)
+            self.assertEqual(self.client.get(warning_url, headers=teacher).status_code, 404)
+
     def test_community_media_publish_directly_and_access(self):
         import base64, io, wave
         from PIL import Image

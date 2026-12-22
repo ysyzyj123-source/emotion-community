@@ -122,7 +122,7 @@ def activity(kind):
         return jsonify(code=1,msg="仅学生可访问"),403
     query = Post.query.filter(Post.status==1)
     if kind == "posts":
-        query = query.filter_by(user_id=uid).order_by(Post.id.desc())
+        query = Post.query.filter(Post.status.in_((1, Post.PRIVATE)), Post.user_id==uid).order_by(Post.id.desc())
     elif kind == "collections":
         query = query.join(Collect,Collect.post_id==Post.id).filter(Collect.user_id==uid).order_by(Collect.id.desc())
     elif kind == "following":
@@ -158,9 +158,13 @@ def activity(kind):
                 continue
             post,reply = row if kind=="replies" else (row,None)
             items.append(dict(id=reply.id if reply else post.id,post_id=post.id,
+                              is_private=post.status == Post.PRIVATE,
                               title=post.title or post.content[:30],content=(reply or post).content[:150],
                               adopted=bool(reply and reply.adopted),time=(reply or post).create_time.isoformat()+"Z"))
-    return _ok({"items":items,"pages":(total+19)//20,"total":total})
+    response, status = _ok({"items":items,"pages":(total+19)//20,"total":total})
+    if kind == "posts":
+        response.headers["Cache-Control"] = "private, no-store"
+    return response, status
 
 
 @user_bp.get("/unread")

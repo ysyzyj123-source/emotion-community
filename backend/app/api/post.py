@@ -79,9 +79,31 @@ def _topic_async(text):
     return result
 
 
+def _can_read(post, role, uid):
+    return post and (post.status == 1 or
+                     (post.status == Post.PRIVATE and role == "student" and post.user_id == uid))
+
+
+def _refresh_search():
+    import threading
+    from ..services.ml_service import reindex_search_async
+    threading.Thread(target=reindex_search_async,
+           args=(current_app.config.get("ML_SEARCH_REINDEX_URL"),), daemon=True).start()
+
+
 @post_bp.post("")
 @jwt_required()
 def create_post():
+    return _save_post()
+
+
+@post_bp.patch("/<int:post_id>")
+@jwt_required()
+def edit_post(post_id):
+    return _save_post(post_id)
+
+
+def _save_post(post_id=None):
     """发帖：同步触发情感分析 + 话题分流，高危内容生成预警记录。"""
     role, uid = current_identity()
     if role != "student":
@@ -90,30 +112,72 @@ def create_post():
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return _fail("请求体必须是 JSON 对象")
-    title, content, tags = data.get("title"), data.get("content"), data.get("tags")
+    post = None
+    if post_id is not None:
+        post = Post.query.filter_by(id=post_id, user_id=uid).filter(
+            Post.status.in_((1, Post.PRIVATE))).with_for_update().first()
+        if not post:
+            return _fail("帖子不存在或无权编辑", http=404)
+    was_public = bool(post and post.status == 1)
+    private = data.get("is_private", bool(post and post.status == Post.PRIVATE))
+    if type(private) is not bool:
+        return _fail("可见范围无效")
+    title = data.get("title", post.title if post else None)
+    content = data.get("content", post.content if post else None)
+    tags = data.get("tags", post.tags if post else None)
     if not isinstance(title, str) or not isinstance(content, str) or (tags is not None and not isinstance(tags, str)):
         return _fail("标题、正文和标签必须是文本")
     title, content, tags = title.strip(), content.strip(), (tags or "").strip()
     if len(tags) > 255:
         return _fail("标签总长度不能超过 255 字")
 
-    if not title or (not content and not data.get("media")):
+    if post and "media" in data:
+        return _fail("编辑帖子时保留原附件")
+    has_media = bool(media_map(post.id).get(None)) if post and not content else bool(data.get("media"))
+    if not title or (not content and not has_media):
         return _fail("请填写标题，并添加正文或附件")
     if len(title) > 50:
         return _fail("标题最长 50 字")
 
-    seeking = data.get("seeking_support", False)
-    intent = data.get('support_intent')
+    info = db.session.get(PostSupport, post.id) if post else None
+    seeking = data.get("seeking_support", bool(post and post.seeking_support))
+    intent = data.get("support_intent", info.intent if info else None)
     if intent is not None and (not isinstance(intent, str) or intent not in INTENTS):
         return _fail('互助需求无效')
-    if intent is not None:
+    if data.get("support_intent") is not None:
         seeking = intent in SEEKING
-    if not isinstance(seeking, bool):
+    elif post and "seeking_support" not in data:
+        seeking = post.seeking_support
+    if not isinstance(seeking, bool) and not (post and seeking is None and "seeking_support" not in data):
         return _fail("求助状态无效")
     try:
         media = prepare_media(data.get('media'))
     except ValueError as exc:
         return _fail(str(exc))
+    if private:
+        if not post:
+            category_id = _category_id_by_name("生活")
+            if category_id is None:
+                return _fail("生活板块未初始化", http=503)
+            post = Post(category_id=category_id, user_id=uid)
+            db.session.add(post)
+        post.status = Post.PRIVATE
+        post.title, post.content, post.tags = title, content, tags or None
+        post.seeking_support = seeking if post_id is not None else (seeking or None)
+        db.session.flush()
+        if intent and not info:
+            db.session.add(PostSupport(post_id=post.id, intent=intent))
+        save_media(media, post.id)
+        db.session.commit()
+        if was_public:
+            _refresh_search()
+        return _ok({"post_id": post.id, "is_private": True}, "已保存为私密", http=200 if post_id is not None else 201)
+
+    if was_public and (title, content, tags or None, seeking, intent) == (
+        post.title, post.content, post.tags, post.seeking_support, info.intent if info else None
+    ):
+        return _ok({"post_id": post.id, "is_private": False}, "已保存")
+
     post_text = f"{title}\n{content}"
     # 正文用于情感评分，风险复核与分流也读取标题。
     pending_topic = _topic_async(post_text)
@@ -143,13 +207,14 @@ def create_post():
     if category_id is None:
         return _fail("板块数据未初始化，请先执行 database/init_data.sql", http=503)
 
-    post = Post(
+    fields = dict(
+        status=1,
         category_id=category_id,
         user_id=uid,
         title=title,
         content=content,
         tags=tags or None,
-        seeking_support=True if seeking else None,
+        seeking_support=seeking if post_id is not None else (seeking or None),
         sentiment_label=senti.get("final_sentiment") or senti.get("sentiment"),
         sentiment_conf=senti.get("sentiment_confidence"),
         emergency=senti.get("emergency"),
@@ -160,9 +225,19 @@ def create_post():
         risk_keyword_hit=bool(senti.get("risk_keyword_hit", False)),
         emotion_value=senti.get("final_valence", senti.get("valence", 0.0)) * 10.0 if senti.get("final_valence") is not None else senti.get("valence", 0.0),  # 融合后情感值(-10~+10)
     )
-    db.session.add(post)
-    db.session.flush()  # 获取 post.id
-    if intent:
+    if post:
+        for key, value in fields.items():
+            setattr(post, key, value)
+        SentimentResult.query.filter_by(target_id=post.id, target_type="post").delete()
+        TopicResult.query.filter_by(post_id=post.id).delete()
+        RiskRecheckRecord.query.filter_by(post_id=post.id).delete()
+    else:
+        post = Post(**fields)
+        db.session.add(post)
+    db.session.flush()
+    if info:
+        info.intent = intent
+    elif intent:
         db.session.add(PostSupport(post_id=post.id, intent=intent))
     save_media(media, post.id)
 
@@ -204,7 +279,7 @@ def create_post():
     ))
 
     from ..services.review import queue_review
-    warning_created = queue_review(post.id, post_text, senti)
+    warning_created = queue_review(post.id, post_text, senti, reuse_pending=post_id is not None)
     from ..services.evolution import snapshot
     snapshot(post)
 
@@ -220,14 +295,7 @@ def create_post():
     except Exception:
         pass
 
-    # 新帖发布 → 异步重建搜索索引（不阻塞发帖；失败静默）
-    try:
-        import threading
-        from ..services.ml_service import reindex_search_async
-        url = current_app.config.get("ML_SEARCH_REINDEX_URL")
-        threading.Thread(target=reindex_search_async, args=(url,), daemon=True).start()
-    except Exception:
-        pass
+    _refresh_search()
 
     return _ok({
         "post_id": post.id,
@@ -242,7 +310,7 @@ def create_post():
         "emotion_value": round(post.emotion_value, 2) if post.emotion_value is not None else 0.0,
         "warning": warning_created,
         "points_gained": 0,
-    }, "发布成功", http=201)
+    }, "已保存" if post_id is not None else "发布成功", http=200 if post_id is not None else 201)
 
 
 @post_bp.get("/list")
@@ -350,8 +418,16 @@ def search_posts():
 def get_post(post_id):
     """帖子详情（含情感标签、话题、预警状态）。"""
     post = Post.query.get(post_id)
-    if not post or post.status != 1:
+    role, uid = current_identity()
+    if not _can_read(post, role, uid):
         return _fail("帖子不存在或已下架", http=404)
+    if post.status == Post.PRIVATE:
+        response, status = _ok(dict(post_id=post.id, title=post.title, content=post.content,
+                                    tags=post.tags, is_mine=True, is_private=True,
+                                    create_time=format_beijing(post.create_time),
+                                    media=media_map(post.id).get(None, [])))
+        response.headers["Cache-Control"] = "private, no-store"
+        return response, status
 
     senti = SentimentResult.query.filter_by(
         target_id=post.id, target_type="post").first()
@@ -396,7 +472,7 @@ def get_community_media(media_id):
     if not media or media.status != 'approved' or not media.payload:
         return _fail('附件不存在或不可查看', http=404)
     post = db.session.get(Post, media.post_id)
-    if not post or post.status != 1:
+    if not _can_read(post, *current_identity()):
         return _fail('附件不存在或不可查看', http=404)
     if media.reply_id is not None:
         reply = db.session.get(Reply, media.reply_id)
@@ -556,16 +632,14 @@ def list_categories():
 @post_bp.delete("/<int:post_id>")
 @jwt_required()
 def withdraw(post_id):
-    import threading
-    from ..services.ml_service import reindex_search_async
     role, uid = current_identity()
     if role != "student":
         return _fail("仅作者可删除", http=403)
-    post = Post.query.filter_by(id=post_id,user_id=uid,status=1).with_for_update().first()
+    post = Post.query.filter_by(id=post_id,user_id=uid).filter(
+        Post.status.in_((1, Post.PRIVATE))).with_for_update().first()
     if not post:
         return _fail("帖子不存在或无权删除", http=404)
     post.status = 2
     db.session.commit()
-    threading.Thread(target=reindex_search_async,
-                     args=(current_app.config.get("ML_SEARCH_REINDEX_URL"),),daemon=True).start()
+    _refresh_search()
     return _ok()

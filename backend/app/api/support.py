@@ -140,7 +140,8 @@ def invite(role,uid,warning_id):
     if intro is None:
         return fail("请填写关怀邀请内容")
     warning = WarningRecord.query.filter_by(id=warning_id).with_for_update().first()
-    if not warning:
+    post = db.session.get(Post, warning.post_id) if warning else None
+    if not post or post.status not in (0, 1):
         return fail("预警不存在",404)
     if warning.handled_by != uid or warning.review_outcome not in ("关注","紧急") or warning.status!="following":
         return fail("请先由本人完成人工复核并设为跟进中",403)

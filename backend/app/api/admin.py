@@ -178,7 +178,7 @@ def audit_posts():
     page, page_size = _pagination()
     keyword = (request.args.get("keyword") or "").strip()
     status = request.args.get("status", type=int)
-    query = Post.query.filter(Post.status != 2)
+    query = Post.query.filter(Post.status.in_((0, 1)))
     if keyword:
         query = query.filter(or_(Post.title.contains(keyword), Post.content.contains(keyword),
                                  Post.id.in_(db.select(Reply.post_id).where(Reply.content.contains(keyword)))))
@@ -207,6 +207,10 @@ def audit_posts():
         "reply_count": reply_counts.get(post.id, 0),
         "create_time": format_beijing(post.create_time),
     } for post in posts], "total": total, "page": page, "page_size": page_size})
+
+
+def _moderated_post_ids():
+    return db.select(Post.id).where(Post.status.in_((0, 1)))
 
 
 @admin_bp.get("/posts/<int:post_id>")
@@ -282,10 +286,10 @@ def update_post_status(post_id):
     status = (request.get_json() or {}).get("status")
     if status not in (0, 1):
         return _fail("status 只能为 0 或 1")
-    post = db.session.get(Post, post_id)
+    post = db.session.get(Post, post_id, with_for_update=True)
     if not post:
         return _fail("帖子不存在", 404)
-    if post.status == 2:
+    if post.status not in (0, 1):
         return _fail("作者已删除", 409)
     post.status = status
     log(f"post {post_id} status={status}")
@@ -337,7 +341,7 @@ def manage(kind):
         row = lambda r: dict(id=r.id, title=f"{r.target_type} #{r.target_id}",
                              content=r.reason, status=r.status, resolution=r.resolution)
     elif kind == "replies":
-        query = Reply.query
+        query = Reply.query.filter(Reply.post_id.in_(_moderated_post_ids()))
         field = Reply.content
         row = lambda r: dict(id=r.id, content=r.content, status=int(not r.hidden),
                              create_time=format_beijing(r.create_time))
@@ -371,7 +375,8 @@ def manage(kind):
     if model == Report:
         for target, cls in (("post", Post), ("reply", Reply)):
             ids = {r.target_id for r in records if r.target_type == target}
-            contents = {r.id:r.content for r in cls.query.filter(cls.id.in_(ids))}
+            available = Post.status.in_((0, 1)) if cls == Post else Reply.post_id.in_(_moderated_post_ids())
+            contents = {r.id:r.content for r in cls.query.filter(cls.id.in_(ids), available)}
             for item, report in zip(items, records):
                 if report.target_type == target:
                     item["evidence"] = contents.get(report.target_id, "内容已删除")
@@ -411,7 +416,11 @@ def change(kind, key):
         if not cls or type(state) != int or state not in (0,1):
             return _fail("状态无效")
         obj = cls.query.filter_by(id=int(key)).with_for_update().first()
-        if not obj or (cls == Post and obj.status == 2):
+        if not obj or (cls == Post and obj.status not in (0, 1)):
+            return _fail("内容已删除", 404)
+        if cls == Reply and not db.session.scalar(
+            _moderated_post_ids().where(Post.id == obj.post_id).with_for_update()
+        ):
             return _fail("内容已删除", 404)
         if cls == Reply:
             from ..services.dynamic_sentiment import update_post_dynamic_sentiment

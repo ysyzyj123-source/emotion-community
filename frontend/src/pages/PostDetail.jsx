@@ -18,6 +18,40 @@ import {visiblePostTags} from './postTags'
 import DiscussionIcon, {DiscussionButton} from '../components/DiscussionIcon'
 import './discussion.css'
 
+function PostEditor({post, onCancel, onSaved}) {
+  const [title, setTitle] = useState(post.title)
+  const [content, setContent] = useState(post.content)
+  const [tags, setTags] = useState(post.tags || '')
+  const [isPrivate, setPrivate] = useState(Boolean(post.is_private))
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  async function save(event) {
+    event.preventDefault()
+    if (saving) return
+    if (post.is_private && !isPrivate && !window.confirm('公开后，社区用户可以看到此帖及原有回复。确定公开？')) return
+    setSaving(true)
+    setError('')
+    try {
+      await request.patch('/post/'+post.post_id, {title, content, tags, is_private:isPrivate}, {timeout:180000})
+      await onSaved()
+    } catch (err) {
+      setError(err?.response?.data?.msg || '保存失败，请重试')
+    } finally {
+      setSaving(false)
+    }
+  }
+  return <form className="compose" onSubmit={save}>
+    <label>标题<input value={title} required maxLength={50} disabled={saving} onChange={e=>setTitle(e.target.value)}/></label>
+    <label>正文<textarea value={content} rows={6} required={!post.media?.length} disabled={saving} onChange={e=>setContent(e.target.value)}/></label>
+    <label>标签<input value={tags} maxLength={255} disabled={saving} onChange={e=>setTags(e.target.value)}/></label>
+    <label><input type="checkbox" checked={isPrivate} disabled={saving} onChange={e=>setPrivate(e.target.checked)}/> 仅自己可见</label>
+    {post.media?.length > 0 && <p>保存时保留原有附件。</p>}
+    {error && <p role="alert">{error}</p>}
+    <button disabled={saving}>{saving?'保存中…':'保存修改'}</button>
+    <button type="button" disabled={saving} onClick={onCancel}>取消</button>
+  </form>
+}
+
 function LongText({ text = '', maxLen = 180 }) {
   const [expanded, setExpanded] = useState(false)
   return <>{expanded || text.length <= maxLen ? text : text.slice(0, maxLen)+'…'}
@@ -68,6 +102,7 @@ const threadPinned = r => r.pinned || r.children?.some(child => child.pinned)
 export default function PostDetail() {
   const { id } = useParams()
   const [post, setPost] = useState(null)
+  const [editing, setEditing] = useState(false)
   const { hash, state } = useLocation()
   useEffect(()=>{
     if(!post)return
@@ -111,16 +146,21 @@ export default function PostDetail() {
   const load = async () => {
     const seq = ++sequence.current
     try {
-      const [p, r] = await Promise.all([getPost(id), listReplies(id)])
+      const p = await getPost(id)
+      const r = p.data.is_private ? null : await listReplies(id)
       if (sequence.current !== seq) return
       setPost(p.data)
-      const rows = r.data.items || []
+      const rows = r?.data?.items || []
       rows.sort((a, b) => Number(Boolean(threadPinned(b))) - Number(Boolean(threadPinned(a))) ||
         Number(Boolean(b.adopted || b.children?.some(c => c.adopted))) -
         Number(Boolean(a.adopted || a.children?.some(c => c.adopted))))
       setReplies(rows)
     } catch (err) {
-      if (sequence.current === seq) setError(err?.response?.data?.msg || '加载失败')
+      if (sequence.current === seq) {
+        setPost(null)
+        setReplies([])
+        setError(err?.response?.data?.msg || '加载失败')
+      }
     }
   }
 
@@ -149,6 +189,7 @@ export default function PostDetail() {
 
   useEffect(() => {
     setPost(null)
+    setEditing(false)
     setReplies([])
     setError('')
     setMsg('')
@@ -165,8 +206,8 @@ export default function PostDetail() {
   }, [id])
 
   useEffect(() => {
-    if (post?.is_mine && post.post_id === Number(id)) request.put(`/post/${id}/return`).catch(() => {})
-  }, [id, post?.is_mine, post?.post_id])
+    if (post?.is_mine && !post.is_private && post.post_id === Number(id)) request.put(`/post/${id}/return`).catch(() => {})
+  }, [id, post?.is_mine, post?.is_private, post?.post_id])
 
   const missingReply = !!(post && highlighted && !replies.some(r =>
     r.reply_id === highlighted || r.children?.some(child => child.reply_id === highlighted)))
@@ -278,15 +319,21 @@ export default function PostDetail() {
     <div className="thread">
       <Link to={state?.source||'/'} state={{anchor:state?.anchor}}>← 返回社区</Link>
       <h2>{post.title}</h2>
-      <div className="byline"><Avatar appearance={post.appearance}/><div><strong>{post.author_nickname}</strong><time>{post.create_time}　{post.category}</time></div>
+      {post.is_private && <p>私密 · 仅自己可见</p>}
+      {post.is_mine && <button type="button" disabled={editing} onClick={()=>setEditing(true)}>编辑帖子</button>}
+      {editing && post.is_mine && <PostEditor key={id} post={post} onCancel={()=>setEditing(false)}
+        onSaved={async()=>{setEditing(false); await load()}}/>}
+      <div className="byline"><Avatar appearance={post.appearance}/><div><strong>{post.author_nickname || (post.is_mine ? auth?.name : "")}</strong><time>{post.create_time}　{post.category}</time></div>
       <span className="tools">
-      {auth?.role==="student"&&<DiscussionButton icon="reply" label="写回应" onClick={()=>textareaRef.current?.focus({preventScroll:true})}/>}
-      {auth?.role==='student'&&(post.is_mine?<DiscussionButton icon="trash" label="删除帖子" onClick={withdraw}/>:
+      {!post.is_private&&auth?.role==="student"&&<DiscussionButton icon="reply" label="写回应" onClick={()=>textareaRef.current?.focus({preventScroll:true})}/>}
+      {auth?.role==='student'&&(post.is_mine?<DiscussionButton icon="trash" label="删除帖子" disabled={editing} onClick={withdraw}/>:
         <DiscussionButton icon="flag" label="举报帖子" onClick={e=>report(e,'post',id)}/>)}
-      {auth?.role === 'student' && <DiscussionButton icon="bookmark" label={post.collected?'取消收藏帖子':'收藏帖子'} disabled={busy} active={!!post.collected} onClick={()=>interact(()=>collectPost(id,!post.collected))}/>}
+      {!post.is_private && auth?.role === 'student' && <DiscussionButton icon="bookmark" label={post.collected?'取消收藏帖子':'收藏帖子'} disabled={busy} active={!!post.collected} onClick={()=>interact(()=>collectPost(id,!post.collected))}/>}
       </span></div>
       <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.8 }}>{post.content}</p>
       <MediaDisplay media={post.media} />
+      {post.is_private && error && <p role="alert">{error}</p>}
+      {!post.is_private && <>
       {auth?.role === 'student' && <HugActions key={id} postId={id} own={post.is_mine}/>}
       <section id="progress" aria-label="求助进展" style={{ scrollMarginTop: 80, margin: '16px 0',
         padding: 12, border: '1px solid var(--border)', borderRadius: 8 }}>
@@ -412,6 +459,7 @@ export default function PostDetail() {
         </form>
       </>}
       {auth?.role !== "student" && error && <p role="alert">{error}</p>}
+      </>}
     </div>
   )
 }

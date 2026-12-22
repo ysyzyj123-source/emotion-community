@@ -32,6 +32,12 @@ def _require_teacher():
     return uid if role == "teacher" else None
 
 
+def _visible_warnings():
+    return WarningRecord.query.filter(
+        WarningRecord.post_id.in_(db.select(Post.id).where(Post.status.in_((0, 1))))
+    )
+
+
 def _get_post_risk(post_id):
     """取帖子的 BERT 风险结果 + Topic 结果。"""
     senti = SentimentResult.query.filter_by(target_id=post_id, target_type="post").first()
@@ -122,7 +128,7 @@ def list_warnings():
         return _fail("仅心理辅导老师可访问预警工作台", http=403)
 
     status = request.args.get("status")
-    query = WarningRecord.query
+    query = _visible_warnings()
     if status == "review":
         query = query.filter(WarningRecord.review_reason.isnot(None), WarningRecord.status != "resolved")
     if status in STATUS:
@@ -167,15 +173,15 @@ def stats():
         return _fail("仅心理辅导老师可访问", http=403)
 
     today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
-    today = WarningRecord.query.filter(WarningRecord.create_time >= today_start).count()
+    today = _visible_warnings().filter(WarningRecord.create_time >= today_start).count()
     return _ok({
         "today": today,
-        "review": WarningRecord.query.filter(WarningRecord.review_reason.isnot(None),
+        "review": _visible_warnings().filter(WarningRecord.review_reason.isnot(None),
                                              WarningRecord.status != "resolved").count(),
-        "pending": WarningRecord.query.filter_by(status="pending").count(),
-        "following": WarningRecord.query.filter_by(status="following").count(),
-        "resolved": WarningRecord.query.filter_by(status="resolved").count(),
-        "total": WarningRecord.query.count(),
+        "pending": _visible_warnings().filter_by(status="pending").count(),
+        "following": _visible_warnings().filter_by(status="following").count(),
+        "resolved": _visible_warnings().filter_by(status="resolved").count(),
+        "total": _visible_warnings().count(),
     })
 
 
@@ -187,7 +193,7 @@ def get_warning(warning_id):
     if not teacher_id:
         return _fail("仅心理辅导老师可访问", http=403)
 
-    w = WarningRecord.query.get(warning_id)
+    w = _visible_warnings().filter_by(id=warning_id).first()
     if not w:
         return _fail("预警记录不存在", http=404)
 
@@ -242,7 +248,7 @@ def update_warning_status(warning_id):
     if status not in STATUS:
         return _fail("invalid status", http=400)
 
-    w = WarningRecord.query.get(warning_id)
+    w = _visible_warnings().filter_by(id=warning_id).first()
     if not w:
         return _fail("预警记录不存在", http=404)
 
@@ -276,7 +282,7 @@ def submit_feedback(warning_id):
     if not teacher_id:
         return _fail("仅心理辅导老师可访问", http=403)
 
-    w = WarningRecord.query.get(warning_id)
+    w = _visible_warnings().filter_by(id=warning_id).first()
     if not w:
         return _fail("预警记录不存在", http=404)
 
@@ -333,6 +339,8 @@ def get_feedback(warning_id):
         return _fail("仅心理辅导老师可访问", http=403)
 
     from ..models import ModelFeedback
+    if not _visible_warnings().filter_by(id=warning_id).first():
+        return _fail("预警记录不存在", http=404)
     items = ModelFeedback.query.filter_by(warning_id=warning_id)\
         .order_by(ModelFeedback.review_time.desc()).all()
     return _ok({"items": [{
