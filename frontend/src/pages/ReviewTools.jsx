@@ -52,16 +52,18 @@ export function GrantPanel({user,refresh}){
   const receipt=useRef(token())
   const url='/admin/users/'+user.id+'/rewards'
   useEffect(()=>{request.get(url).then(r=>set(r.data)).catch(()=>notice('账号详情加载失败'))},[url])
-  async function grant(e){
+  async function adjust(e){
     e.preventDefault()
     const form=e.currentTarget
     const points=Number(form.elements.points.value),credits=Number(form.elements.credits.value)
-    if(!points&&!credits)return notice('请填写增加的数量')
-    if(busy||!window.confirm('给 '+user.nickname+' 增加 '+points+' 积分和 '+credits+' 次互助认可？'))return
+    if(!Number.isInteger(points)||!Number.isInteger(credits))return notice('请填写整数修改量')
+    if(!points&&!credits)return notice('请填写修改的数量（正数增加，负数扣除）')
+    const signed=(v,unit)=>`${v>=0?'+':''}${v} ${unit}`
+    if(busy||!window.confirm('确认将 '+user.nickname+' 的积分修改为 '+signed(points,'分')+'、认可修改为 '+signed(credits,'次')+'？'))return
     lock(true)
     try{
       const r=await request.post(url,{points,credits,token:receipt.current})
-      receipt.current=token();set(r.data);form.reset();refresh();notice('奖励已到账')
+      receipt.current=token();set(r.data);form.reset();refresh();notice('修改成功')
     }catch(err){notice(err.response?.data?.msg||'请先核对余额再重试')}
     finally{lock(false)}
   }
@@ -69,8 +71,8 @@ export function GrantPanel({user,refresh}){
     <p>账号 #{user.id} · 等级 {data.level} · 公开帖 {data.posts} · 可见回复 {data.replies}</p>
     <p>积分 {data.points} · 可用认可 {data.credits} · 累计认可 {data.earned}</p>
     <p>互助称号　{data.titles.join('、')||'暂无'}</p>
-    <form onSubmit={grant}><label>增加积分 <input name="points" type="number" min="0" max="10000" defaultValue="0"/></label>
-    <label>增加认可 <input name="credits" type="number" min="0" max="100" defaultValue="0"/></label>
-    <button disabled={busy} className="primary">发放奖励</button></form>
+    <form onSubmit={adjust}><label>修改积分 <input name="points" type="number" step="1" min="-10000" max="10000" defaultValue="0" title="正数增加，负数扣除"/></label>
+    <label>修改认可 <input name="credits" type="number" step="1" min="-100" max="100" defaultValue="0" title="正数增加，负数扣除"/></label>
+    <button disabled={busy} className="primary">修改</button></form>
   </>}<div role="status">{msg}</div></section>
 }

@@ -131,6 +131,27 @@ class WellbeingTests(TestCase):
         self.assertEqual((result['points'],result['credits']),(12,3))
         self.call('POST',path,grant,role='admin',status=409)
 
+    def test_admin_reward_adjustments_allow_deductions(self):
+        from app.models import PointRecord
+        from app.models.incentive import HelpCredit
+        path='admin/users/1/rewards'
+        self.call('POST',path,dict(points=10,credits=3,token='test-grant-123456789'),role='admin')
+        result=self.call('POST',path,dict(points=-5,credits=-2,token='test-modify-123456789'),role='admin')
+        self.assertEqual((result['points'],result['credits'],result['earned']),(5,1,1))
+        self.assertEqual(HelpCredit.query.filter_by(recipient_id=1).count(),1)
+        recs=PointRecord.query.filter_by(user_id=1,action='admin_grant').order_by(PointRecord.id).all()
+        self.assertEqual([(r.change,r.remark) for r in recs],[(10,'管理员发放'),(-5,'管理员扣除')])
+        # 同一 token 重试应在余额校验前判重，返回 409。
+        self.call('POST',path,dict(points=-5,credits=-2,token='test-modify-123456789'),role='admin',status=409)
+        # 不能扣成负积分或负可用认可；余额保持不变。
+        self.call('POST',path,dict(points=-6,credits=0,token='test-over-points-123456789'),role='admin',status=400)
+        self.call('POST',path,dict(points=0,credits=-2,token='test-over-credits-123456789'),role='admin',status=400)
+        after=self.call('GET',path,role='admin')
+        self.assertEqual((after['points'],after['credits']),(5,1))
+        # 非整数或全零修改无效。
+        self.call('POST',path,dict(points=1.5,credits=0,token='test-float-123456789'),role='admin',status=400)
+        self.call('POST',path,dict(points=0,credits=0,token='test-zero-123456789'),role='admin',status=400)
+
     def test_point_remark_display_hides_post_ids(self):
         from app.services.point_service import display_remark
         cases={

@@ -456,7 +456,7 @@ def change(kind, key):
 @admin_bp.route("/users/<int:uid>/rewards", methods=["GET", "POST"])
 def user_rewards(uid):
     import hashlib
-    from ..models.incentive import HelpCredit
+    from ..models.incentive import HelpCredit, RewardClaim
     from ..services.point_service import credit_once
     from ..services.rewards import gallery
     user = db.session.get(User, uid)
@@ -468,17 +468,34 @@ def user_rewards(uid):
             return _fail("参数错误")
         points, credits = data.get("points"), data.get("credits")
         token = data.get("token")
-        if (type(points) is not int or type(credits) is not int or not 0 <= points <= 10000
-                or not 0 <= credits <= 100 or not points + credits
+        if (type(points) is not int or type(credits) is not int or not -10000 <= points <= 10000
+                or not -100 <= credits <= 100 or not points + credits
                 or not isinstance(token, str) or not 16 <= len(token) <= 64):
-            return _fail("请填写有效的积分和认可次数")
+            return _fail("请填写有效的积分和认可修改量（可为负数）")
         key = f"grant:{current_identity()[1]}:{uid}:{token}"
-        if not credit_once(uid, points, "admin_grant", "管理员发放", key):
+        if db.session.get(RewardClaim, hashlib.sha256(key.encode()).hexdigest()):
             return _fail("该笔奖励已处理，请刷新详情", 409)
-        for i in range(credits):
-            digest = hashlib.sha256(f"{key}:{i}".encode()).hexdigest()
-            db.session.add(HelpCredit(pair_key=digest, recipient_id=uid))
-        log(f"学生 #{uid} 积分 +{points} 互助认可 +{credits}")
+        # 先锁定账号再核对余额，避免扣成负数或并发透支。
+        user = User.query.filter_by(id=uid).populate_existing().with_for_update().one()
+        if points < 0 and (user.points or 0) + points < 0:
+            return _fail("扣除后的积分不能小于 0")
+        help_before = gallery(user, "help", for_update=True)
+        if credits < 0 and help_before["balance"] + credits < 0:
+            return _fail("扣除后的可用认可不能小于 0")
+        remark = "管理员发放" if points > 0 else "管理员扣除"
+        if not credit_once(uid, points, "admin_grant", remark, key):
+            return _fail("该笔奖励已处理，请刷新详情", 409)
+        if credits > 0:
+            for i in range(credits):
+                digest = hashlib.sha256(f"{key}:{i}".encode()).hexdigest()
+                db.session.add(HelpCredit(pair_key=digest, recipient_id=uid))
+        elif credits < 0:
+            rows = HelpCredit.query.filter_by(recipient_id=uid).all()
+            # 优先扣管理员发放的认可（sha256 摘要键，不含冒号），再扣互助获得的认可。
+            rows.sort(key=lambda r: (":" in r.pair_key, r.pair_key))
+            for row in rows[:-credits]:
+                db.session.delete(row)
+        log(f"学生 #{uid} 积分 {points:+d} 互助认可 {credits:+d}")
         db.session.commit()
     help_data = gallery(user, "help")
     return _ok(dict(points=user.points or 0, level=user.level, credits=help_data["balance"],
