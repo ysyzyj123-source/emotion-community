@@ -1,3 +1,4 @@
+import {CheckUpdateButton} from '../components/AppUpdateGate'
 import {formatBeijing} from '../time'
 import Avatar from '../components/Avatar'
 import Badge, {useCounts} from '../Badge'
@@ -95,10 +96,11 @@ export default function Profile() {
           <button>保存并重新登录所有设备</button>
         </form>
       </details>
-      {profile && <>
-        <span>Lv.{profile.level}　{profile.points} 积分</span>
-        <button onClick={()=>{setEditing(!editing);setNickname(parseName(profile.name))}}>{editing?'取消':'修改昵称'}</button>
-      </>}
+      {profile&&<span>Lv.{profile.level}　{profile.points} 积分</span>}
+      <div className="profile-account-actions">
+        {profile&&<button type="button" onClick={()=>{setEditing(!editing);setNickname(parseName(profile.name))}}>{editing?'取消':'修改昵称'}</button>}
+        <CheckUpdateButton/>
+      </div>
     </header>
     {editing && <form onSubmit={save}>
       <p>昵称也是登录名。保存后请用新昵称登录，所有历史帖子和回复也会显示新昵称。</p>

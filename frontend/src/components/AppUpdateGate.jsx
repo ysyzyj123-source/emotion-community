@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react'
+import {createContext,useContext,useEffect,useRef,useState} from 'react'
 import {Capacitor,registerPlugin} from '@capacitor/core'
 import {App} from '@capacitor/app'
 import request from '../api/request'
@@ -40,7 +40,20 @@ const webUpdater=()=>{
 }
 const AppUpdater=registerPlugin('AppUpdater',{web:webUpdater})
 
-export default function AppUpdateGate(){
+const AppUpdateContext=createContext(null)
+
+export function CheckUpdateButton(){
+  const update=useContext(AppUpdateContext)
+  if(!update)return null
+  return <span className="profile-app-update">
+    <button type="button" disabled={update.checking} onClick={update.check}>
+      {update.checking?'检查中…':'检查更新'}
+    </button>
+    {update.message&&<span role="status">{update.message}</span>}
+  </span>
+}
+
+export default function AppUpdateGate({children}){
   const native=Capacitor.getPlatform()==='android'
   const [latest,setLatest]=useState(null)
   const [current,setCurrent]=useState(null)
@@ -167,17 +180,11 @@ export default function AppUpdateGate(){
     setOpen(false);setPhase('idle');setMessage('')
   }
 
-  if(!native)return null
-  if(!open||!latest){
-    return <aside className="app-update-pill">
-      <button disabled={checking} onClick={()=>{if(latest)setOpen(true);check({manual:true})}}>
-        {checking?'检查中…':latest?'发现新版本 '+latest.version_name:'检查更新'}
-      </button>
-      {checkMessage&&<span role="status">{checkMessage}</span>}
-    </aside>
-  }
+  const update=native?{checking,message:checkMessage,check:()=>check({manual:true})}:null
   const working=['downloading','cancelling','opening'].includes(phase)
-  return <div className="app-update-mask">
+  return <AppUpdateContext.Provider value={update}>
+    {children}
+    {native&&open&&latest&&<div className="app-update-mask">
     <section className="app-update-dialog" role="dialog" aria-modal="true" aria-labelledby="app-update-title">
       <h3 id="app-update-title">发现新版本 {latest.version_name}</h3>
       <p className="app-update-version">当前 {versionLabel(current)} → 最新 {versionLabel({versionName:latest.version_name,versionCode:latest.version_code})}</p>
@@ -196,5 +203,6 @@ export default function AppUpdateGate(){
       </div>
       <p className="app-update-tip">升级需要允许“安装未知应用”，并由系统安装器确认一次；升级不会清除账号登录状态。</p>
     </section>
-  </div>
+    </div>}
+  </AppUpdateContext.Provider>
 }

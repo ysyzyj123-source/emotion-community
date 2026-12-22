@@ -11,8 +11,9 @@ import './phone.js'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <RouterProvider router={router} />
-    <AppUpdateGate />
+    <AppUpdateGate>
+      <RouterProvider router={router} />
+    </AppUpdateGate>
   </React.StrictMode>,
 )
 

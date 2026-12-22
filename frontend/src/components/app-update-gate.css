@@ -15,9 +15,8 @@
 .app-update-actions button.primary{background:var(--accent,#2d8572);border-color:var(--accent,#2d8572);color:#fff}
 .app-update-actions button:disabled{opacity:.55;cursor:default}
 .app-update-tip{margin:12px 0 0;font-size:12px;color:var(--muted)}
-.app-update-pill{position:fixed;right:14px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:900;display:grid;justify-items:end;gap:4px}
-.app-update-pill button{padding:9px 14px;border-radius:999px;border:1px solid var(--accent,#2d8572);background:var(--accent,#2d8572);color:#fff;font-size:13px;font-weight:600;box-shadow:0 8px 22px #10362b33;cursor:pointer}
-.app-update-pill span{padding:4px 8px;border-radius:8px;background:var(--surface,#fff);color:var(--ink,#111);font-size:12px}
+.profile-account-actions,.profile-app-update{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px}
+.profile-app-update [role=status]{color:var(--muted);font-size:13px}
 @media (max-width:420px){
   .app-update-dialog{padding:18px 16px 14px;border-radius:16px}
   .app-update-dialog h3{font-size:18px}
