@@ -12,7 +12,7 @@ foreach($line in Get-Content -LiteralPath "$root\backend\.env.web.local" -Encodi
   [Environment]::SetEnvironmentVariable($Matches[1],$Matches[2],'Process')
  }
 }
-$lock = New-Object Threading.Mutex($false, 'Local\EmpathiaDesktopStart')
+$lock = New-Object Threading.Mutex($false, 'Local\EmpathiaDesktopStartV2')
 try {
     try { $owned = $lock.WaitOne(0) } catch [Threading.AbandonedMutexException] { $owned = $true }
     if (!$owned) { Write-Host 'Empathia is already starting.'; return }
@@ -31,6 +31,7 @@ try {
     Write-Host 'Ready: http://127.0.0.1:5173 and https://empathia.top'
 } catch {
     Write-Warning $_.Exception.Message
+    if ($owned) { $lock.ReleaseMutex(); $owned = $false }
     if (!$NoBrowser) { Read-Host 'Press Enter to close' }
     exit 1
 } finally {

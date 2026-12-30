@@ -80,7 +80,14 @@ try {
   if ($PublicWeb) {
     Push-Location (Join-Path $root "frontend")
     try {
-      & npm.cmd run build
+      # Launch Vite directly so desktop startup does not depend on .cmd resolution.
+      if ((Get-Content package.json -Raw | ConvertFrom-Json).scripts.build -eq 'vite build') {
+        & $node (Join-Path $PWD 'node_modules\vite\bin\vite.js') build
+      } else {
+        $npmCli = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Empathia\node\npm\bin\npm-cli.js'
+        if (!(Test-Path -LiteralPath $npmCli)) { throw 'Missing npm CLI for custom build.' }
+        & $node $npmCli run build
+      }
       if ($LASTEXITCODE -ne 0) { throw "Frontend production build failed." }
     } finally { Pop-Location }
   }
